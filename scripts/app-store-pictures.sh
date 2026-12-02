@@ -71,7 +71,7 @@ xcrun simctl spawn "$SIM" defaults write "$APP" recent -array \
   "Can we move Thursday's call to 3pm? The morning's packed." \
   "Remember to pick up milk, bread and something for the barbecue." \
   "Thanks so much for yesterday, it was lovely to catch up."
-xcrun simctl spawn "$SIM" defaults write "$APP" words -string "$(printf '%s\n' 'Aoife' 'Ottolenghi' 'Wispr Flow' 'mac book -> MacBook' 'pay slip -> payslip')"
+xcrun simctl spawn "$SIM" defaults write "$APP" words -string "$(printf '%s\n' 'Aoife' 'Ottolenghi' 'mac book -> MacBook' 'pay slip -> payslip')"
 xcrun simctl spawn "$SIM" defaults write "$APP" snippets -data "$(printf '%s' \
   '[{"id":"5C6A3C1E-2B7D-4F0A-9E51-6D2B8A1C4F01","trigger":"my email","text":"sam@example.com"},{"id":"5C6A3C1E-2B7D-4F0A-9E51-6D2B8A1C4F02","trigger":"sign off","text":"Best wishes,\nSam"}]' \
   | xxd -p | tr -d '\n')"
