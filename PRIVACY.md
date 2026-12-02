@@ -1,0 +1,37 @@
+# Privacy
+
+Vesper collects no data. There is no account, no analytics, no advertising and no tracking. This covers the Mac app, the iPhone app and the Vesper keyboard.
+
+## Your voice
+
+- Speech is turned into text on your own device, by a speech model that runs there.
+- Audio is kept in memory while you dictate and is never sent anywhere.
+- It is never saved, unless on the Mac you turn on "Keep recordings for testing". Then the last 20 recordings are kept on that Mac for 7 days.
+
+## Your text
+
+- What you dictate goes where you are typing, and nowhere else.
+- Recent dictations, your word list and your snippets are stored on your device only.
+- The AI tidy-up and Command Mode use Apple Intelligence's model on the device. Nothing is sent to Apple, to Vesper's developer or to anyone else.
+- On the Mac, "Learn names from Contacts" reads your contacts' names on the Mac, to add them to the word list. They stay on the Mac.
+
+## The internet
+
+Vesper uses the internet only to:
+
+- download the speech model, once, from Hugging Face (as with any download, their servers see your IP address);
+- on the Mac, from version 0.2, check GitHub for a new version of Vesper about once a day. You can turn this off in Settings.
+
+## The iPhone keyboard and Full Access
+
+iOS doesn't let keyboards use the microphone, so the Vesper keyboard asks the Vesper app to listen. "Allow Full Access" lets the keyboard and the app share a few small files on the phone: the request to start or stop, the finished text to type, and any text you selected for Command Mode. The last dictation's text stays there until the next one. The keyboard sends nothing online and doesn't keep what you type with its keys.
+
+## Logs
+
+Vesper keeps a log on the device of timings and what it did, such as "typed 84 characters", to help find problems. It never holds your words or the keys you type, and it stays on your device unless you choose to send it.
+
+## Questions
+
+Open an issue at [github.com/JudeLewis/vesper/issues](https://github.com/JudeLewis/vesper/issues).
+
+Last updated 1 December 2026.

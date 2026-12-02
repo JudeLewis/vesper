@@ -1,0 +1,446 @@
+# Vesper: what it does
+
+Vesper is a menu bar app. It has no window; everything happens through the Fn key, a small pill at the bottom of the screen, and the menu under its icon. On iPhone it is an app and a keyboard (section 9).
+
+## 1. The idea
+
+Talk instead of typing, in any app. Double-tap Fn, speak, double-tap Fn again, and your words appear where the cursor is: tidied, in UK or US English as you choose, with your own names spelt right. It runs on the Mac, so it is free, private and works offline.
+
+## 2. Starting and stopping
+
+### 2.1 Double tap Fn
+
+- A tap is a press and release of Fn (the 🌐 key) lasting under 0.35 seconds.
+- Two taps make a double tap when the second press comes within 0.4 seconds of the first release.
+- Any other key or modifier pressed during or between the taps cancels it, so Fn used with another key (Fn+arrow, Fn+F5) never starts dictation. The 🌐 key's own extra key press (code 179) doesn't count as another key.
+- A third quick tap does not count twice: after a double tap, two fresh taps are needed.
+
+### 2.2 On and off
+
+- Double tap when idle: start listening. The pill shows bars that move with your voice.
+- Double tap while listening: stop, write the text and paste it.
+- Double tap while writing: ignored until the text lands.
+- Escape while listening: throw the recording away. The pill says "Cancelled". The Escape key still reaches the app in front.
+- Start and Stop are also in the menu.
+- If a recording can't be turned into text, it is kept in memory and the menu offers "Try the last recording again".
+
+### 2.3 Sounds
+
+A quiet "Tink" when listening starts and "Pop" when it stops. Can be turned off in the menu.
+
+### 2.4 Longest recording
+
+A recording stops by itself after 15 minutes and is written out as usual.
+
+### 2.5 Hold Fn to talk
+
+- As well as double tap: hold Fn on its own for half a second and Vesper starts listening; let go and the text is written.
+- Pressing any other key while holding (Fn+arrow, Fn+F5) throws the recording away, so Fn still works as a modifier.
+- A hold while a double-tap dictation is running does nothing; double tap again to finish that one.
+- "Hold Fn to talk" in the menu, ticked to start with.
+
+### 2.6 Music down while listening
+
+- While Vesper listens, the Mac's volume drops to a quarter, then goes back once listening stops (or is cancelled).
+- If you change the volume while it's down, Vesper leaves your new setting alone. If the sound moves to other speakers or AirPods mid-dictation, the first ones are still put back.
+- If Vesper quits or crashes while the volume is down, it puts it back (straight away on quitting, otherwise next time it opens).
+- The Tink plays before the volume drops and the Pop after it comes back.
+- "Turn music down while listening" in the menu, ticked to start with. Mac only: iOS doesn't let Vesper change other apps' sound.
+
+### 2.7 Command Mode
+
+- Hold Fn and Control together (either first, within half a second of each other) for half a second, say what you want, let go. Control pressed later, during an ordinary Fn hold, throws that dictation away (2.5). Needs Apple Intelligence, which runs on the Mac, free and offline. On iPhone: the keyboard's ✨ button (9.7).
+- With text selected: it is rewritten as asked ("make this friendlier", "turn this into bullet points", "shorter") and the new text replaces it.
+- With nothing selected: Vesper writes what you asked for ("write a polite no thanks") where the cursor is.
+- With nothing selected, an instruction about "that", "it" or "this" ("make that more formal", "translate it into French", "shorten this") rewrites your last dictation, if the cursor is still straight after it: it's taken out and the new version goes in its place. An instruction that starts with write, draft, compose, create, suggest, reply, generate, give, tell or list always writes new text ("draft a reply about it"). If the cursor has moved, it writes new text as before. Mac only.
+- The pill shows the bars while listening, then "Thinking". The reply gets British spelling and the word list; it is added to Recent.
+- Escape or another key while holding throws it away. If Apple Intelligence is off, the pill says how to turn it on. Too much text, a request the model won't do, or no answer within 20 seconds gets a short message instead. If the instruction itself couldn't be heard, the pill says to try again (it isn't kept for "Try the last recording again").
+- Replies are asked to be short and plain. Short placeholder lines the model adds anyway ("Dear [Name],", "[Your Name]") are taken out.
+- New text written where nothing was selected gets a space after it, like a dictation. British spelling in the reply only in UK English (4.1).
+- The selected text is read after the keys are let go, through Accessibility (giving a busy app a quarter of a second); apps that don't share it get a quick Command-C, waiting up to half a second, with the clipboard put back if it changed. An app that says nothing is selected is believed.
+- "Command Mode: hold Fn and Control" in Settings, ticked to start with.
+
+### 2.8 Paste again
+
+- Control-Command-V pastes the last dictation again, wherever the cursor is now, for when it landed in the wrong place. Also "Paste last dictation again" in the menu.
+- Vesper keeps that shortcut for itself; the app in front doesn't see it. It waits for the keys to be let go before pasting.
+- On iPhone: the keyboard's "again" key (9.4).
+
+### 2.11 Undo the last dictation
+
+- Control-Command-Z takes out the last dictation, if the cursor is still straight after it (Mac only). Vesper reads the text before the cursor to check, then deletes it, including the space it added. Also "Undo last dictation" in the menu.
+- If you've typed or clicked somewhere since, or the app doesn't say what's before the cursor, nothing is deleted and the pill says "Can't undo here: the cursor has moved."
+- Only the last one: a second press does nothing until you dictate again. Vesper keeps the shortcut for itself.
+
+### 2.9 Type as I speak
+
+- "Type as I speak (turns AI tidy-up off)" in Settings, unticked to start with (from 17 Nov 2026; ticked before). Ticking it unticks AI tidy-up (4.11), which needs the whole dictation. The words appear where the cursor is while you talk, a second or two behind you, instead of all at once at the end. For double tap and hold Fn; Command Mode still answers at the end.
+- About once a second Vesper reads the whole recording so far again with the same speech model, so what's typed is as accurate as reading it all at the end. A new word is typed once two readings in a row agree on it (if none agree for 8 seconds, the ones said more than 2 seconds ago are typed anyway). When a later reading is better, Vesper corrects what it has typed: it deletes back to the first difference and types the rest again.
+- Punctuation on the very last word isn't typed until more is said: the model guesses a full stop at any pause. It appears with the next word, or when you stop.
+- Only the last 250 characters or so are ever corrected; older words stay as they are. A comma, once typed, stays until the last reading (which can change the last 250 characters or so), as commas come and go between readings.
+- If you click or press a key while listening, or another app comes to the front, the cursor may have moved, so nothing typed so far is deleted or corrected from then on. New words still appear at the cursor. If a change would need something already typed to be deleted, typing stops and the whole dictation is copied.
+- Everything in 4 still happens to what's typed: British spelling, the word list, snippets, "new line", spoken punctuation, casual style. When a later word changes how the end should look (a snippet, a two-word fix, "question mark", casual style's full stop), Vesper deletes the last few characters and types them again.
+- When you stop, the whole recording is read once more, what's typed is made to match (the last 250 characters or so), a space goes after it, and "press enter" presses Return.
+- The "no wait, I mean" fix (4.8) isn't used while this is on: those words are already typed.
+- Escape stops listening and leaves what's already typed. The pill says "Stopped. What's typed stays." (or "Cancelled" if nothing was typed yet).
+- Vesper types with key presses rather than the clipboard. Text with a line break in it is pasted instead, since a typed line break would send a message; the clipboard is put back once, at the end. While Fn is held (Hold Fn to talk), a correction that needs deleting waits until Fn is let go, since Fn and Delete deletes forwards, and so does what comes after it.
+- If it would ever need to delete more than 300 characters (the cursor was moved, say), it stops typing: the whole dictation is copied and the pill says "Typing stopped part way. The whole dictation is copied."
+- If the last reading fails twice, the pill says "Couldn't write the last few words."
+- Needs the speech model ready and Accessibility; otherwise the dictation is pasted at the end as before. Words go wherever the cursor is, so don't click elsewhere while talking.
+
+### 2.10 Pause
+
+- While listening after a double tap, a single tap of Fn pauses: the pill says "Paused. Tap Fn to carry on." Nothing said while paused is kept, not even for the model to hear, so you can talk to someone in the room. Another single tap carries on.
+- A tap counts as single once the double-tap gap (0.4 seconds) has passed without a second tap, so a pause takes just under half a second to show. A double tap still stops, paused or not.
+- A tap straight after the double tap that started listening (a bounce, a third tap) doesn't pause.
+- While paused, the menu bar icon is a pause sign and the menu says "Paused. Tap Fn to carry on, double-tap to finish."
+- Not during Hold Fn to talk (just let go) or Command Mode. Escape still throws the recording away.
+
+## 3. Speech to text
+
+### 3.1 The models
+
+- Runs on the Mac with NVIDIA's Parakeet model, in the Bark 3.0 versions made by Conway Research. English only.
+- Settings, Speech model, one of three:
+  - "Tidy (drops um and er)": Bark 3.0 Clean (the one to start with until 30 Nov 2026), which leaves out fillers, false starts and repeated words.
+  - "Ultra (fewer mistakes, 600 MB download)", the one to start with since 30 Nov 2026: Parakeet Ultra, made by Moondream. In FluidAudio's published tests it gets fewer words wrong (3.81% against 4.66%), but it keeps "um", so Vesper takes out "um", "uh", "erm" and "er" itself, with the commas around them ("So, um, I think" to "So I think"). "Ah" and "hmm" stay, as they're often meant. False starts and repeated words aren't dropped by the model; the AI tidy-up (4.11) takes out a word said twice.
+  - "Word for word": Bark 3.0, everything as said.
+- Each model downloads once (about 400 to 600 MB) to ~/Library/Application Support/FluidAudio/Models. A model that isn't downloaded yet can't be chosen with under 11 GB free; the pill says to free up space first (below 10 GB, macOS removes Apple Intelligence's model).
+
+### 3.2 Getting ready
+
+- The model loads when Vesper opens. The menu shows "Getting the speech model ready…" until it's ready (no percentage: 7.5 says why).
+- If you dictate before it's ready, the pill says "Getting the speech model ready" and the text appears once it is.
+- If loading fails (no internet on the first run), the menu says so and offers "Try loading the speech model again".
+
+### 3.3 The microphone
+
+- "Microphone" in the menu: Automatic, or one of the Mac's microphones (each with a tick).
+- Automatic uses the Mac's own default input. Only if that is the built-in microphone and the lid is shut does it use another one, since the built-in one only hears the keyboard. Software microphones (from Zoom, Teams, BlackHole) are never picked automatically, only by hand.
+- A chosen microphone that isn't plugged in, or won't start, falls back to Automatic for that dictation.
+
+### 3.4 Whisper mode
+
+- "Whisper mode (for speaking quietly)" in Settings, off to start with (on iPhone, in the Vesper app's Settings). Quiet recordings are made up to 20 times louder before the model hears them.
+- Tested 2 Nov 2026 with the Mac's whispering voice at 2% volume: without it "book" was heard as "put"; with it, every word was right. Normal and merely quiet speech came out the same either way, so it stays off unless you whisper (boosting silence can turn hiss into words).
+
+### 3.5 Keeping recordings for testing
+
+- "Keep recordings for testing (7 days)" in Settings, off to start with (added 18 Nov 2026). While it's on, each dictation's recording is saved on the Mac in ~/Library/Application Support/Vesper/Recordings, with what the speech model heard, so changes (such as which speech model is best) can be checked against your real voice with `./scripts/check-recordings.sh`.
+- Only the newest 20 are kept, none older than 7 days. Not Command Mode instructions. Unticking it deletes them all.
+- They never leave the Mac and aren't in the repo.
+
+## 4. The text that's pasted
+
+### 4.1 UK or US English
+
+Settings, English: "UK English (colour, 30 November 2026)" or "US English (color, November 30, 2026)" (added 30 Nov 2026; before that, a "British spelling" tick, which carries over). On iPhone, English: UK or US in the Vesper app. A new copy starts on US English when the Mac's or iPhone's region is the United States, its territories or the Philippines, and UK English everywhere else; the choice is saved the first time Vesper opens. A copy that was in use before the choice existed stays on UK English, so existing copies didn't change.
+
+- UK English: American spellings become British ones from a fixed list (colour, favourite, realise, centre, travelled, grey, defence). Words spelt the same either way, or that change with meaning (program, license, practice, meter), are left alone. Capitals are kept ("Color" to "Colour"). "Pounds" is money unless it's clearly a weight (4.3). Snippet dates "18 November 2026" and times "14:05" (4.5). The AI tidy-up uses no Oxford comma and writes "21 March" (4.11).
+- US English: the spelling is left as the speech model writes it, which is American. "Period" is a full stop too (4.6). "Pounds" is money only after a word about paying, such as cost, paid, price or spent: "it cost twenty pounds" gives "£20", "it weighed twenty pounds" stays (4.3). Snippet dates "November 18, 2026" and times "2:05 PM". The AI tidy-up writes American English, "March 21" and "$50", and Command Mode American spelling.
+- Both: "dollars" becomes "$" ("fifty dollars" to "$50").
+- Names from Contacts (4.2) are said with the Mac's British voice (Daniel) in UK English and its American voice (Samantha) in US English.
+
+### 4.2 Word list
+
+- "Word list and snippets…" in the menu opens a window (on iPhone, Word list and Snippets in the Vesper app). Each entry has "Write it as" and, optionally, "When it hears". Leaving "Write it as" empty removes that word ("basically ->" in the file). Entries starting with # or containing an arrow can't be saved, since the file couldn't read them back. Add with the + button; tap or click an entry to change or delete it (on iPhone, swiping left deletes too).
+- "Add a fix from a recent dictation": pick a recent dictation, correct it, and Vesper suggests entries from the words you changed (up to four words each). A change in capitals only becomes "always write it like this". Tick the ones to add.
+- Behind the window it is still words.txt in ~/Library/Application Support/Vesper: each line a word or name to always spell exactly as typed ("Clocked In"), or a fix in the form `heard -> written` ("wisper flow -> Wispr Flow"). Lines starting with # are notes; saving from the window rewrites the file without old notes. A new word list starts empty, with the two kinds shown as notes.
+- Matching ignores capitals, only matches whole words, and a space in the list also matches a hyphen ("clocked-in").
+- Longer entries go first. The word list goes after British spelling, so its entries always win.
+- Changes work from the next dictation.
+- **Learning from your corrections** (Mac, added 18 Nov 2026, as Wispr Flow does): after a dictation, Vesper reads the box it went into again, at the next dictation or 30 seconds later, whichever comes first. If you changed a word or two (not rewrote it), it offers each change as a fix: the pill says "Spotted a fix: Shavon → Siobhan. Add it from the menu.", and the menu has "Add to word list: Shavon → Siobhan" at the top, until the next offer. Nothing is added without a click. Only the words you changed are compared, never logged or saved. A word only added or taken out isn't offered, and more than two changes count as rewriting.
+- **Names from Contacts** (Mac, "Learn names from Contacts…" in the word list menu): Vesper asks to see your contacts, says each first and last name with the Mac's voice, and listens to it with the speech model. A name it writes differently ("Shavon" for Siobhan) becomes a fix, unless what it heard is an ordinary English word or another contact's name. Names it already gets right need nothing. It runs on the Mac and nothing is sent anywhere; the pill says how many were added, and they're in the word list to check or delete.
+
+### 4.3 Tidying
+
+- Extra spaces and line breaks are squeezed to single spaces.
+- A recording of silence (nothing, or only punctuation) pastes nothing; the pill says "Didn't catch that."
+- The first letter becomes a capital, unless the first word already has a capital inside it (iPhone).
+- A full stop that can't be real goes: one before a small letter ("I haven't. worked"), or after a word no sentence ends on: a, an, the, and, but, or, my, your, our, their ("the. Whole" becomes "the whole"). Abbreviations and initials stay (e.g., a.m., Mr., U.S.), as do full stops before a spoken command.
+- Letters the model wrote one at a time are joined: "the N H S" becomes "the NHS". A last "I" is left as the word I ("the N H S I think", "Plan B I think"), and so is a first "I" before two or more letters. Letters next to a hyphen are left alone ("A T-shirt"). Letters written with full stops are joined too, in capitals: "a new D. p. c. is installed" becomes "a new DPC is installed", and at the end "made in the U. S. A." becomes "made in the USA.". Before a word with a capital they're initials and stay ("J. R. R. Tolkien"), as do "e. g." and anything starting with a small letter ("7 p. m."). This happens after the word list, so an entry for the letters as heard can say what they should be ("a g p -> a GP").
+- Two marks side by side become one: "issues., and" becomes "issues, and"; "ums.." becomes "ums."; "done?." becomes "done?". An ellipsis and an abbreviation's own full stop ("etc.,") stay.
+- Numbers, by fixed rules, the same every time, with or without the AI tidy-up (added 18 Nov 2026), in a British style, with the differences for US English in 4.1:
+  - Money and percentages: "twenty pounds" to "£20", "a hundred pounds" to "£100", "fifty pence" to "50p", "fifteen per cent" (or "15 per cent") to "15%", "fifty dollars" to "$50", "a twenty dollar bill" to "a $20 bill" (added 30 Nov 2026). Not a weight: "five pounds of flour", "I've lost ten pounds", "I lost 20 pounds" and "it weighs about ten pounds" stay ("spent about twelve thousand pounds" is £12,000), and "pound" on its own ("a twelve pound turkey", "a five pound note") is left as said, as it can be either. In US English "pounds" is money only after a word about paying (cost, paid, price, spent, for and the like), so "the baby is twelve pounds" stays.
+  - Years from 1900 to 2099 after "in", "since", "from", a month or a season: "June twenty twenty-six" to "June 2026", "in nineteen ninety-eight" to "in 1998".
+  - Times after "at", "from", "until", "by", "before", "after", "around" or "between": "at seven forty-five" to "at 7:45", "from eleven thirty" to "from 11:30"; "seven pm" to "7 pm", and "at seven am" to "at 7 am" (not the verb: "which one am I" stays). A time never carries a money sign: "to £3:30" becomes "to 3:30" (added 1 Dec 2026; the speech model can write "three thirty" as "£3.30" when pounds come later in the sentence, and the AI tidy-up made that "£3:30"). "£3.30" on its own stays, as it could be money.
+  - A number, "point", then digits (added 1 Dec 2026, after "one point one" came out as words on an iPhone without Apple Intelligence): "version one point one" to "version 1.1", "two point five million" to "2.5 million", "zero point seven five" to "0.75", "two point five percent" to "2.5%". "At one point", "my one point" and "the first point" stay as said.
+  - Anything over ten: "thirty two" to "32", "two thousand five hundred" to "2,500", "twenty first" to "21st", "twenty second" to "22nd".
+  - One to ten stay as words ("two options", "ten minutes"), as do "a hundred times", "one in a million", "twenty twenty vision", "half three", "quarter past seven" and ranges like "between eleven and twelve". Numbers that need the sentence's sense ("after six" meaning 6 o'clock) are left to the AI tidy-up (4.11).
+- A space is added after each dictation so the next one doesn't run on.
+
+### 4.4 Pasting
+
+- With "press enter" at the end (4.6), Return is pressed 0.15 seconds after the paste, and no space is added.
+
+- The text goes on the clipboard and Vesper presses Command-V. It goes on as a promise, as Handy does (added 30 Nov 2026): macOS asks Vesper for the text when the app pastes, so Vesper knows when it has been taken. What was on the clipboard before goes back 0.1 seconds after that, but never sooner than 0.6 seconds after the paste (a clipboard history app may read it first), and after 5 seconds if nothing took it. Not at all if something new was copied in the meantime. Before, it always went back after 0.6 seconds, so a slow app could paste the old clipboard instead. A dictation, Command Mode or Type as I speak started while an earlier paste is still waiting puts back the same old clipboard, not Vesper's earlier text, and quitting Vesper puts it back at once.
+- The text is marked so clipboard managers don't keep it.
+- Without Accessibility, the text is left on the clipboard and the pill says "Copied. Press ⌘V to paste."
+
+### 4.5 Snippets
+
+- Say a short phrase and Vesper writes saved text instead: "my email" becomes your email address. Set them up in the Snippets tab of the word list window (iPhone: the Vesper app), with "When you say" and "Write".
+- If the whole dictation is the phrase, only the saved text is written, exactly as saved (no capital added, no full stop, line breaks kept).
+- Said inside a sentence, the phrase is swapped for the text (whole words, capitals and either kind of apostrophe ignored): "Send it to my email, please." All phrases are found first and then swapped, so one snippet's text is never changed by another.
+- Phrases get British spelling, the word list, addresses and numbers too before matching, so "my favorite color" still matches and "eleven plus notes" matches "11 plus notes".
+- Snippets come last, after British spelling, the word list and casual style, so their text is never changed.
+- Saved text can fill itself in (added 18 Nov 2026): {date} writes today's date ("18 November 2026"), {day} the day ("Wednesday"), {time} the time ("14:05"), {tomorrow} tomorrow's date and {year} the year. So a snippet "today's date" with "{date}" writes the date. In US English (4.1), {date} is "November 18, 2026" and {time} "2:05 PM".
+
+### 4.6 Spoken commands
+
+- Say "question mark", "exclamation mark" (or "exclamation point"), "full stop", "comma", "colon", "semicolon", or "ellipsis" or "dot dot dot" to get ? ! . , : ; or ... (the speech model throws away repeated words, so "dot dot dot" can get lost; "ellipsis" is safer). Any punctuation the model guessed around those words goes, and the next word gets a capital after ? ! or . Two in a row are both kept ("?!").
+- In US English (4.1), "period" is a full stop too (added 30 Nov 2026), but only where a sentence ends: at the end of the dictation, before a full stop, question mark or exclamation mark the speech model guessed, before a closing bracket or quote, or before "new line", "new paragraph" or "scratch that". After a word that makes it the word ("a difficult period", "the trial period ends", "a fun period") it stays. In UK English it's always the word.
+- Words about punctuation stay as said: after a, an, the, my, your, our, their, its, big, huge, massive, giant, Oxford, serial, inverted or double ("a question mark over it"), or before cancer, splice, separated, key or button ("colon cancer"). "Do you like this question mark" means the symbol.
+- Brackets, quotes and slashes: "open bracket" and "close bracket" (or "closed bracket", "end bracket", "open paren", "open parenthesis") give ( and ); "open square bracket" and "close square bracket" give [ and ]; "open quote" and "close quote" (or "end quote", "unquote", "open speech marks", or "quote ... unquote") give “ and ”; "forward slash" gives /. Opening marks join the word after, closing marks join the word before, and a slash joins both ("and/or"). Commas and full stops the model guessed around them go; punctuation after a closing mark stays ("(if that works)."). After a, an, the, my, your, our, their, its, this or that they're being talked about and stay as said ("you missed a close bracket"), as does "quote unquote" with nothing between. Closing marks can be plural ("close brackets", "closed brackets"). "Open brackets" opens only when a closing bracket is said later in the same dictation, so "keep open brackets for now" stays as said, while "setting. Open brackets, see specification, close bracket." gives "setting (see specification).". Punctuation you say next to them is kept: "open bracket page two full stop close bracket" gives "(page two.)". A "?", "!" or "." the speech model guessed just before "open bracket" moves to after the closing bracket, and a small word it gave a capital inside loses it: "free tonight? Open bracket. After six. Close bracket." gives "free tonight (after six)?". Not when the brackets hold a whole sentence, and not after "etc." and the like.
+- Email and web addresses: "sam at gmail dot com" gives "sam@gmail.com" and "bbc dot co dot uk" gives "bbc.co.uk", in small letters. Only with a known ending (com, co.uk, org, net, io, uk and a few more). An email needs a mail provider (Gmail, Outlook, iCloud, Yahoo, Proton and so on) or the word "email" or "address" just before it, so "have a look at bbc dot co dot uk" is a website. "Me", "us", "home", "the" and the like are never the name ("send it to me at gmail dot com" stays "me at gmail.com"; "the dot com boom" stays).
+- Lists (added 18 Nov 2026): start each point with "one", "two", "three" (or "first", "second", "third", "firstly", "number one") and they become a numbered list, one point a line: "My plan: one, buy milk. Two, call Sam." gives "My plan:", then "1. Buy milk." and "2. Call Sam." on lines of their own. A comma before the first point becomes a colon. The points must start at one and go up in order, each at the start of the dictation or after punctuation, with words in each, so "One of them is red" and "one, two, three, go" stay as said. The last point ends with its sentence; anything after it starts a new line. The speech model sometimes hears "four" as "for", so "For," or "For." straight after a third point is the fourth; "For the weekend" stays as said.
+- Emoji by name (added 18 Nov 2026): say the name and then "emoji": "thumbs up emoji" gives 👍, "heart emoji" ❤️, "laughing emoji" 😂, "party emoji" 🎉, "fire emoji" 🔥, and about 70 more (Emoji.names in SpokenExtras.swift). Without the word "emoji" the words stay ("give it a thumbs up").
+- "Literal" (added 18 Nov 2026): say "literal" before a command to write it as words: "literal comma" writes "comma", "literal new line" writes "new line", "literal thumbs up emoji" writes "thumbs up emoji". Only before a command, so "a literal translation" stays as said. In US English "literal period" writes "period".
+- "New line" starts a new line and "new paragraph" leaves a blank line. Punctuation the model put after the command goes, and the next word gets a capital (not iPhone or eBay).
+- Only at the edge of a phrase: with punctuation, or the start or end of the dictation, on one side ("Hello. New line. How are you?"). "A new line of shoes" is written as said. Pausing slightly before and after the command helps the model add that punctuation.
+- "Press enter" (or "press return") at the very end of a dictation is not written: Vesper presses Return after the text, to send a message. Said on its own, it just presses Return. On iPhone it types a Return, which sends in apps where Return sends.
+- Only the whole words count: "new lines" or "press enter to continue" are written as said.
+- "Scratch that" takes out the sentence before it (back to the last full stop, question mark or line break): "Let's meet at three. Scratch that. Let's meet at four." becomes "Let's meet at four." It must stand on its own between punctuation, so "I need to scratch that itch" is written as said. The model sometimes writes a correction with no punctuation at all; then it counts only if the words after it start the sentence again ("Send it to tom no scratch that send it to Sarah" becomes "Send it to Sarah"). Pause briefly before and after it: said straight on, the model sometimes leaves the words out altogether (seen 3 Nov 2026), and nothing happens. With Type as I speak the sentence disappears from the screen. Within one dictation only.
+- Code (added 18 Nov 2026), in every app: a file name said with "dot" and a known ending becomes one word ("main dot swift" to "main.swift", "README dot md" to "README.md"; endings such as swift, js, ts, py, md, json, html, css, txt, sh, yml, plist, csv, pdf, png, sql). "Camel case", "snake case" or "kebab case" before up to five words joins them ("camel case user name" to "userName", "snake case max retry count" to "max_retry_count"), up to the next punctuation mark or a joining word such as "and", "to" or "in".
+
+### 4.7 Casual style
+
+Styles for each app on the Mac (added 18 Nov 2026, like Wispr Flow's; before that, casual style was a tick per app):
+
+- The menu shows "Style in Messages: Casual" (or whichever app is in front), with a choice of five:
+  - **Normal**: capitals and full stops, tidied by the AI.
+  - **Casual (no capital or full stop at the ends)**: for chats ("sounds good to me"). Question and exclamation marks stay.
+  - **Very casual (small letters, no full stops)**: casual, and every word in small letters, with full stops inside made commas: "Sounds good. See you at 6." becomes "sounds good, see you at 6".
+  - **As said (no AI tidy-up)**: no AI tidy-up and no "no wait" fix, so your words stay as the speech model heard them (for notes). The fixed rules (spoken punctuation, numbers, lists and so on) still apply.
+  - **Code (no AI, no capital or full stop)**: for code and the command line. No AI tidy-up and no "no wait" fix, no capital at the start and no full stop at the end. No app starts as Code: a code editor is often used for writing prose too (comments, messages, chat panels).
+- In Casual and Very casual, "I", words with capitals inside (iPhone, NASA, NHS) and names in the word list keep their capitals.
+- Messages and WhatsApp start as Casual; every other app starts as Normal. A casual app ticked before 18 Nov 2026 stays Casual.
+- The app in front when listening starts decides.
+- iPhone: the "aa" switch on the keyboard turns Casual on or off, and stays as you left it.
+
+### 4.8 Self-corrections
+
+- "Fix “no wait, I mean” (Apple Intelligence)" in Settings, ticked to start with. On iPhone too, in the Vesper app's Settings: there the app does it after writing, usually in the background; if iOS won't let the AI answer then, what you said is typed.
+- "Let's meet on Monday, no wait, I mean Tuesday at three" becomes "Let's meet on Tuesday at three."
+- The on-device AI is only asked when the dictation has a correction word (no wait, I mean, sorry, actually, scratch that, rather, or "no,"), so other dictations aren't slowed down. It adds about half a second to a second.
+- "Actually", "sorry" or "I mean" said for emphasis or politeness isn't a correction ("The flat is actually bigger than I thought" stays as said): an answer that only takes out words like these is ignored, since a real correction takes out the mistake too.
+- Its answer is only used if it carefully takes words out: its words are in what you said, in the same order; it ends with the same word (the correction comes last); it keeps every "not", "never" and "n't"; and it keeps "press enter", "new line", "new paragraph" and snippet phrases. Otherwise what you said is kept.
+- It gets 3 seconds; if the AI is slower, what you said is kept.
+- It happens after British spelling and the word list, and before line breaks, casual style and snippets.
+- Not while "Type as I speak" is on (2.9).
+
+### 4.9 Emails
+
+- "Lay out emails" in Settings, ticked to start with. Mac only.
+- In a mail app (Mail, Outlook, Spark, Superhuman, Airmail, MailMate, Mimestream, Proton Mail) or a browser showing Gmail, Outlook, Proton Mail, Yahoo Mail, iCloud Mail or Fastmail (from the window's title), the greeting and the sign-off get their own lines:
+  "Hi Sam. Thanks for the report. Best, Alex." becomes "Hi Sam,", a blank line, "Thanks for the report.", a blank line, "Best," and "Alex" on the line below.
+- The greeting: at the very start, "Hi", "Hello", "Hey", "Dear", "Good morning" and so on, then up to three names (or "everyone", "all", "team"), then a comma and a blank line. A greeting on its own leaves the cursor ready for the message.
+- The sign-off: the last sentence, "Thanks", "Cheers", "Best", "Kind regards" and so on, with a name after it; "Kind regards", "Best wishes", "Regards", "Yours sincerely" and the like work without a name.
+- Only line breaks and the punctuation next to them change, never the words. "Thanks." at the end of a message with no name stays where it is. Say "new paragraph" between paragraphs.
+- Decided when listening starts, from the app in front then. A browser's window title is read in the background just after, as a busy browser can be slow to answer.
+- "I" is never taken for a name: "Hi, I wanted to ask" lays out as a greeting; "Hi I wanted to ask", with no comma, is left as it is.
+
+### 4.10 Other people's voices
+
+- "Ignore quieter voices (people nearby)" in Settings. A new copy starts with it unticked (since 30 Nov 2026; before that it was ticked, and it cut the speaker's own softer first and last sentences in about one dictation in four); a copy used before then keeps it ticked. Mac only.
+- Someone across the room sounds much quieter than you at the Mac. A sentence whose loudest word is under a quarter of your voice's loudness (about 12 decibels quieter) is left out. Judging by the loudest word, not the average, keeps your own sentences when your voice trails off: one word is still near your usual level. A sentence ends at a full stop, question mark or exclamation mark, or a pause of over a second.
+- Your own speech is measured from the loudest words in the dictation, so a long chat across the room doesn't count as you. A dictation with only one sentence is never cut, and nothing is cut if more than half the words would go (more likely you moved away from the Mac). The cost: someone across the room who talks for longer than you is kept too.
+- When something is left out, the pill says "Left out a quieter voice (Settings, Ignore quieter voices)." for 3 seconds, so missing words are never a mystery.
+- It doesn't catch what you say to someone else yourself: for that, tap Fn to pause (2.10).
+- Tested 3 Nov 2026 with a second voice in the middle of a dictation: at a third of the loudness or less it was left out (the model itself also misses much of a quiet voice); at 60% it was kept. Tested again 30 Nov 2026 with the loudest-word rule: a second voice at 15% of the loudness was left out, at 33% it was kept, and your own last sentence at 40% was kept.
+- Each word's loudness is its loudest moment, so short words before a pause aren't taken for someone else. With Whisper mode on, loudness is measured as heard, before the boost.
+- Letting Apple Intelligence decide what was side chat was tried on 3 Nov 2026 and left out: on 10 made-up dictations, twice each, it removed side chat cleanly only 4 times in 10, and changed real text in 3 of the 10 without side chat.
+- With Type as I speak, a quiet sentence isn't typed; if a louder one comes later and shows an earlier sentence was someone else's, that earlier sentence is taken off the screen.
+
+### 4.11 AI tidy-up
+
+- "AI tidy-up (Apple Intelligence)" in Settings, ticked to start with. On iPhone too since 18 Nov 2026 (iOS 27's model), in the Vesper app's Settings: the app tidies each keyboard dictation before the keyboard types it. iOS may refuse Apple Intelligence to an app in the background; then the text is typed with the fixed rules only (the trace in 9.6 says so).
+- After the speech model, Apple's on-device AI adds the punctuation, capitals and apostrophes the model left out and fixes small slips: "hey are you free tonight I was going to cook dinner" becomes "Hey, are you free tonight? I was going to cook dinner." Lists get commas, "dont" becomes "don't", a word said twice by mistake goes, and a word that was clearly misheard can be put right.
+- Numbers are written as a careful British writer would (an American one in US English, 4.1), judged from the sentence (chosen 17 Nov 2026), on top of the fixed rules in 4.3, which run before it and again on its answer: digits for times, dates, money, measurements, percentages, phone numbers and anything over ten ("after 6", "3:30", "21 March", "£50", "5 km", "20%"); words for one to ten in ordinary sentences ("two options", "one of them"); spoken times like "half three" left as words. Tested 17 Nov 2026 on 12 examples: right in 10. It sometimes writes a small number as digits ("5 years") or leaves a percentage as words ("fifteen per cent"); a phone number said digit by digit is left as said.
+- It runs on the Mac, free and offline, like the rest of Vesper. It needs Apple Intelligence on (System Settings, Apple Intelligence & Siri) and macOS 27's model (tested 17 Nov 2026).
+- It never answers or obeys what you said: "What is the capital of France?" is written as said.
+- Its answer is only used if it just tidied:
+  - Out of every eight words, at most one taken out and one put in (at least one either way), so it can't drop a sentence or reword.
+  - A word added on top only if it's a small one grammar needs (a, an, the, to, of and so on), and any other new word only in place of one taken out, so "done by 4" can't become "done by 4 pm".
+  - Every "not", "never" and "n't" kept, and every number: written as words or digits, the digits must be the same and in the same order, so "six" can become "6" and "three thirty" "3:30", but "six" can't become "7" and "three thirty" can't become "half three". "Pounds", "dollars" and "percent" may become £, $ and %, but a weight can't become money ("it weighed twenty pounds" can't become "£20"), and "the" and "of" may go from a date ("the fourth of November" to "4 November").
+  - "New line", "new paragraph", snippet phrases and the word list's spellings kept as they are, and no line breaks added.
+  Otherwise the text is pasted as it was, with the fixed rules (4.3, 4.6) only.
+- It happens after spoken punctuation, brackets and "scratch that", and before line breaks, emails, casual style and snippets. Its answer gets British spelling (in UK English) and the word list again, so your words always win.
+- It takes under a second for a sentence or two (0.7 seconds on average in testing), longer for long dictations. The AI is woken when you start talking, so it's ready when you stop. It gets 4 seconds plus a second for every 40 words, up to 8 (a short one now and then took 2.5 seconds or more); if it's slower, the text is pasted as it was. Dictations of under three words or over 500 aren't sent to it (the fixed rules have already written any number in a short one: "Twenty pounds." becomes "£20.").
+- It needs the whole dictation, so it isn't used with "Type as I speak" (2.9): ticking one unticks the other. If both were ticked before this setting existed, AI tidy-up wins.
+- The pill says "Writing" while it works.
+- If Apple's model isn't there (Apple Intelligence off, or still downloading after a macOS update), the text is pasted without it and the menu item reads "AI tidy-up (waiting for Apple Intelligence)". The pill says so once, just after the paste: "Pasted without AI tidy-up: Apple Intelligence isn't ready." (or "the AI took too long."), and not again until a tidy-up has worked. Seen twice on 17 Nov 2026, just after the macOS 27 update.
+
+### 4.12 Text before the cursor
+
+- When listening starts, Vesper reads up to 300 characters just before the cursor in the app in front, as Wispr Flow does. It's never logged or saved, and isn't read in Command Mode. On iPhone the keyboard sends the app what iOS tells it is before the cursor, when Talk is tapped (added 18 Nov 2026); it passes through the app and keyboard's shared folder, and the app takes it out again as soon as it has read it.
+- In the middle of a sentence (after a word, a number, a comma, a semicolon, a dash or an opening bracket), the dictation goes in with a space in front, and the first word loses the capital the speech model gave it: "I'll call you" then "and then we can talk" gives "I'll call you and then we can talk.", and "milk, eggs," then "bread" gives "milk, eggs, bread". Names (spotted by Apple's NaturalLanguage, on the Mac), days, months, "I", words like "NHS" or "iPhone", and words the word list or the text before writes with a capital keep theirs. After a full stop, a line break or nothing, it starts as usual.
+- The AI tidy-up (4.11) sees the text too, only to spell names the same way and to continue the sentence. Apple's model sometimes starts its answer by repeating that text (3 times in 8 when tried, 18 Nov 2026); those words are taken off, and the rest is checked as usual.
+- With Type as I speak (2.9) the same happens, once the text before has been read (a fraction of a second).
+- Some apps don't say what's before the cursor; then the dictation goes in as before. Vesper asks the app in front directly, as asking macOS for "whatever has focus" failed in every app on macOS 27 (18 Nov 2026). Checked in TextEdit, VS Code (Claude's panel) and the Claude app. Vesper's log says each time whether it could read it, never the words. `Vesper --before` shows what it reads in the app in front.
+
+## 5. The pill
+
+- A black capsule at the bottom middle of the screen, above the Dock.
+- Listening: a red dot and 12 white bars that move with your voice.
+- Writing: a small spinner and "Writing" (or "Getting the speech model ready").
+- Messages show for a few seconds: "Cancelled", "Didn't catch that.", "Copied. Press ⌘V to paste.", "Vesper is ready. Double-tap Fn to talk.", and problems with the microphone or model.
+- It never takes focus from the app you're typing in and ignores clicks.
+
+## 6. The menu bar
+
+### 6.1 The icon
+
+The app icon (in Applications and on the iPhone) is the Vesper logo: a wave of starlings at dusk. In the menu bar: a wave when ready; a filled circle with a wave while listening; three dots while writing; a down arrow while the model gets ready; a warning triangle if the model failed to load.
+
+### 6.2 Recent dictations
+
+The last 20 dictations are kept, newest first; the menu shows 10. Clicking one copies it. Nothing is lost if a paste lands in the wrong place.
+
+### 6.3 What's in the menu
+
+1. A status line ("Ready. Double-tap or hold Fn to talk."), then "Install Vesper 0.3…" when a new version is waiting (10.1)
+2. Start or Stop dictation
+3. "⚠️ Finish setting up Vesper…", only while something needs you; it opens the set-up window (7.5)
+4. Recent (click one to copy it), Paste last dictation again (⌃⌘V), Word list and snippets…
+5. Style in (the app in front): Normal, Casual, Very casual or As said (4.7)
+6. Microphone (3.3)
+7. Settings: AI tidy-up (Apple Intelligence), Type as I speak (turns AI tidy-up off), Lay out emails, Ignore quieter voices (people nearby), Speech model (Tidy, Ultra or Word for word, 3.1), English (UK or US, 4.1), Fix “no wait, I mean” (Apple Intelligence), Whisper mode (for speaking quietly), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (the speech model and English as lists with one ticked)
+8. Check for updates… (10.1), then Quit Vesper
+
+## 7. Setting up
+
+### 7.1 Microphone
+
+Asked for from the set-up window (7.5), with macOS's own question. If it was turned down, the button opens Microphone in System Settings instead. Before 0.2, macOS asked on first launch.
+
+### 7.2 Accessibility
+
+Needed to see the Fn key and to press Command-V. Asked for from the set-up window (7.5): the first click shows macOS's own question; after that (remembered across restarts) the button opens Accessibility in System Settings, as macOS doesn't ask twice. Vesper checks every 1.5 seconds, so the step ticks itself once it's on (and outside the window the pill says "Vesper is ready"). If Accessibility is on but the keyboard still can't be watched, some macOS versions want Input Monitoring too: the step is then called Input Monitoring, says so, and its button opens that page.
+
+### 7.3 The Fn key setting
+
+macOS opens the emoji picker on Fn unless System Settings > Keyboard > "Press 🌐 key to" is set to "Do Nothing". The set-up window's button opens Keyboard settings.
+
+### 7.4 Open at login
+
+The first time Vesper runs from Applications, it turns on Open at Login. After that the tick in the menu is up to you. A copy that opened at login as Murmur is signed up again once under the name Vesper, so it keeps opening at login.
+
+### 7.5 The set-up window
+
+Added for 0.2 (1 Dec 2026), so a new copy explains itself instead of macOS asking three questions at once.
+
+- Opens by itself when Vesper starts without the microphone or Accessibility (7.1, 7.2), as it can't work without them, and from "⚠️ Finish setting up Vesper…" in the menu whenever something needs you. The Fn key setting alone (7.3) doesn't open it at launch, as some people keep 🌐 for something else, and nor does the speech model's download: the menu shows those.
+- Title "Welcome to Vesper", a line saying how many things are left ("Three things to set up, then double-tap Fn and talk."), then four numbered steps: Microphone, Accessibility, The 🌐 Fn key, Speech model. Each says why it's needed in a sentence and has one button (Allow, Open System Settings, Open Keyboard Settings, or Try Again for a failed download). A step gets a green tick once done. The button of the step to do next is blue; the others grey.
+- While the speech model gets ready, its step says "Getting ready. The first time includes a download, so it can take a few minutes." over a moving bar. No percentage: the speech library counts each of the model's files from 0 to 100 in turn, so its number would jump back again and again. It never says "downloading", as after an update nothing downloads; the model only gets ready for the chip.
+- The box takes a dictation like any other app: Vesper has a hidden Edit menu, so ⌘V, ⌘C, ⌘A and ⌘Z work in its windows.
+- It checks every second, as macOS doesn't say when a permission or setting changes.
+- Once everything is done: "You're all set. Try it in the box below.", and a box to try a first dictation in. The button at the bottom says Done (Later until then). Closing it is fine: the menu brings it back while something is left.
+
+## 8. Privacy
+
+- Audio stays in memory and is never sent anywhere. It's only saved to disk if you tick "Keep recordings for testing" (3.5): then the last 20, for 7 days, on the Mac.
+- To spot corrections (4.2) and to undo (2.11), Vesper reads the text box a dictation went into, once. Nothing from it is saved or logged.
+- The internet is used only to download the speech models and, about once a day, to check GitHub for a newer version of Vesper (10.1). That check sends nothing about you: GitHub sees a download request saying which version of Vesper asked, as with any download. It can be turned off in Settings.
+- Recent dictations are kept in Vesper's settings on this Mac only.
+- Vesper's log (in the Mac's system log) holds Fn timings, modifier key codes and what Vesper did, such as "Wrote 84 characters". Never the words, and never ordinary typed keys.
+- On iPhone the same holds: audio stays in memory, and the internet is only used to download the model. The last dictation's text is kept in the app and keyboard's shared folder until the next one, so the keyboard can type it (and type it again). Command Mode's selected text goes through that folder too, and only Apple Intelligence on the phone sees it. Recent dictations and the word list stay in the app on the phone.
+
+## 9. On iPhone
+
+Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, which types the text into any app. iOS doesn't let a keyboard use the microphone, so the keyboard asks the app to. The speech model, tidying, UK or US English and word list rules are the same as on the Mac (3, 4.1 to 4.3). Going out through TestFlight and then the App Store (10.2); until then, installed from a Mac with your own Apple developer account (README, "Building it yourself").
+
+### 9.1 The Vesper app
+
+- One screen, from the top:
+  - A status line: "Getting ready…" while the speech model downloads and gets ready (no number and never "downloading", as on the Mac, 7.5), "Ready", or "Ready. Keyboard on: it turns off 10 minutes after your last dictation." with a "Turn off now" button. Both of the last start with "Ready", as the card and the keyboard say to wait until the app says Ready.
+  - A big Talk button: tap to start, tap to stop. The text shows underneath and is copied, ready to paste anywhere. If no keyboard session was on, the microphone goes off again once the text is written.
+  - Recent: the last 10 dictations. Tap one to copy it.
+  - Tidy speech (drops um and er), on to start with. English: UK or US, from the phone's region to start with (4.1). AI tidy-up (Apple Intelligence), on to start with (4.11), and Type as I speak (keyboard; turns AI tidy-up off), off to start with (9.4): ticking one unticks the other. Fix “no wait, I mean” (Apple Intelligence), on to start with (4.8), and Whisper mode (for speaking quietly), off to start with (3.4).
+  - Word list and snippets: the same screen as the Mac's window (4.2 and 4.5). Changes work from the next dictation.
+  - Setting up the keyboard: the steps in 9.5, with a button that opens Vesper's page in Settings.
+- The first time it opens, the speech model downloads (about 400 MB, best on Wi-Fi), then gets ready for the iPhone's chip. That takes one to a few minutes, and again after every update, because iOS throws away the prepared copy when the app is reinstalled. After that it is ready in under a second each time the app opens.
+- While it gets ready, a "Getting Vesper ready" card at the top shows a spinner and a timer, says "The first time, and after each update, this takes a few minutes. Keep this screen open; it stays awake by itself.", and (when the keyboard opened the app) to tap ◀ once it says Ready. The screen stays awake by itself until then, and while the app's own Talk button is listening or writing (1 Dec 2026).
+
+### 9.2 The Vesper keyboard
+
+- Switch to it with 🌐 in any app. Tap 🌐 again to go back to Apple's keyboard (for autocorrect and word suggestions, which Vesper's keyboard doesn't have).
+- Laid out like Wispr Flow's keyboard. Along the top, a bar: the "Aa" casual switch on the left (4.7), a status line, a grey "turn mic off" button (a crossed-out mic, only while a session is on and nothing is being said or written), a ✨ button for Command Mode (9.7; only when Apple Intelligence is on and a dictation could start), and a blue mic button on the right. Below, two pages of keys, both the same height (added 1 Dec 2026, so a slip can be put right without changing keyboard):
+  - **Letters**, shown each time the keyboard opens: q to p, a to l, then shift, z to m and delete (hold to repeat); then 123, undo, space, a full stop and return. Shift gives one capital; two quick taps (within 0.35 seconds) turn on caps lock, until shift is tapped again. A capital comes by itself at the start of a text box, after a new line, and after . ? or ! and a space, unless the text box asks otherwise (none in email and web address boxes; every word in name boxes). The letters on the keys show as capitals when the next one will be.
+  - **123**, like the iPhone's own number keys: 1 to 0; - / : ; ( ) £ & @ "; undo, . , ? ! ' and delete; then ABC (back to the letters), "again", space and return.
+  - A 🌐 key is added on iPhones that don't show their own below the keyboard. Keys give a light tap you can feel. What's typed on the keys is never kept or traced.
+  - Keys act the moment they're touched, not when the finger lifts, and a tap in the gap between two keys goes to the nearer one. A second finger can press a key before the first lifts. iOS's delay on touches near the screen edges (for its own swipes) is turned off, so q, a, p and l are as quick as the rest (1 Dec 2026, after the letters were found slower than Apple's keyboard in testing).
+- The top bar:
+  - No session: "Tap the mic to turn Vesper on", and the mic button says Start.
+  - Ready: "Tap the mic to talk". While the model is still getting ready: "The speech model is getting ready. Open Vesper and keep it on screen until it says Ready." Talking still works; the text comes once the model is ready.
+  - Listening: ✕ on the left to throw the recording away, red bars that move with your voice, and ✓ on the right to finish.
+  - Writing: a spinner and "Writing", or "Writing once the speech model is ready. Open Vesper and keep it on screen."
+  - For a few seconds after a dictation: "Didn't catch that." or what went wrong. After tapping "Aa": what casual style does.
+  - Without Full Access: "Vesper needs Full Access: open the Vesper app and follow Setting up."
+
+### 9.3 Keyboard sessions
+
+- A session means Vesper's microphone is on, so Talk works straight from the keyboard. iOS shows the orange dot at the top of the screen while it's on.
+- Starting one: tap the mic (it says Start) when there's no session. The Vesper app opens, turns the microphone on and says "Vesper is on. Tap ◀ at the top left to go back." Back in your app, tap the mic.
+- Sound heard during a session is thrown away straight away, unless Talk was tapped.
+- It ends by itself 10 minutes after the last dictation, never in the middle of one. The keyboard's "turn mic off" button, or "Turn off now" in the app, ends it straight away; the keyboard then says "Microphone off. Tap the mic to turn Vesper on again." A phone call, or anything else that takes the microphone, also ends it; a dictation in progress is written out first.
+- If the microphone stops without warning, the app starts it again within 2 seconds, or ends the session so the keyboard knows.
+- iOS can close the app in the background (more likely in Low Power Mode). The keyboard notices within 6 seconds and goes back to "Tap the mic to turn Vesper on".
+- Music and podcasts keep playing during a session, so they can end up in a dictation.
+
+### 9.4 Talking from the keyboard
+
+- Tap the mic to start and ✓ to finish; the text is typed where the cursor is. ✕ throws the recording away.
+- Undo takes the last dictation back out, as long as the cursor is still straight after it; otherwise it says "Nothing to undo." After Command Mode it also puts back the text that was selected.
+- "Again" types the last dictation again where the cursor is now (with the same spacing as a dictation), for when it landed in the wrong place; "Nothing to type yet." if there's none. Undo can take it back out.
+- Snippets, "new line", "new paragraph" and casual style work as on the Mac (4.5 to 4.7). "Press enter" at the end types a Return after the text, which sends in apps where Return sends; that dictation can't be undone.
+- A space goes after the text, and before it too if it would otherwise join the word or punctuation in front. No space after an opening bracket or quote, @, # or /.
+- Only the keyboard that started a dictation types it, once. If the keyboard closes before the text is ready, the text isn't typed anywhere; it's in Recent in the app.
+- If the keyboard closes while listening, Vesper keeps listening. The next time the keyboard opens it shows the moving bars; tap ✓ and the text is typed there.
+- A recording stops by itself after 15 minutes and is written out as usual.
+- The screen stays on while the keyboard shows the bars or "Writing" (added 1 Dec 2026), as you don't touch it while you talk and Auto-Lock would turn it off mid-sentence. iOS gives keyboards no proper way to do this, so the keyboard tries two: the idle timer, through the app object (as for opening the app), and a tiny silent video, too small and faint to see, as playing video keeps the screen on. It's silent and mixes with other sound, so music and the microphone carry on. The trace says which started. On an iPhone 16 (iOS 27) both started and the screen stayed on through a minute's dictation with Auto-Lock at 30 seconds (1 Dec 2026); it stayed on with an iPhone 15 (iOS 26) too. If the screen does turn off, Vesper keeps listening: unlock, and tap ✓.
+- **Type as I speak** (added 18 Nov 2026, off to start with, in the app's Settings): the keyboard types your words while you talk, a second or two behind, as on the Mac (2.9). The app reads the whole recording again about once a second and the keyboard types new words and corrects the last few. When you tap ✓, the keyboard makes what it typed match the finished text. If you move the cursor or type while it's going, it stops typing for that dictation, leaves what's there, and says the whole dictation is in Recent in the app. Not for the app's own Talk button or Command Mode. It needs the whole dictation for the AI tidy-up, so ticking it unticks AI tidy-up, and the "no wait, I mean" fix is off while it's on, as on the Mac. If the keyboard is closed and opened again while you talk, the new one doesn't type live; at ✓ it says the whole dictation is in Recent in the app, rather than type it on top of the part already typed. Whisper mode works with it.
+
+### 9.5 Setting up on iPhone
+
+1. Install from a Mac with `./scripts/install-phone.sh`, with the iPhone plugged in or on the same Wi-Fi. For another iPhone, pass its id: `./scripts/install-phone.sh <id>`. The first time, that phone taps Trust for the Mac and turns on Developer Mode (Settings, Privacy & Security), and the install adds it to the Apple team. An iPhone without Apple Intelligence (an iPhone 15, say) dictates as usual, without the AI tidy-up, Command Mode or the "no wait" fix. (First done for an iPhone 15 on 1 Dec 2026.)
+2. Open Vesper, allow the microphone, and wait for "Ready".
+3. In the app, tap "Open Settings", then Keyboards, and turn on Vesper and Allow Full Access. Full Access lets the keyboard and app share two small files; Vesper's keyboard sends nothing online.
+
+### 9.6 The phone's trace
+
+The app and the keyboard each keep a list of their last 200 events with times ("sent start", "typed 84 characters"), never the words. It lives in their shared folder on the phone, so it can be read from the Mac when something goes wrong.
+
+### 9.7 Command Mode from the keyboard
+
+- The ✨ button, next to the mic: select some text (or none), tap ✨, say what to do ("make this friendlier", "write a polite no thanks"), tap ✓. ✕ throws it away.
+- The Vesper app turns what you said into the instruction and asks Apple Intelligence on the iPhone, with the same prompts, checks and 20 second limit as the Mac (2.7). While it works the keyboard says "Thinking".
+- With text selected, the answer is typed in its place exactly as it comes (no spaces added); Undo puts the selected text back. If something else is selected by the time the answer comes (the cursor moved), it isn't typed: the keyboard says so and the answer is in Recent in the app. With nothing selected, the answer is typed like a dictation.
+- The selected text is what iOS shares with the keyboard; some apps share none, and then it's treated as nothing selected (the answer is typed over the real selection, and Undo can't bring it back).
+- The app is usually in the background while this happens. iOS limits how much a background app may ask Apple Intelligence; if it says no, the keyboard says "Apple Intelligence is busy. Try again in a moment." (On 3 Nov 2026 it answered in the background every time it was tried.)
+- Answers go into Recent in the app, like dictations.
+
+## 10. Getting Vesper
+
+Open source under the MIT licence since 30 Nov 2026, at github.com/JudeLewis/vesper. Called Murmur until then; at least four other Mac dictation apps had that name.
+
+### 10.1 Download (Mac)
+
+- Each release on GitHub has Vesper-<version>.dmg: open it and drag Vesper into Applications. It is signed with a Developer ID and checked by Apple (notarised), so there is no warning: macOS asks once whether to open an app from the internet and says Apple checked it and found nothing harmful. The first release, 0.1, came out on 1 Dec 2026.
+- Needs a Mac with Apple silicon and macOS 15 or later. The AI tidy-up, Command Mode and the "no wait" fix need macOS 26 or later with Apple Intelligence on; without it, dictation still works with the fixed rules.
+- On first open, the set-up window (7.5) walks through allowing the microphone and Accessibility (7.1, 7.2), setting the 🌐 key to Do Nothing (7.3), and the speech model's download (Ultra, about 600 MB, once).
+- The README's "Download for Mac" button always gets the newest release: each release also has a copy named plain Vesper.dmg, at github.com/JudeLewis/vesper/releases/latest/download/Vesper.dmg.
+- **Automatic updates, from 0.2** (with Sparkle, the updater most Mac apps from outside the App Store use). About once a day Vesper reads appcast.xml from the latest GitHub release. When there's a newer version, "Install Vesper 0.3…" appears at the top of the menu (it doesn't open a window in the middle of your work; only when Vesper has just opened). Clicking it shows what's new, with Install, and Vesper restarts as the new version. Settings, the word list and the permissions are kept. "Check for updates…" checks straight away; "Check for updates automatically" in Settings turns the daily check off. Each update is signed with Vesper's own update key and must be signed with the same Developer ID, or it isn't installed. 0.1 has no updater: it's replaced by downloading 0.2 by hand.
+- Made with `./scripts/release.sh` (docs/architecture.md, "Signed with a Developer ID, and released the same way").
+
+### 10.2 iPhone
+
+- Free, through Apple: first TestFlight (a public link that anyone can open on an iPhone; it installs Apple's TestFlight app, then Vesper), then the App Store. Decided 1 Dec 2026, so that nobody needs a Mac or Xcode. Not ready yet: the app still has to be made in App Store Connect.
+- `./scripts/release-phone.sh` builds the app and keyboard, signs them for the App Store and uploads them; TestFlight has the build a few minutes later. Builds on TestFlight last 90 days. What goes into App Store Connect (the description, the privacy answers, the notes for Apple's review) is in docs/app-store.md.
+- The privacy policy Apple asks for is PRIVACY.md. Both targets carry a privacy manifest (PrivacyInfo.xcprivacy): no tracking, no data collected, and the reasons for the system calls Apple asks about (settings, file dates, free space before the model download).
+- Anyone can still build it themselves with Xcode and their own Apple account (README).
+
+### 10.3 Problems and ideas
+
+- Reported on GitHub (Issues, "Something's wrong" form: what happened, what you expected, Mac and macOS). Shared as is: no promises of fixes or replies.
+- The monthly rivals check also lists new issues.

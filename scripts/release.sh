@@ -1,0 +1,130 @@
+#!/bin/zsh
+# Makes a download anyone can open (SPEC.md 10): Vesper.app signed with a Developer ID
+# certificate and checked by Apple (notarised), in a disk image, put on GitHub as a release,
+# with the appcast.xml that tells copies of Vesper about it (automatic updates, SPEC.md 10.1).
+#
+# Needs, once on this Mac (README, "Making a release"):
+# - a "Developer ID Application" certificate in the keychain (Xcode, Settings, Accounts);
+# - notarytool's login saved in the keychain as "vesper-notary";
+# - Vesper's update key in the keychain (made once with Sparkle's generate_keys; its public
+#   half is SUPublicEDKey in Resources/Info.plist).
+#
+# Before a release: raise CFBundleShortVersionString in Resources/Info.plist, and in
+# CHANGELOG.md move "Unreleased" under "## <version> (<date>)": that becomes the release notes.
+#
+#   ./scripts/release.sh           releases the version in Resources/Info.plist
+#   ./scripts/release.sh --check   makes the disk image only, signed with whatever
+#                                  certificate there is; nothing goes to Apple or GitHub
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/logged-in-session.zsh
+in_logged_in_session "$PWD/scripts/release.sh" "$@"
+
+CHECK=false
+[[ "${1:-}" == "--check" ]] && CHECK=true
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
+TAG="v$VERSION"
+
+if ! $CHECK; then
+  if [[ -n "$(git status --porcelain)" ]]; then
+    echo "Commit and push everything first, so the release matches the code on GitHub."
+    exit 1
+  fi
+  git fetch -q origin main
+  if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
+    echo "Push to GitHub first (git push), and be on main, so the release matches the code there."
+    exit 1
+  fi
+  if gh release view "$TAG" >/dev/null 2>&1; then
+    echo "$TAG is already on GitHub. Raise CFBundleShortVersionString in Resources/Info.plist first."
+    exit 1
+  fi
+  if ! grep -q "^## $VERSION " CHANGELOG.md; then
+    echo "CHANGELOG.md has no \"## $VERSION (date)\" section. Move \"Unreleased\" under it first."
+    exit 1
+  fi
+  UPDATE_KEY="$(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' Resources/Info.plist 2>/dev/null || true)"
+  if [[ -z "$UPDATE_KEY" ]]; then
+    echo "No SUPublicEDKey in Resources/Info.plist, so copies of Vesper couldn't check this update."
+    exit 1
+  fi
+  # The update key in this Mac's keychain must be the one copies of Vesper know, or none
+  # would install this update. Checked now, before the build and Apple's check.
+  SPARKLE=.build/artifacts/sparkle/Sparkle/bin
+  [[ -x "$SPARKLE/generate_keys" ]] || swift package resolve
+  if [[ "$("$SPARKLE/generate_keys" -p)" != "$UPDATE_KEY" ]]; then
+    echo "The update key in this Mac's keychain doesn't match SUPublicEDKey in Resources/Info.plist."
+    exit 1
+  fi
+fi
+
+IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application/ {print $2; exit}')"
+if [[ -z "$IDENTITY" ]]; then
+  if ! $CHECK; then
+    echo "No Developer ID Application certificate in the keychain (README, Making a release)."
+    exit 1
+  fi
+  IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ {print $2; exit}')"
+  IDENTITY="${IDENTITY:--}"
+fi
+
+./scripts/make-app.sh
+APP="build/Vesper.app"
+# The hardened runtime is what Apple's check asks for; the entitlements let it use the microphone.
+# Only copies signed with the same Developer ID can update each other.
+source scripts/sign-app.zsh
+sign_app "$IDENTITY" --timestamp
+codesign --verify --strict --deep "$APP"
+
+DMG="build/Vesper-$VERSION.dmg"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+cp -R "$APP" "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+rm -f "$DMG"
+hdiutil create -quiet -volname "Vesper" -srcfolder "$STAGE" -format UDZO "$DMG"
+codesign --sign "$IDENTITY" --timestamp "$DMG"
+
+if $CHECK; then
+  echo "Made $DMG (signed with $IDENTITY; not sent to Apple or GitHub)."
+  exit 0
+fi
+
+echo "Sending it to Apple to be checked (usually a few minutes)…"
+xcrun notarytool submit "$DMG" --keychain-profile vesper-notary --wait
+xcrun stapler staple "$DMG"
+spctl --assess --type open --context context:primary-signature "$DMG"
+
+# Automatic updates (SPEC.md 10.1): every copy from 0.2 on reads appcast.xml from the latest
+# release about once a day. The disk image is signed with Vesper's update key (checked above).
+SIGNATURE="$("$SPARKLE/sign_update" "$DMG")"  # sparkle:edSignature="..." length="..."
+BUILD="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")"
+REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
+MINIMUM="$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' Resources/Info.plist)"
+NOTES="$(./scripts/release-notes.sh "$VERSION")"
+cat >build/appcast.xml <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Vesper</title>
+    <item>
+      <title>Vesper $VERSION</title>
+      <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
+      <sparkle:version>$BUILD</sparkle:version>
+      <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>$MINIMUM</sparkle:minimumSystemVersion>
+      <description><![CDATA[$NOTES]]></description>
+      <enclosure url="https://github.com/$REPO/releases/download/$TAG/Vesper-$VERSION.dmg" type="application/octet-stream" $SIGNATURE/>
+    </item>
+  </channel>
+</rss>
+EOF
+xmllint --noout build/appcast.xml
+
+# Also as plain Vesper.dmg, so the README's link (releases/latest/download/Vesper.dmg) always gets the newest.
+cp "$DMG" build/Vesper.dmg
+gh release create "$TAG" "$DMG" build/Vesper.dmg build/appcast.xml --target "$(git rev-parse HEAD)" --title "Vesper $VERSION" --generate-notes --notes \
+  "Download **Vesper.dmg** below, open it, and drag Vesper into Applications. Then open Vesper from Applications: a set-up window walks you through the rest. Copies from 0.2 on update themselves.
+
+Needs a Mac with Apple silicon (M1 or later) and macOS 15 or later. The AI tidy-up needs macOS 26 or later with Apple Intelligence on."
+echo "Done. $TAG is on GitHub with $DMG and appcast.xml."

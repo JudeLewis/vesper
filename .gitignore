@@ -1,0 +1,11 @@
+.build/
+build/
+.swiftpm/
+.DS_Store
+.env*
+!.env.local.example
+.vscode/
+scripts/install-target
+scripts/phone-target
+CLAUDE.local.md
+scripts/appstore-key

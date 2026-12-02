@@ -1,0 +1,33 @@
+name: Something's wrong
+description: Vesper did something it shouldn't, or didn't do something it should.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Vesper. It's made by one person and shared as is, so a fix isn't promised, but every report is read.
+        Please don't paste anything private: Vesper never needs your dictations to look into a problem.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did and what Vesper did. For a dictation, what you said and what came out, if it's fine to share.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Your Mac and macOS
+      placeholder: "MacBook Air M3, macOS 26.2"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Vesper version
+      description: The version on the release you downloaded, or "built myself".

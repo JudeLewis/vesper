@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en-GB</string>
+	<key>CFBundleDisplayName</key>
+	<string>Vesper</string>
+	<key>CFBundleExecutable</key>
+	<string>Vesper</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.judelewis.murmur</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Vesper</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1</string>
+	<!-- make-app.sh sets the build number to the date and time of the build, which only goes up. -->
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSContactsUsageDescription</key>
+	<string>Vesper learns how the speech model hears your contacts' names, so it spells them right. Only on this Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Vesper listens only while you dictate, and turns your speech into text on this Mac.</string>
+	<!-- Automatic updates (SPEC.md 10.1), with Sparkle: the latest release's appcast.xml,
+	     checked about once a day. SUPublicEDKey, the public half of Vesper's update key,
+	     is added once the key is made; until then the updater stays off. -->
+	<key>SUFeedURL</key>
+	<string>https://github.com/JudeLewis/vesper/releases/latest/download/appcast.xml</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+</dict>
+</plist>

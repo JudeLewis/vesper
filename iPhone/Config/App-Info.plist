@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- No encryption beyond Apple's own (HTTPS), so App Store Connect doesn't ask on each upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- Keeps the microphone on in the background during a keyboard session. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<!-- murmur://start, which the keyboard opens to start a session. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.judelewis.murmur.iphone</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>murmur</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,159 @@
+# Vesper: Claude context
+
+## What it is
+
+A Mac menu bar app for dictation, free and open source (MIT): an alternative to Wispr Flow and to Apple's own dictation. Double-tap Fn to start listening, double-tap Fn again to stop, and the text appears wherever the cursor is, in any app. Speech turns into text on the Mac itself, with NVIDIA's Parakeet speech model (Parakeet Ultra to start with, or Bark 3.0 Clean, which drops "um", false starts and repeated words). Nothing leaves the Mac. There's also an iPhone app plus a keyboard (SPEC.md 9), going out through TestFlight and then the App Store.
+
+Made by Jude Lewis with Claude Code. Free, never for sale. Mac downloads are GitHub releases; the iPhone app goes through TestFlight and the App Store (SPEC.md 10). The Mac App Store can't take it (its apps can't watch the Fn key or paste into other apps).
+
+The app was called Murmur until 30 Nov 2026, and the code's names followed on 1 Dec 2026. Only hidden ids keep the old name, on purpose: the bundle ids (com.judelewis.murmur...), the iPhone's App Group and its Library/Murmur folder, the murmur://start link and the log subsystem. Changing them would reset permissions and make phones lose their settings. See docs/architecture.md, "Renamed from Murmur to Vesper".
+
+A CLAUDE.local.md beside this file (not committed) may hold one person's own set-up and preferences; read it if it's there.
+
+## Stack
+
+- Swift 6.2 and Swift Package Manager for the Mac app, with no Xcode project. Everything is plain text files.
+- Apple's FoundationModels (Apple Intelligence, on the Mac, free and offline) for the AI tidy-up, Command Mode and fixing self-corrections.
+- AppKit for the menu bar, the event tap and the floating pill; SwiftUI inside the pill and the word list window.
+- iPhone: an app and a keyboard extension in SwiftUI and UIKit, built from iPhone/Vesper.xcodeproj (written by hand; its folders App, Keyboard and Shared are picked up automatically, so new files need no project edits). It uses VesperCore and VesperSpeech from the Swift package.
+- FluidAudio (github.com/FluidInference/FluidAudio) for speech to text, with `traits: []` so only its speech-to-text part is built.
+- Sparkle (pinned to 2.10.1) for the Mac app's automatic updates; make-app.sh puts it in Contents/Frameworks, and its tools are in .build/artifacts/sparkle/Sparkle/bin.
+- Swift Testing for unit tests (`import Testing`, `@Test`, `#expect`).
+- Signed with the Developer ID certificate for everyday installs and releases alike (Apple Development where there's no Developer ID), so macOS permissions survive rebuilds and carry between a download and an install; releases are also checked by Apple (notarisation).
+
+## Commands
+
+| What | Command |
+| --- | --- |
+| build | `swift build` |
+| unit tests | `swift test` |
+| check the speech model end to end | `./scripts/check-speech.sh` (makes speech with `say`, transcribes it, prints OK or NOT OK) |
+| try any recording | `.build/debug/Vesper --transcribe file.wav [--exact] [--whisper] [--ignore-quieter]` |
+| try Type as I speak on a recording | `.build/debug/Vesper --live file.wav` (what would be on screen each second, how much was corrected, then the finished text and the all-at-once text) |
+| check the AI tidy-up end to end | `./scripts/check-tidy.sh` (made-up dictations through Apple's model, prints OK or NOT OK; run after a macOS update) |
+| try the AI tidy-up on any text | `.build/debug/Vesper --tidy "so i was thinking we could go to the park what do you think"` or `--tidy-file lines.txt` (each line as if the speech model wrote it, with timings) |
+| see the set-up window without a screen | `.build/debug/Vesper --set-up-pictures folder` (a picture of each state, light and dark) |
+| see what Vesper reads before the cursor | `.build/debug/Vesper --before` (click into a text box within 2 seconds; prints the app, the text and whether it's mid-sentence) |
+| try the on-device AI | `.build/debug/Vesper --rewrite "make this friendlier" "Send me the report."` or `--fix "Monday, no wait, I mean Tuesday."` |
+| install and run | `./scripts/install.sh` (build, wrap as Vesper.app, sign, put in /Applications and open; or on another Mac named in scripts/install-target) |
+| install on an iPhone | `./scripts/install-phone.sh` (build, sign, install, open; the phone's id in scripts/phone-target; phone unlocked, plugged in or on the same Wi-Fi) |
+| make a release | `./scripts/release.sh` (Developer ID, notarised disk image, GitHub release); `--check` makes the disk image only |
+| send the iPhone app to Apple | `./scripts/release-phone.sh` (signed for the App Store, uploaded for TestFlight); `--check` signs without uploading |
+| read the app's log | `/usr/bin/log show --last 10m --predicate 'subsystem == "com.judelewis.murmur"' --style compact` |
+
+The pre-commit hook (.githooks/pre-commit) runs `swift build` and `swift test`, and builds the iPhone app when anything it uses has changed. A fresh clone needs `git config core.hooksPath .githooks` once.
+
+## Folder map
+
+```
+Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
+  DoubleTap.swift          When Fn presses and releases make a double tap
+  FnWatcher.swift          Raw key events to "double tap" or "Escape"
+  DictationFlow.swift      The on/off switch: idle, recording, transcribing
+  Tidy.swift               Model text to pasted text; the recent list
+  BritishSpelling.swift    American to British spelling, from a fixed word list
+  English.swift            UK or US English: which a new copy starts on
+  WordList.swift           The user's own word list (words.txt), and writing it back
+  WordFix.swift            Spotting word list fixes in a corrected dictation
+  Snippets.swift           Say a phrase, get saved text
+  Clipboard.swift          When to put the old clipboard back after a paste
+  SpokenCommands.swift     "new line", "new paragraph", "press enter"; casual style; Tidy.dictation, the whole order
+  SpokenPunctuation.swift  "question mark" and friends become symbols; full stops that can't be real go
+  SpokenSymbols.swift      Brackets, quotes and slashes said out loud; letters said one by one; doubled marks
+  Ducking.swift            Turning music down while listening (Mac)
+  OnDeviceAIPrompts.swift  Command Mode and self-correction prompts and checks; Whisper mode; ⌃⌘V; microphone choice
+  AITidy.swift             AI tidy-up: the instructions for Apple's model and the check that it only tidied
+  WrittenNumbers.swift     Numbers as digits by fixed rules: money, percentages, years, times, over ten
+  SpokenExtras.swift       "Literal" before a command, emoji by name, lists from "one ... two ..."
+  Styles.swift             Writing styles for each app: Normal, Casual, Very casual, As said
+  LiveTyping.swift         Type as I speak: which words to show, corrections, and what to delete and type
+  Context.swift            Emails laid out as emails, "scratch that", and quieter voices left out
+  SetUp.swift              The Mac's set-up window: each step's state and button, and when it opens
+  PhoneLink.swift          iPhone: what the keyboard shows, sends and types; the letters page's shift and capitals; the 10 minute session
+  LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
+Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
+  Transcriber.swift        Loading the Parakeet model and transcribing
+  SpeechModel.swift        Ultra (Parakeet Ultra), tidy (Bark 3.0 Clean) or exact (Bark 3.0)
+  MonoMix.swift            One microphone buffer to mono samples and a loudness level
+  OnDeviceAI.swift         Apple's on-device AI model (FoundationModels): tidy-up, Command Mode, self-corrections, time limits
+Sources/VesperUI/          SwiftUI screens shared by Mac and iPhone: the word list and snippets (WordsView, WordsModel)
+Sources/Vesper/            The app: wires the logic to the Mac
+  main.swift               Starts the app; also the --transcribe and other test modes
+  AppDelegate.swift        Menu bar, and each dictation from microphone to paste
+  FnKeyMonitor.swift       Event tap that spots Fn (double tap and hold) and Escape
+  Recorder.swift           Microphone into memory
+  Paster.swift             Clipboard (as a promise) and Command-V, then restores the clipboard
+  Pill.swift               The black pill at the bottom of the screen
+  Permissions.swift        Microphone, Accessibility, and the Fn key setting
+  SetUpWindow.swift        The set-up window (SwiftUI), and its pictures for --set-up-pictures
+  Updates.swift            Automatic updates with Sparkle; a found update waits in the menu
+  Settings.swift           Menu choices, and where the word list and snippets live
+  SystemVolume.swift       The Mac's output volume, for turning music down
+  Selection.swift          The selected text in the app in front, for Command Mode
+  LiveTyper.swift          Type as I speak: reads the whole recording again each second, types and corrects
+  Microphones.swift        The Mac's microphones (Core Audio) and whether the lid is shut
+  Log.swift                The app's log: Fn timings and what Vesper did, never words or typed keys
+iPhone/                    The iPhone app and keyboard
+  Vesper.xcodeproj         Two targets: VesperPhone (the app) and VesperKeyboard
+  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen
+  Keyboard/                KeyboardViewController and KeyboardView
+  Shared/                  The shared folder and Bell (nudges between app and keyboard)
+  Config/                  Info.plist and entitlements for each target
+Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests checks project rules
+Resources/Info.plist       Name Vesper, bundle id com.judelewis.murmur; menu bar only; microphone reason
+Resources/Vesper.entitlements  Microphone and Contacts under the hardened runtime, for releases
+Resources/Logo/vesper.svg  The logo (starlings at dusk); scripts/make-icons.sh turns it into both app icons
+scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, check-speech.sh, check-tidy.sh, make-icons.sh; logged-in-session.zsh (signing over SSH)
+docs/architecture.md       How a dictation works step by step, where things live, and why
+docs/rivals.md             What other dictation apps do; a monthly check adds to it
+docs/app-store.md          The iPhone app's App Store and TestFlight text, and the notes for Apple's review
+PRIVACY.md, SECURITY.md, CONTRIBUTING.md, CHANGELOG.md   The usual public pages; CHANGELOG gets each release
+.github/ISSUE_TEMPLATE/    The form for reporting a problem
+archive/                   Finished TODO items
+```
+
+## Rules
+
+- Plan first. For anything beyond a trivial change, show the plan and wait for the go-ahead.
+- The order of work: plan, build with tests, /code-review and fix what it finds, `./scripts/install.sh`, commit and push once the pre-commit check passes, then try it by dictating into real apps.
+- Keep the docs current: in the same change as any behaviour change or decision, update SPEC.md, docs/architecture.md and TODO.md (finished items to archive/).
+- Logic goes in `VesperCore` as plain functions with tests. The `Vesper` target only connects AppKit, audio and FluidAudio. If something is hard to test, the logic is in the wrong place.
+- Add or update tests in the same change as any feature. Each test suite's name starts with the SPEC.md section it proves, such as "2.1 Double tap Fn"; RulesTests checks those sections still exist.
+- A repeated mistake becomes a test in RulesTests, not another line of prose.
+- After changing the app, run `./scripts/install.sh` so the copy in Applications is the new one.
+- After upgrading FluidAudio, run `./scripts/check-speech.sh`.
+- British English in all user-facing text (the app can write US English for the user; its own wording stays British). No em dashes anywhere, in text or comments (RulesTests checks). Menu and pill wording must make sense to someone who doesn't code.
+- The repo is public (github.com/JudeLewis/vesper). Keep secrets and personal details (device ids, addresses, home set-ups) out of committed files; they go in CLAUDE.local.md or the gitignored scripts/install-target, scripts/phone-target and scripts/appstore-key. Never commit or push over failing checks.
+- Public wording reads like a professional project: notes say what was decided and why, never who asked, and nothing about the people testing it. Personal try-it lists go in CLAUDE.local.md, not TODO.md. RulesTests checks for device ids, personal email and family mentions.
+- Each change people would notice goes under "Unreleased" in CHANGELOG.md; a release moves it under its version.
+- Never commit anything from `.env` files.
+
+## Gotchas
+
+Format: **Rule**: why it matters.
+
+- **In Claude's sandbox, fetch packages with `--disable-dependency-cache`**: `swift package resolve` failed on 2 Nov 2026 because the shared cache in ~/Library/Caches is out of bounds. `swift build` and `swift test` work once packages are fetched.
+- **The 🌐 key sends its own key press (code 179) as well as Fn (63)**: it counted as "another key" and the double tap never fired on a MacBook Air (2 Nov 2026). FnWatcher ignores Fn's own codes. Enforced by the "2.1 Double tap Fn: keyboard events" tests.
+- **Use `/usr/bin/log`, not `log`**: in zsh `log` is a built-in command, so `log show` fails with "too many arguments" (2 Nov 2026).
+- **Don't use `CGEvent.timestamp` for timing**: on Apple silicon it counts clock ticks, not nanoseconds. FnKeyMonitor uses `ProcessInfo.systemUptime` (2 Nov 2026).
+- **The Mac only sees Library/ inside an iPhone App Group folder**: `devicectl` listed nothing and couldn't copy files at the top of group.com.judelewis.murmur, though the app had written them (2 Nov 2026). The shared files live in Library/Murmur.
+- **Open a newly installed iPhone app by hand the first time**: `devicectl` refused to launch it ("invalid code signature, inadequate entitlements") until the icon was tapped once; after that it launched fine (2 Nov 2026).
+- **Every iPhone install makes the model get ready again, for minutes**: iOS drops the copy prepared for the iPhone's chip when the app is reinstalled. On 2 Nov 2026 it took 75 seconds to 5.5 minutes per install. Keeping the same build number doesn't help (tested: still 75 seconds). Later opens of the same install take 0.4 seconds. The app shows a "Getting Vesper ready" card with a timer and keeps the screen awake; install-phone.sh keeps trying to open the app until the phone is unlocked. Bundle phone changes into few installs.
+- **Type as I speak must read the whole recording, not short pieces**: reading the last few seconds gave stray full stops and doubled words that reading it all at once didn't (8 Nov 2026). Check with `Vesper --live`: "Finished" should match "All at once".
+- **The first load of each speech model takes about a minute**: macOS prepares the model for the Neural Engine once; later loads take under a second (seen 2 Nov 2026). Not a hang. After a macOS update it happens again: 2.5 minutes after the macOS 27 update (17 Nov 2026).
+- **After a macOS update, Apple's AI model isn't there for a while**: on 17 Nov 2026, just after the macOS 27 update, FoundationModels said "model not ready" for about 20 minutes while the new model downloaded (and again later from low disk space, below). The AI tidy-up, Command Mode and the "no wait" fix all skip quietly until then. Check with `./scripts/check-tidy.sh`.
+- **Keep well over 10 GB free**: on 17 Nov 2026 10 GB of test models took free space down to 12 GB, and macOS removed Apple Intelligence's model to make room (FoundationModels: "model not ready" for over an hour), so the AI tidy-up stopped. Put big test downloads in the scratchpad and delete them as soon as the test is done; check with `df -h /`.
+- **Ask the app in front for its focused text box, not the system-wide element**: on macOS 27 the system-wide "focused element" failed every time (-25204, 18 Nov 2026), so the text before the cursor was never read and dictations mid-sentence still got a capital. Selection.focusedElement asks the app by its process id first. Check with `.build/debug/Vesper --before`.
+- **Over SSH a Mac can't sign**: codesign gave errSecInternalComponent on 29 Nov 2026, even after unlocking the keychain in another SSH session. install.sh, install-phone.sh and release.sh therefore run themselves again through tmux (scripts/logged-in-session.zsh), in the Mac's logged-in session where the keychain is open. If tmux isn't running (after a restart, before login), log in on that Mac first. Builds that don't sign (the pre-commit hook, `swift build`) are fine over SSH.
+- **If Xcode won't make the Developer ID certificate, make it on developer.apple.com**: on 1 Dec 2026 Xcode said "only the account holder" can, though the Apple ID was the Account Holder (Xcode showed it as Admin). A certificate request uploaded at developer.apple.com worked; then allow codesign to use the key once (Always Allow), or release.sh waits on a hidden box. Signing that waits minutes for that box fails with "timestamps differ"; just run it again.
+- **Wake Apple's model before asking it**: cold, the first answer after a pause took over the 2.5 second limit and the dictation wasn't tidied (17 Nov 2026). OnDeviceAI.warmUpTidy runs when listening starts.
+- **Judge a sentence by its loudest word when leaving out quieter voices**: averaging a whole sentence cut off the trailing-off end of the user's own dictation (30 Nov 2026). QuietVoices keeps a sentence if its loudest word is at least a quarter of the voice's usual loudness, and cuts nothing if more than half would go. Enforced by the "4.10" tests.
+
+## Sources of truth
+
+- SPEC.md: what Vesper does. Wins on behaviour.
+- docs/architecture.md: how it works and why it is built this way.
+- TODO.md: what to do next.
+- docs/rivals.md: what rival apps do; a scheduled Claude session adds to it on the 1st of each month.
+- FUTURE_TEST.md: what is not tested automatically, and why.
+- README.md: the front page for people who download it.

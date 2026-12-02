@@ -1,0 +1,35 @@
+# Changelog
+
+What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everything works now.
+
+## Unreleased
+
+### Mac
+- A set-up window the first time Vesper opens: what it needs and why (the microphone, Accessibility, the 🌐 key setting and the speech model), one button for each, a tick as each is done, and a box to try a first dictation. macOS's questions now come only when you click Allow.
+- Automatic updates, with Sparkle: about once a day Vesper checks GitHub for a new version, which then waits at the top of the menu and installs with one click. "Check for updates…" in the menu; the daily check can be turned off in Settings.
+- One "⚠️ Finish setting up Vesper…" line in the menu, which opens the set-up window, instead of a line for each thing left.
+- "One point one" is written as 1.1 and "two point five percent" as 2.5%, by Vesper's own rules (no Apple Intelligence needed).
+- A time never keeps a money sign: "to three thirty", with "pounds" later in the sentence, is no longer "£3:30".
+- Letters said with full stops ("D. p. c.") are joined as "DPC".
+- "Open brackets" (plural) opens a bracket when a closing one is said later.
+
+### iPhone
+- Letters on the keyboard: shift, caps lock and a capital at the start of a sentence, with 123 for numbers and punctuation. Keys act the moment they're touched.
+- The screen stays on while you dictate.
+- The app and keyboard work on iPhones without Apple Intelligence (no AI tidy-up there).
+- The "Getting Vesper ready" card no longer says the wait is only after an update: the first open takes a few minutes too. Once ready with the keyboard on, the app now says "Ready. Keyboard on…", so it's clear when to go back.
+
+### Project
+- Ready for TestFlight and the App Store: privacy manifests, a privacy policy ([PRIVACY.md](PRIVACY.md)) and `scripts/release-phone.sh`.
+- Contributing guide and security policy.
+- A "Download for Mac" button in the README that always gets the newest version (each release also has a plain Vesper.dmg).
+
+## 0.1 (1 December 2026)
+
+The first release.
+
+- Double-tap Fn (or hold it) to dictate into any app, with speech turned into text on the Mac by NVIDIA's Parakeet models.
+- Punctuation, capitals, numbers as digits, "um" and "er" taken out, UK or US English.
+- An on-device AI tidy-up and Command Mode with Apple Intelligence (macOS 26 or later).
+- A word list, snippets, spoken commands ("new line", "question mark"), a style for each app, and Type as I speak.
+- Signed with a Developer ID and notarised by Apple.
