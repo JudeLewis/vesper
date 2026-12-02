@@ -22,6 +22,13 @@
 			remoteGlobalIDString = 4D55524D0000000000000031;
 			remoteInfo = VesperKeyboard;
 		};
+		4D55524D00000000000000A8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4D55524D0000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D55524D0000000000000030;
+			remoteInfo = VesperPhone;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -41,6 +48,7 @@
 /* Begin PBXFileReference section */
 		4D55524D0000000000000010 /* VesperPhone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VesperPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D55524D0000000000000011 /* VesperKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VesperKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D55524D00000000000000A0 /* VesperScreenshots.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VesperScreenshots.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -57,6 +65,11 @@
 		4D55524D0000000000000022 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		4D55524D00000000000000A1 /* Screenshots */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Screenshots;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -80,6 +93,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D55524D00000000000000A5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -89,6 +109,7 @@
 				4D55524D0000000000000020 /* App */,
 				4D55524D0000000000000021 /* Keyboard */,
 				4D55524D0000000000000022 /* Shared */,
+				4D55524D00000000000000A1 /* Screenshots */,
 				4D55524D0000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -98,6 +119,7 @@
 			children = (
 				4D55524D0000000000000010 /* VesperPhone.app */,
 				4D55524D0000000000000011 /* VesperKeyboard.appex */,
+				4D55524D00000000000000A0 /* VesperScreenshots.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -157,6 +179,27 @@
 			productReference = 4D55524D0000000000000011 /* VesperKeyboard.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		4D55524D00000000000000A2 /* VesperScreenshots */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D55524D00000000000000A3 /* Build configuration list for PBXNativeTarget "VesperScreenshots" */;
+			buildPhases = (
+				4D55524D00000000000000A4 /* Sources */,
+				4D55524D00000000000000A5 /* Frameworks */,
+				4D55524D00000000000000A6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4D55524D00000000000000A7 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4D55524D00000000000000A1 /* Screenshots */,
+			);
+			name = VesperScreenshots;
+			productName = VesperScreenshots;
+			productReference = 4D55524D00000000000000A0 /* VesperScreenshots.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -172,6 +215,10 @@
 					};
 					4D55524D0000000000000031 = {
 						CreatedOnToolsVersion = 26.6;
+					};
+					4D55524D00000000000000A2 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 4D55524D0000000000000030;
 					};
 				};
 			};
@@ -194,6 +241,7 @@
 			targets = (
 				4D55524D0000000000000030 /* VesperPhone */,
 				4D55524D0000000000000031 /* VesperKeyboard */,
+				4D55524D00000000000000A2 /* VesperScreenshots */,
 			);
 		};
 /* End PBXProject section */
@@ -207,6 +255,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		4D55524D0000000000000046 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D55524D00000000000000A6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -230,6 +285,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D55524D00000000000000A4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -237,6 +299,11 @@
 			isa = PBXTargetDependency;
 			target = 4D55524D0000000000000031 /* VesperKeyboard */;
 			targetProxy = 4D55524D0000000000000070 /* PBXContainerItemProxy */;
+		};
+		4D55524D00000000000000A7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D55524D0000000000000030 /* VesperPhone */;
+			targetProxy = 4D55524D00000000000000A8 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -368,6 +435,26 @@
 			};
 			name = Release;
 		};
+		4D55524D00000000000000A9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.judelewis.murmur.iphone.screenshots;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = VesperPhone;
+			};
+			name = Debug;
+		};
+		4D55524D00000000000000AA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.judelewis.murmur.iphone.screenshots;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = VesperPhone;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -394,6 +481,15 @@
 			buildConfigurations = (
 				4D55524D0000000000000087 /* Debug */,
 				4D55524D0000000000000088 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D55524D00000000000000A3 /* Build configuration list for PBXNativeTarget "VesperScreenshots" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D55524D00000000000000A9 /* Debug */,
+				4D55524D00000000000000AA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -11,3 +11,10 @@ if git diff --cached --name-only | grep -qE '^(iPhone/|Sources/VesperCore/|Sourc
     -destination 'generic/platform=iOS' -derivedDataPath iPhone/build/Check \
     CODE_SIGNING_ALLOWED=NO -quiet build
 fi
+
+# The App Store picture test, only when it has changed (scripts/app-store-pictures.sh runs it).
+if git diff --cached --name-only | grep -qE '^iPhone/Screenshots/'; then
+  xcodebuild build-for-testing -project iPhone/Vesper.xcodeproj -scheme VesperScreenshots \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath iPhone/build/Check \
+    CODE_SIGNING_ALLOWED=NO -quiet
+fi

@@ -45,6 +45,7 @@ struct RulesTests {
             + Self.files(in: "iPhone/App", ending: ".swift")
             + Self.files(in: "iPhone/Keyboard", ending: ".swift")
             + Self.files(in: "iPhone/Shared", ending: ".swift")
+            + Self.files(in: "iPhone/Screenshots", ending: ".swift")
             + Self.files(in: "docs", ending: ".md")
             + Self.files(in: "scripts", ending: ".sh")
             + Self.files(in: "scripts", ending: ".zsh")
@@ -68,7 +69,7 @@ struct RulesTests {
             try Regex("not a " + "coder"),
         ]
         let folders = [("Sources", ".swift"), ("Tests", ".swift"), ("iPhone/App", ".swift"), ("iPhone/Keyboard", ".swift"),
-                       ("iPhone/Shared", ".swift"), ("iPhone/Config", ".plist"), ("docs", ".md"), ("archive", ".md"),
+                       ("iPhone/Shared", ".swift"), ("iPhone/Screenshots", ".swift"), ("iPhone/Config", ".plist"), ("docs", ".md"), ("archive", ".md"),
                        ("scripts", ".sh"), ("scripts", ".zsh"), (".github", ".yml")]
         let files = folders.flatMap { Self.files(in: $0.0, ending: $0.1) }
             + ["CLAUDE.md", "SPEC.md", "TODO.md", "FUTURE_TEST.md", "README.md", "PRIVACY.md", "CHANGELOG.md",

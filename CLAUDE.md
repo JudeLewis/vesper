@@ -39,6 +39,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | install on an iPhone | `./scripts/install-phone.sh` (build, sign, install, open; the phone's id in scripts/phone-target; phone unlocked, plugged in or on the same Wi-Fi) |
 | make a release | `./scripts/release.sh` (Developer ID, notarised disk image, GitHub release); `--check` makes the disk image only |
 | send the iPhone app to Apple | `./scripts/release-phone.sh` (signed for the App Store, uploaded for TestFlight); `--check` signs without uploading |
+| make the App Store pictures | `./scripts/app-store-pictures.sh` (in the iPhone simulator: the app's screens and the keyboard dictating into Messages; into build/app-store-pictures) |
 | read the app's log | `/usr/bin/log show --last 10m --predicate 'subsystem == "com.judelewis.murmur"' --style compact` |
 
 The pre-commit hook (.githooks/pre-commit) runs `swift build` and `swift test`, and builds the iPhone app when anything it uses has changed. A fresh clone needs `git config core.hooksPath .githooks` once.
@@ -99,11 +100,12 @@ iPhone/                    The iPhone app and keyboard
   Keyboard/                KeyboardViewController and KeyboardView
   Shared/                  The shared folder and Bell (nudges between app and keyboard)
   Config/                  Info.plist and entitlements for each target
+  Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh
 Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests checks project rules
 Resources/Info.plist       Name Vesper, bundle id com.judelewis.murmur; menu bar only; microphone reason
 Resources/Vesper.entitlements  Microphone and Contacts under the hardened runtime, for releases
 Resources/Logo/vesper.svg  The logo (starlings at dusk); scripts/make-icons.sh turns it into both app icons
-scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, check-speech.sh, check-tidy.sh, make-icons.sh; logged-in-session.zsh (signing over SSH)
+scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh; logged-in-session.zsh (signing over SSH)
 docs/architecture.md       How a dictation works step by step, where things live, and why
 docs/rivals.md             What other dictation apps do; a monthly check adds to it
 docs/app-store.md          The iPhone app's App Store and TestFlight text, and the notes for Apple's review
