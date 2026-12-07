@@ -34,7 +34,9 @@ final class PhoneVesper {
 
     private(set) var recent: RecentList
     var tidy: Bool { didSet { defaults.set(tidy, forKey: "tidy"); loadModel() } }
-    var british: Bool { didSet { defaults.set(british, forKey: "british") } }
+    var british: Bool { didSet { defaults.set(british, forKey: "british"); tellKeyboard() } }
+    /// Autocorrect and word suggestions on the keyboard (SPEC.md 9.2).
+    var autocorrect: Bool { didSet { defaults.set(autocorrect, forKey: "autocorrect"); tellKeyboard() } }
     /// "Monday, no wait, I mean Tuesday" becomes "Tuesday" (SPEC.md 4.8).
     var fixCorrections: Bool { didSet { defaults.set(fixCorrections, forKey: "fixCorrections") } }
     /// Quiet recordings made louder before the model hears them (SPEC.md 3.4).
@@ -54,7 +56,7 @@ final class PhoneVesper {
         words: WordList.parse(defaults.string(forKey: "words") ?? WordList.template),
         snippets: Snippets.decode(defaults.data(forKey: "snippets")),
         recent: { [weak self] in self?.recent.items ?? [] },
-        saveWords: { [weak self] in self?.defaults.set(WordList.text(for: $0), forKey: "words") },
+        saveWords: { [weak self] in self?.defaults.set(WordList.text(for: $0), forKey: "words"); self?.tellKeyboard() },
         saveSnippets: { [weak self] in self?.defaults.set(Snippets.encode($0), forKey: "snippets") })
 
     private let defaults = UserDefaults.standard
@@ -89,7 +91,9 @@ final class PhoneVesper {
     @ObservationIgnored private var longestRecording: Timer?
     @ObservationIgnored private var levelTimer: Timer?
 
-    private var model: SpeechModel { tidy ? .tidy : .exact }
+    private var model: SpeechModel { tidy ? (usingOldModel ? .tidy : .ultra) : .exact }
+    /// Ultra couldn't be downloaded after an update, so the model from before it is used for now.
+    @ObservationIgnored private var usingOldModel = false
 
     init() {
         // Saved the first time the app opens (SPEC.md 4.1): a copy from before the English
@@ -101,17 +105,19 @@ final class PhoneVesper {
         defaults.register(defaults: [
             // UK or US English (SPEC.md 4.1): from the phone's region until chosen.
             "tidy": true, "british": English.britishByDefault(region: Locale.current.region?.identifier), "fixCorrections": true, "whisper": false, "words": WordList.template,
-            "aiTidy": true, "typeAsISpeak": false,
+            "aiTidy": true, "typeAsISpeak": false, "autocorrect": true,
         ])
         mode = WritingMode(aiTidy: defaults.bool(forKey: "aiTidy"), typeAsISpeak: defaults.bool(forKey: "typeAsISpeak"))
         tidy = defaults.bool(forKey: "tidy")
         british = defaults.bool(forKey: "british")
+        autocorrect = defaults.bool(forKey: "autocorrect")
         fixCorrections = defaults.bool(forKey: "fixCorrections")
         whisper = defaults.bool(forKey: "whisper")
         recent = RecentList(items: defaults.stringArray(forKey: "recent") ?? [])
         if let last = recent.items.first { store?.saveLast(last) }
 
         trace("app opened")
+        tellKeyboard()
         publish()
         Bell.listen(for: Bell.toApp)
         let center = NotificationCenter.default
@@ -139,9 +145,16 @@ final class PhoneVesper {
         loadModel()
     }
 
+    /// What the keyboard needs for autocorrect (SPEC.md 9.2). It reads this when it opens.
+    private func tellKeyboard() {
+        let words = WordList.parse(defaults.string(forKey: "words") ?? "").map(\.written).filter { !$0.isEmpty }
+        store?.save(KeyboardSettings(british: british, autocorrect: autocorrect, words: words))
+    }
+
     // MARK: The model
 
     func loadModel() {
+        usingOldModel = false
         let model = model
         loadNumber += 1
         let number = loadNumber
@@ -151,7 +164,14 @@ final class PhoneVesper {
         publish()
         Task {
             do {
-                try await transcriber.prepare(model)
+                do {
+                    try await transcriber.prepare(model)
+                } catch where model == .ultra && SpeechModel.tidy.isDownloaded && number == loadNumber {
+                    try await transcriber.prepare(.tidy)
+                    guard number == loadNumber else { return }
+                    usingOldModel = true
+                    trace("no Ultra yet, using the model from before")
+                }
                 guard number == loadNumber else { return }
                 modelReady()
                 trace("model ready")
@@ -170,7 +190,9 @@ final class PhoneVesper {
         preparing = nil
         preparingSince = nil
         modelProblem = nil
-        // 400 MB that can be downloaded again: keep it out of iCloud backups.
+        // Ultra replaced Bark 3.0 Clean on the iPhone: its 400 MB would only sit there.
+        if model == .ultra, SpeechModel.ultra.isDownloaded { SpeechModel.tidy.removeDownload() }
+        // 600 MB that can be downloaded again: keep it out of iCloud backups.
         var folder = URL.applicationSupportDirectory.appending(path: "FluidAudio", directoryHint: .isDirectory)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
@@ -482,7 +504,7 @@ final class PhoneVesper {
                 return
             }
             if command {
-                let instruction = Tidy.finish(raw, words: words, british: british)
+                let instruction = Tidy.finish(model.withoutFillers(raw), words: words, british: british)
                 finish(await answer(instruction, about: selection, id: id, words: words, british: british))
             } else {
                 let triggers = snippets.map(\.trigger)

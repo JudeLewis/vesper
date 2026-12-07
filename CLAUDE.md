@@ -71,6 +71,11 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Context.swift            Emails laid out as emails, "scratch that", and quieter voices left out
   SetUp.swift              The Mac's set-up window: each step's state and button, and when it opens
   PhoneLink.swift          iPhone: what the keyboard shows, sends and types; the letters page's shift and capitals; the 10 minute session
+  KeyboardLayout.swift     iPhone keyboard: where each key is, and what fingers on them press
+  SmartKeys.swift          iPhone keyboard: which letter a touch meant, by what's likely next
+  Autocorrect.swift        iPhone keyboard: the word most likely meant by a mistyped one
+  TypingWords.swift        iPhone keyboard: reading and searching its word list
+  KeyTyping.swift          iPhone keyboard: what each key deletes and types; suggestions
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
   Transcriber.swift        Loading the Parakeet model and transcribing
@@ -97,7 +102,7 @@ Sources/Vesper/            The app: wires the logic to the Mac
 iPhone/                    The iPhone app and keyboard
   Vesper.xcodeproj         Two targets: VesperPhone (the app) and VesperKeyboard
   App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen
-  Keyboard/                KeyboardViewController and KeyboardView
+  Keyboard/                KeyboardViewController, KeyboardView and KeyTouchArea; words.txt, its word list (made by scripts/make-word-list.py)
   Shared/                  The shared folder and Bell (nudges between app and keyboard)
   Config/                  Info.plist and entitlements for each target
   Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh
@@ -105,7 +110,7 @@ Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests chec
 Resources/Info.plist       Name Vesper, bundle id com.judelewis.murmur; menu bar only; microphone reason
 Resources/Vesper.entitlements  Microphone and Contacts under the hardened runtime, for releases
 Resources/Logo/vesper.svg  The logo (starlings at dusk); scripts/make-icons.sh turns it into both app icons
-scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh; logged-in-session.zsh (signing over SSH)
+scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-word-list.py; logged-in-session.zsh (signing over SSH)
 docs/architecture.md       How a dictation works step by step, where things live, and why
 docs/rivals.md             What other dictation apps do; a monthly check adds to it
 docs/app-store.md          The iPhone app's App Store and TestFlight text, and the notes for Apple's review
@@ -144,7 +149,7 @@ Format: **Rule**: why it matters.
 - **Type as I speak must read the whole recording, not short pieces**: reading the last few seconds gave stray full stops and doubled words that reading it all at once didn't (8 Nov 2026). Check with `Vesper --live`: "Finished" should match "All at once".
 - **The first load of each speech model takes about a minute**: macOS prepares the model for the Neural Engine once; later loads take under a second (seen 2 Nov 2026). Not a hang. After a macOS update it happens again: 2.5 minutes after the macOS 27 update (17 Nov 2026).
 - **After a macOS update, Apple's AI model isn't there for a while**: on 17 Nov 2026, just after the macOS 27 update, FoundationModels said "model not ready" for about 20 minutes while the new model downloaded (and again later from low disk space, below). The AI tidy-up, Command Mode and the "no wait" fix all skip quietly until then. Check with `./scripts/check-tidy.sh`.
-- **Keep well over 10 GB free**: on 17 Nov 2026 10 GB of test models took free space down to 12 GB, and macOS removed Apple Intelligence's model to make room (FoundationModels: "model not ready" for over an hour), so the AI tidy-up stopped. Put big test downloads in the scratchpad and delete them as soon as the test is done; check with `df -h /`.
+- **Keep well over 10 GB free**: on 17 Nov 2026 10 GB of test models took free space down to 12 GB, and macOS removed Apple Intelligence's model to make room (FoundationModels: "model not ready" for over an hour), so the AI tidy-up stopped. Put big test downloads in the scratchpad and delete them as soon as the test is done; check with `df -h /`. Each install of the iPhone app in a simulator also leaves over 1 GB of prepared model in the app's Library/Caches there (13 GB by 7 Dec 2026); app-store-pictures.sh clears it.
 - **Ask the app in front for its focused text box, not the system-wide element**: on macOS 27 the system-wide "focused element" failed every time (-25204, 18 Nov 2026), so the text before the cursor was never read and dictations mid-sentence still got a capital. Selection.focusedElement asks the app by its process id first. Check with `.build/debug/Vesper --before`.
 - **Over SSH a Mac can't sign**: codesign gave errSecInternalComponent on 29 Nov 2026, even after unlocking the keychain in another SSH session. install.sh, install-phone.sh and release.sh therefore run themselves again through tmux (scripts/logged-in-session.zsh), in the Mac's logged-in session where the keychain is open. If tmux isn't running (after a restart, before login), log in on that Mac first. Builds that don't sign (the pre-commit hook, `swift build`) are fine over SSH.
 - **If Xcode won't make the Developer ID certificate, make it on developer.apple.com**: on 1 Dec 2026 Xcode said "only the account holder" can, though the Apple ID was the Account Holder (Xcode showed it as Admin). A certificate request uploaded at developer.apple.com worked; then allow codesign to use the key once (Always Allow), or release.sh waits on a hidden box. Signing that waits minutes for that box fails with "timestamps differ"; just run it again.

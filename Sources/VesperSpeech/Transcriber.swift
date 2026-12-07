@@ -4,7 +4,7 @@ import VesperCore
 
 /// Turns recorded samples into text with a Parakeet model, on this device.
 ///
-/// The model downloads once (about 400 MB) into Application Support/FluidAudio
+/// The model downloads once (about 600 MB for Ultra) into Application Support/FluidAudio
 /// (in ~/Library on the Mac, in the app's own folder on the iPhone), then loads from there.
 public actor Transcriber {
     public init() {}

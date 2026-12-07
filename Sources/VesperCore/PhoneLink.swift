@@ -326,14 +326,17 @@ public struct LastTyped: Equatable, Sendable {
     /// current line or a short tail, so a tail of at least a few characters
     /// that ends the dictation counts too.
     public mutating func undo(before: String?) -> Undo? {
-        guard let text, let before else { return nil }
-        let fullyVisible = before.hasSuffix(text)
-        let tailVisible = before.count >= 4 && !before.contains("\n") && text.hasSuffix(before)
-        guard fullyVisible || tailVisible else { return nil }
+        guard canUndo(before: before), let text else { return nil }
         let undo = Undo(delete: text.count, retype: replaced ?? "")
         self.text = nil
         replaced = nil
         return undo
+    }
+
+    /// Whether the cursor is still straight after the dictation, so the undo button shows.
+    public func canUndo(before: String?) -> Bool {
+        guard let text, let before else { return false }
+        return before.hasSuffix(text) || (before.count >= 4 && !before.contains("\n") && text.hasSuffix(before))
     }
 }
 

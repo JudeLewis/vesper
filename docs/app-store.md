@@ -36,7 +36,7 @@ Everything happens on your iPhone. A speech model runs on the phone itself, so y
 
 TIDIED AS YOU'D TYPE IT
 - Punctuation and capitals added for you
-- "Um", "er" and false starts taken out
+- "Um" and "er" taken out
 - Numbers as digits: "£250", "3:30", "2.5%"
 - Say "new line", "question mark" or "open bracket" when you want them
 - UK or US English
@@ -50,19 +50,19 @@ APPLE INTELLIGENCE
 On an iPhone with Apple Intelligence, an on-device AI tidy-up fixes grammar and misheard words, "Monday, no wait, Tuesday" becomes "Tuesday", and Command Mode rewrites selected text when you say "make this friendlier". It all stays on the phone.
 
 A KEYBOARD THAT TYPES TOO
-Vesper's keyboard has letters, numbers and punctuation, so you can fix a word without switching keyboards.
+Vesper's keyboard has letters, numbers and punctuation, with autocorrect and word suggestions, so you can fix a word without switching keyboards. It keeps nothing you type.
 
 HOW IT WORKS
 iOS doesn't let keyboards use the microphone, so the Vesper app listens while the keyboard types. Tap the mic on the keyboard and Vesper opens to turn the microphone on; tap ◀ at the top left to go back to your app. It then stays on for 10 minutes after your last dictation, so you can keep dictating straight from the keyboard.
 
-The first time you open Vesper, it downloads its speech model (about 400 MB, best on Wi-Fi) and gets it ready for your iPhone, which takes a few minutes.
+The first time you open Vesper, it downloads its speech model (about 600 MB, best on Wi-Fi) and gets it ready for your iPhone, which takes a few minutes.
 
 There's a free Mac app too, at github.com/JudeLewis/vesper.
 
 ## TestFlight
 
 - **Beta app description:** the promotional text above, then "Please report problems at github.com/JudeLewis/vesper/issues."
-- **What to test:** "Dictating from the Vesper keyboard in your usual apps. Tell us about anything it writes wrong, and anything that's confusing to set up."
+- **What to test:** "Dictating from the Vesper keyboard in your usual apps, and typing on its keys. Tell us about anything it writes wrong, and anything that's confusing to set up."
 - **Feedback email:** to be decided (it is shown to testers).
 - **Public link:** one external group, "Public", with the public link on and no tester limit beyond Apple's 10,000. Builds last 90 days, so a new one goes up at least every 80 days.
 
@@ -70,12 +70,12 @@ There's a free Mac app too, at github.com/JudeLewis/vesper.
 
 Vesper is a dictation keyboard. No account or sign-in is needed.
 
-1. Open Vesper. It downloads its speech model (about 400 MB) and then prepares it for this iPhone's chip, which can take a few minutes the first time. Please wait for "Ready".
+1. Open Vesper. It downloads its speech model (about 600 MB) and then prepares it for this iPhone's chip, which can take a few minutes the first time. Please wait for "Ready".
 2. Follow "Setting up" in the app: Settings, Keyboards, turn on Vesper and Allow Full Access. Full Access is needed only so the keyboard and the app can share small files in their App Group (the request to start, and the finished text). The keyboard sends nothing over the network.
 3. In any app (Notes, say), switch to the Vesper keyboard with the globe key and tap the mic. iOS doesn't allow keyboards to use the microphone, so the keyboard opens the Vesper app, which turns the microphone on and says to tap ◀ to go back; this is the same approach other dictation keyboards use. Talk, then tap the tick: the text is typed.
 4. The app keeps the microphone on in the background (audio background mode) for up to 10 minutes after the last dictation, so the next one can start straight from the keyboard. The orange indicator shows while it's on, the app shows the session, and it can be ended from the app or the keyboard. Audio is never stored or sent.
 
-The keyboard works without Full Access as an ordinary keyboard (letters, numbers, punctuation, the globe key); dictation needs it.
+The keyboard works without Full Access as an ordinary keyboard (letters, numbers, punctuation, autocorrect, the globe key); dictation needs it.
 
 ## Screenshots
 

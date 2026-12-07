@@ -14,7 +14,10 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - "Open brackets" (plural) opens a bracket when a closing one is said later.
 
 ### iPhone
-- Letters on the keyboard: shift, caps lock and a capital at the start of a sentence, with 123 for numbers and punctuation. Keys act the moment they're touched.
+- Letters on the keyboard: shift, caps lock and a capital at the start of a sentence, with 123 for numbers and punctuation.
+- Autocorrect and word suggestions on the keyboard, in UK or US English. Delete takes a correction back; "Autocorrect (keyboard)" in the app turns both off. Your word list and contacts' names are left alone, and nothing you type is kept.
+- Smart keys: the letter likely to come next is easier to hit, without looking any bigger. Letters show above your finger, and you can slide to the right one before letting go.
+- Parakeet Ultra, the Mac's speech model, on the iPhone too: fewer mistakes, for a 600 MB download.
 - The screen stays on while you dictate.
 - The app and keyboard work on iPhones without Apple Intelligence (no AI tidy-up there).
 - The "Getting Vesper ready" card no longer says the wait is only after an update: the first open takes a few minutes too. Once ready with the keyboard on, the app now says "Ready. Keyboard on…", so it's clear when to go back.

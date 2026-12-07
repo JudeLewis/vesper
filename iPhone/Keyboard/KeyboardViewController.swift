@@ -61,7 +61,7 @@ final class KeyboardViewController: UIInputViewController {
     /// The text or the cursor moved (another text box, a tap in the text): the capital may change.
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
-        talker.updateShift()
+        talker.textChanged()
     }
 
     /// Keyboards aren't allowed to open apps, but the app object is still in
@@ -103,6 +103,14 @@ final class KeyboardTalker {
     var letters = true
     /// The letters page's shift key and automatic capitals. Never keeps what was typed.
     private(set) var keys = LetterKeys()
+    /// The keys to draw as pressed, and the one to show above the finger.
+    private(set) var pressed: Set<KeyKind> = []
+    private(set) var raised: KeyKind?
+    /// A key was pressed in the last few seconds, so the bar shows suggestions.
+    private(set) var isTyping = false
+    private(set) var suggestions: [Suggestion] = []
+    /// The cursor is still straight after a dictation, so the bar shows undo.
+    private(set) var canUndo = false
 
     @ObservationIgnored private weak var keyboard: KeyboardViewController?
     @ObservationIgnored private var status: PhoneStatus?
@@ -121,6 +129,19 @@ final class KeyboardTalker {
     @ObservationIgnored private var poll: Timer?
     @ObservationIgnored private var repeatDelete: Timer?
     @ObservationIgnored private var noteTimer: Timer?
+    @ObservationIgnored private var typingTimer: Timer?
+    /// The fingers on the keys.
+    @ObservationIgnored private var touches = KeyTouches() { didSet { showTouches() } }
+    /// The word being typed, for autocorrect and suggestions: in memory only.
+    @ObservationIgnored private var typing = KeyTyping()
+    /// The word list, once it's read. Until then the keys are plain ones.
+    @ObservationIgnored private var autocorrect: Autocorrect?
+    @ObservationIgnored private var places: LetterPlaces?
+    @ObservationIgnored private var placedLayout: KeyboardLayout?
+    @ObservationIgnored private var settings: KeyboardSettings?
+    /// Names from Contacts and text replacements, as iOS gives them to keyboards: in memory only.
+    @ObservationIgnored private var names: [String: String] = [:]
+    @ObservationIgnored private let spelling = Spelling()
     @ObservationIgnored private var observer: NSObjectProtocol?
     /// The screen stays on while listening or writing (SPEC.md 9.4), only with the keyboard on screen.
     @ObservationIgnored private let screen: ScreenKeeper
@@ -143,6 +164,7 @@ final class KeyboardTalker {
         letters = true
         tapFeel.prepare()
         updateShift()
+        prepareTyping()
         Bell.listen(for: Bell.toKeyboard)
         if observer == nil {
             observer = NotificationCenter.default.addObserver(forName: Bell.toKeyboard, object: nil, queue: .main) { [weak self] _ in
@@ -160,7 +182,9 @@ final class KeyboardTalker {
     func disappeared() {
         poll?.invalidate()
         poll = nil
-        stopDeleting()
+        letGoOfKeys()
+        typing = KeyTyping()
+        stopTyping()
         onScreen = false
         if let change = screen.keepOn(false) { trace(change) }
         // Text finishing after the keyboard has gone isn't typed anywhere (SPEC.md 9.4).
@@ -185,6 +209,10 @@ final class KeyboardTalker {
         typeLive()
 
         let delivery = wait.deliver(status?.result)
+        if delivery != .nothing {
+            typing.forget()
+            stopTyping()
+        }
         defer { if delivery != .nothing { updateShift() } }
         switch delivery {
         case .type(let text, let pressEnter) where status?.result.map({ live.typedSome(of: $0.id) }) == true:
@@ -280,6 +308,7 @@ final class KeyboardTalker {
             return
         }
         let typed = Tidy.forInsertion(text, after: proxy.documentContextBeforeInput)
+        typing.forget()
         proxy.insertText(typed)
         lastTyped.typed(typed)
         updateShift()
@@ -305,6 +334,7 @@ final class KeyboardTalker {
             show("Nothing to undo.")
             return
         }
+        typing.forget()
         for _ in 0..<undo.delete { proxy.deleteBackward() }
         if !undo.retype.isEmpty { proxy.insertText(undo.retype) }
         updateShift()
@@ -317,6 +347,7 @@ final class KeyboardTalker {
         guard let words = status?.live, words.id == liveRecording, !words.text.isEmpty, let proxy = keyboard?.textDocumentProxy else { return }
         let target = Tidy.spaceInFront(of: words.text, after: liveBefore) + words.text
         if let edit = live.show(target, recording: words.id, before: proxy.documentContextBeforeInput) {
+            typing.forget()
             apply(edit)
         } else if live.stopped, liveStoppedNoted != words.id {
             liveStoppedNoted = words.id
@@ -324,10 +355,11 @@ final class KeyboardTalker {
         }
     }
 
-    private func apply(_ edit: LiveEdit) {
+    private func apply(_ edit: LiveEdit, keys: LetterKeys? = nil) {
         guard let proxy = keyboard?.textDocumentProxy else { return }
         for _ in 0..<edit.delete { proxy.deleteBackward() }
         if !edit.type.isEmpty { proxy.insertText(edit.type) }
+        if let keys { setKeys(keys) }
         updateShift()
     }
 
@@ -338,33 +370,192 @@ final class KeyboardTalker {
         trace("sent \(request.kind.rawValue)")
     }
 
-    // MARK: The other keys
+    // MARK: Fingers on the keys (SPEC.md 9.2)
 
-    /// The character first, then the tap you feel, so the tap never holds the letter up.
-    func type(_ key: String) {
-        keyboard?.textDocumentProxy.insertText(key)
-        feelTap()
-        updateShift()
+    func placed(_ layout: KeyboardLayout) {
+        if layout != placedLayout, layout.key(.letter("q")) != nil {
+            placedLayout = layout
+            places = LetterPlaces(layout)
+        }
     }
 
-    func space() { type(" ") }
-    func newLine() { type("\n") }
-    func nextKeyboard() { keyboard?.advanceToNextInputMode() }
+    func touchBegan(_ id: Int, at point: CGPoint, on layout: KeyboardLayout) {
+        perform(touches.finishOthers())
+        guard var kind = layout.key(at: point)?.kind else { return }
+        if case .letter(let under) = kind, let autocorrect, let places, !plainText {
+            let soFar = typing.soFar(before: keyboard?.textDocumentProxy.documentContextBeforeInput)
+            kind = .letter(SmartKeys.letter(at: point, under: under, places: places, chances: autocorrect.words.nextLetter(after: soFar)))
+        }
+        perform(touches.began(id, on: kind, at: point))
+    }
+
+    func touchMoved(_ id: Int, to point: CGPoint, on layout: KeyboardLayout) {
+        touches.moved(id, to: point, on: layout)
+    }
+
+    func touchEnded(_ id: Int) { perform(touches.ended(id)) }
+    func touchCancelled(_ id: Int) { perform(touches.cancelled(id)) }
+
+    func letGoOfKeys() {
+        touches = KeyTouches()
+        stopDeleting()
+    }
+
+    /// Only when it looks different: a finger moves a little all the time.
+    private func showTouches() {
+        if pressed != touches.pressed { pressed = touches.pressed }
+        if raised != touches.raised { raised = touches.raised }
+    }
+
+    private func perform(_ effects: [KeyTouches.Effect]) {
+        for effect in effects {
+            switch effect {
+            // Undo and again give their own tap.
+            case .pressed(.undo), .pressed(.again): break
+            case .pressed: feelTap()
+            case .act(.delete, _): startDeleting()
+            case .act(let kind, let point): act(kind, at: point)
+            case .stopDeleting: stopDeleting()
+            }
+        }
+    }
+
+    /// What a key does. VoiceOver presses keys this way too.
+    func act(_ kind: KeyKind, at point: CGPoint?) {
+        // The first delete would take the selected text, not the word before it.
+        if hasSelection { typing.forget() }
+        switch kind {
+        case .letter(let letter): typeLetter(letter, at: point)
+        case .character(let mark): type(mark)
+        case .space: type(" ")
+        case .newLine: type("\n")
+        case .delete: delete()
+        case .shift: tapShift()
+        case .globe: keyboard?.advanceToNextInputMode()
+        case .undo: undo()
+        case .again: typeAgain()
+        case .page(let letters): self.letters = letters
+        }
+    }
 
     /// A letter from the letters page, a capital if shift is on.
-    func typeLetter(_ letter: String) {
+    private func typeLetter(_ letter: String, at point: CGPoint?) {
         var next = keys
-        keyboard?.textDocumentProxy.insertText(next.type(letter))
-        feelTap()
-        setKeys(next)
-        updateShift()
+        apply(typing.letter(next.type(letter), at: point), keys: next)
+        showSuggestions()
     }
 
-    func tapShift() {
+    /// Space, return, a number or a mark, after correcting the word it ends.
+    private func type(_ mark: String) {
+        let proxy = keyboard?.textDocumentProxy
+        apply(typing.mark(mark, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now, help: help))
+        // Back to the letters, as on Apple's keyboard.
+        if !letters, mark == " " || mark == "'" { letters = true }
+        showSuggestions()
+    }
+
+    private var hasSelection: Bool { keyboard?.textDocumentProxy.selectedText?.isEmpty == false }
+
+    private func delete() {
+        if hasSelection { typing.forget() }
+        apply(typing.delete(before: keyboard?.textDocumentProxy.documentContextBeforeInput))
+        showSuggestions()
+    }
+
+    func pick(_ suggestion: Suggestion) {
+        feelTap()
+        let proxy = keyboard?.textDocumentProxy
+        apply(typing.pick(suggestion, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput))
+        showSuggestions()
+    }
+
+    private func tapShift() {
         var next = keys
         next.tapShift(at: .now)
         setKeys(next)
-        feelTap()
+    }
+
+    // MARK: Autocorrect and suggestions (SPEC.md 9.2)
+
+    /// Reads the word list once, away from the keys, and asks for what changes between uses:
+    /// the app's choices, and the names and text replacements iOS gives keyboards.
+    private func prepareTyping() {
+        settings = keyboard?.hasFullAccess == true ? Shared.store?.keyboardSettings() : nil
+        useSettings()
+        if autocorrect == nil, let file = Bundle.main.url(forResource: "words", withExtension: "txt") {
+            Task { [weak self] in
+                let words = await Task.detached(priority: .userInitiated) { (try? Data(contentsOf: file)).map(TypingWords.init) }.value
+                guard let self, let words, self.autocorrect == nil else { return }
+                self.autocorrect = Autocorrect(words: words)
+                self.useSettings()
+            }
+        }
+        // It may answer on another thread.
+        keyboard?.requestSupplementaryLexicon { @Sendable [weak self] lexicon in
+            Task { @MainActor in self?.learn(lexicon) }
+        }
+    }
+
+    private func learn(_ lexicon: UILexicon) {
+        names = [:]
+        for entry in lexicon.entries where !entry.userInput.contains(" ") && !entry.documentText.isEmpty {
+            names[entry.userInput.lowercased()] = entry.documentText
+        }
+        autocorrect?.names = names
+    }
+
+    private func useSettings() {
+        let british = settings?.british ?? English.britishByDefault(region: Locale.current.region?.identifier)
+        spelling.british = british
+        autocorrect?.british = british
+        autocorrect?.setOwn(settings?.words ?? [])
+        autocorrect?.names = names
+    }
+
+    /// Email and web addresses aren't words.
+    private var plainText: Bool {
+        guard let proxy = keyboard?.textDocumentProxy else { return true }
+        if proxy.keyboardType == .emailAddress || proxy.keyboardType == .URL { return true }
+        let kinds: [UITextContentType] = [.username, .emailAddress, .URL, .password, .newPassword, .oneTimeCode]
+        return kinds.contains { proxy.textContentType == $0 }
+    }
+
+    /// What to correct with, or nil where nothing should be corrected or offered.
+    private var help: KeyTyping.Help? {
+        guard let autocorrect, let places, settings?.autocorrect != false, !plainText,
+              keyboard?.textDocumentProxy.autocorrectionType != .no else { return nil }
+        return KeyTyping.Help(autocorrect: autocorrect, places: places, isReal: { [spelling] in spelling.isReal($0) })
+    }
+
+    /// The words above the keys, after a key; they go a few seconds after the last one.
+    private func showSuggestions() {
+        guard let help else { return stopTyping() }
+        updateSuggestions(help)
+        if !isTyping { isTyping = true }
+        typingTimer?.invalidate()
+        typingTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stopTyping() }
+        }
+    }
+
+    private func updateSuggestions(_ help: KeyTyping.Help) {
+        let proxy = keyboard?.textDocumentProxy
+        let next = hasSelection ? [] : typing.suggestions(before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, help: help)
+        if next != suggestions { suggestions = next }
+    }
+
+    private func stopTyping() {
+        typingTimer?.invalidate()
+        typingTimer = nil
+        if isTyping { isTyping = false }
+        if !suggestions.isEmpty { suggestions = [] }
+    }
+
+    /// The text or the cursor changed, by a key or by something else.
+    func textChanged() {
+        typing.textChanged(before: keyboard?.textDocumentProxy.documentContextBeforeInput)
+        updateShift()
+        if isTyping, let help { updateSuggestions(help) }
     }
 
     /// A light tap, kept ready so it comes at once.
@@ -378,16 +569,14 @@ final class KeyboardTalker {
         if next != keys { keys = next }
     }
 
-    func showLetters(_ show: Bool) {
-        tapFeel.impactOccurred()
-        letters = show
-    }
-
     /// A capital by itself at the start of a sentence, as the text box asks.
     func updateShift() {
+        let before = keyboard?.textDocumentProxy.documentContextBeforeInput
         var next = keys
-        next.textChanged(before: keyboard?.textDocumentProxy.documentContextBeforeInput, capitals: capitals)
+        next.textChanged(before: before, capitals: capitals)
         setKeys(next)
+        let undoable = lastTyped.canUndo(before: before)
+        if undoable != canUndo { canUndo = undoable }
     }
 
     /// What the text box wants: none in email and web address boxes.
@@ -403,25 +592,20 @@ final class KeyboardTalker {
     }
 
     /// Delete once, then again and again while held.
-    func startDeleting() {
+    private func startDeleting() {
         guard repeatDelete == nil else { return }
-        tapFeel.impactOccurred()
-        keyboard?.textDocumentProxy.deleteBackward()
-        updateShift()
+        delete()
         repeatDelete = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.repeatDelete != nil else { return }
                 self.repeatDelete = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
-                    MainActor.assumeIsolated {
-                        self?.keyboard?.textDocumentProxy.deleteBackward()
-                        self?.updateShift()
-                    }
+                    MainActor.assumeIsolated { self?.delete() }
                 }
             }
         }
     }
 
-    func stopDeleting() {
+    private func stopDeleting() {
         repeatDelete?.invalidate()
         repeatDelete = nil
     }
@@ -437,5 +621,38 @@ final class KeyboardTalker {
     private func trace(_ event: String) {
         guard keyboard?.hasFullAccess == true else { return }
         Shared.store?.trace(event, from: "keyboard")
+    }
+}
+
+/// The iPhone's own spelling checker, asked only before a word is changed, as it knows words
+/// and names the list doesn't.
+@MainActor
+private final class Spelling {
+    var british = true { didSet { if british != oldValue { language = nil; last = nil } } }
+    private let checker = UITextChecker()
+    private var language: String??
+    private var last: (word: String, real: Bool)?
+
+    func isReal(_ word: String) -> Bool {
+        if let last, last.word == word { return last.real }
+        guard let language = chosen else { return false }
+        let real = !isWrong(word, language)
+        last = (word, real)
+        return real
+    }
+
+    /// UK or US English, or whichever English the iPhone has. None if it can't tell a
+    /// made-up word from a real one, or nothing would ever be corrected.
+    private var chosen: String? {
+        if let language { return language }
+        let all = UITextChecker.availableLanguages
+        let first = british ? "en_GB" : "en_US"
+        let found = ([first] + all.filter { $0.hasPrefix("en") }).first { all.contains($0) && isWrong("qzxwvkj", $0) }
+        language = .some(found)
+        return found
+    }
+
+    private func isWrong(_ word: String, _ language: String) -> Bool {
+        checker.rangeOfMisspelledWord(in: word, range: NSRange(location: 0, length: word.utf16.count), startingAt: 0, wrap: false, language: language).location != NSNotFound
     }
 }

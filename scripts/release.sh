@@ -70,6 +70,11 @@ fi
 
 ./scripts/make-app.sh
 APP="build/Vesper.app"
+# Nothing about this Mac in the download: a folder would give away its user name.
+if [[ "$(strings -a "$APP/Contents/MacOS/Vesper" | grep -c "/Users/" || true)" != 0 ]]; then
+  echo "The app has this Mac's folder names in it. make-app.sh should take them out (strip)."
+  exit 1
+fi
 # The hardened runtime is what Apple's check asks for; the entitlements let it use the microphone.
 # Only copies signed with the same Developer ID can update each other.
 source scripts/sign-app.zsh

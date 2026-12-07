@@ -30,6 +30,11 @@ public enum SpeechModel: String, CaseIterable, Sendable {
         keepsFillers ? Fillers.remove(from: text) : text
     }
 
+    /// Takes this model off this device again, to give back the space.
+    public func removeDownload() {
+        try? FileManager.default.removeItem(at: AsrModels.defaultCacheDirectory(for: version))
+    }
+
     /// Whether this model is already on this device, so choosing it needs no download.
     public var isDownloaded: Bool {
         AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: version), version: version)

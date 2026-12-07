@@ -43,6 +43,9 @@ xcrun simctl status_bar "$SIM" override --time 9:41 --dataNetwork wifi --wifiMod
 echo "Building…"
 xcodebuild build-for-testing -project iPhone/Vesper.xcodeproj -scheme VesperScreenshots \
   -destination "id=$SIM" -derivedDataPath "$DERIVED" -quiet
+# Each install in the simulator leaves the last one's prepared speech model behind, over 1 GB.
+OLD="$(xcrun simctl get_app_container "$SIM" com.judelewis.murmur.iphone data 2>/dev/null || true)"
+[[ -n "$OLD" ]] && rm -rf "$OLD/Library/Caches/com.judelewis.murmur.iphone/com.apple.e5rt.e5bundlecache"
 xcrun simctl install "$SIM" "$DERIVED/Build/Products/Debug-iphonesimulator/VesperPhone.app"
 
 picture_test() {

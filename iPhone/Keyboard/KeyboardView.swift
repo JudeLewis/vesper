@@ -6,131 +6,102 @@ import SwiftUI
 /// letters page like Apple's, or numbers and punctuation with "again".
 struct KeyboardView: View {
     let talker: KeyboardTalker
-    /// Resets by itself if the touch is cancelled (a banner, a swipe), so
-    /// delete can never keep going on its own.
-    @GestureState private var deleteHeld = false
-
-    private let letterRows: [[String]] = [
-        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-        ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-        ["z", "x", "c", "v", "b", "n", "m"],
-    ]
-
-    private let symbolRows: [[String]] = [
-        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-        ["-", "/", ":", ";", "(", ")", "£", "&", "@", "\""],
-    ]
 
     var body: some View {
         VStack(spacing: 0) {
             topBar
-                .frame(height: 56)
+                .frame(height: Self.barHeight)
                 .padding(.horizontal, 8)
-            if talker.letters { lettersPage } else { symbolsPage }
+            GeometryReader { page in
+                keys(talker.letters ? .letters(width: page.size.width, globe: talker.showsGlobe) : .symbols(width: page.size.width, globe: talker.showsGlobe))
+            }
+            .frame(height: KeyboardLayout.height)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    // MARK: The pages
+    private static let barHeight: CGFloat = 56
+
+    // MARK: The keys
     //
-    // Keys have no gaps between them: each one's touch area reaches halfway into the gap
-    // around it, so a tap between two keys goes to the nearer one, as on Apple's keyboard.
+    // Where each key is comes from KeyboardLayout. These only draw the keys and tell VoiceOver
+    // about them; KeyTouchArea, over the top, takes the touches.
 
-    /// Rows of 42 point keys with 10 points between them.
-    private static let rowHeight: CGFloat = 52
-
-    private var lettersPage: some View {
-        GeometryReader { page in
-            let key = page.size.width / 10
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    ForEach(letterRows[0], id: \.self) { letterKey($0).frame(width: key) }
-                }
-                HStack(spacing: 0) {
-                    // Half a key in, with a and l reaching out to the edges.
-                    ForEach(letterRows[1], id: \.self) { letter in
-                        let edge = letter == "a" || letter == "l"
-                        letterKey(letter, visible: edge ? key - 6 : nil, alignment: letter == "a" ? .trailing : .leading)
-                            .frame(width: edge ? key * 1.5 : key)
-                    }
-                }
-                HStack(spacing: 0) {
-                    shiftKey(visible: key * 1.25).frame(width: key * 1.5)
-                    ForEach(letterRows[2], id: \.self) { letterKey($0).frame(width: key) }
-                    deleteKey(visible: key * 1.25, alignment: .trailing).frame(width: key * 1.5)
-                }
-                HStack(spacing: 0) {
-                    pageKey("123", letters: false, label: "Numbers and punctuation").frame(width: 56)
-                    globeKey
-                    undoKey.frame(width: 50)
-                    TouchKey(action: talker.space) { Text("space") }
-                    TouchKey(action: { talker.type(".") }) { Text(".") }.frame(width: 46)
-                    TouchKey(special: true, action: talker.newLine) { Text("return") }.frame(width: 90)
-                }
+    private func keys(_ layout: KeyboardLayout) -> some View {
+        let pressed = talker.pressed
+        let raised = talker.raised.flatMap(layout.key)
+        return ZStack(alignment: .topLeading) {
+            ForEach(layout.keys) { key in
+                face(key.kind)
+                    .modifier(KeyLook(special: isSpecial(key.kind), pressed: pressed.contains(key.kind)))
+                    .frame(width: max(key.face.width, 0), height: key.face.height)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(label(key.kind))
+                    .accessibilityAddTraits(.isKeyboardKey)
+                    .accessibilityAction { talker.act(key.kind, at: nil) }
+                    // Last: from here on it's as big as the whole page, to VoiceOver too.
+                    .position(x: key.face.midX, y: key.face.midY)
             }
+            KeyTouchArea(talker: talker, layout: layout)
+                .accessibilityHidden(true)
+            if let raised { popUp(raised, width: layout.keyWidth * 10) }
         }
-        .frame(height: Self.rowHeight * 4)
+        .transaction { $0.animation = nil }
     }
 
-    private var symbolsPage: some View {
-        VStack(spacing: 0) {
-            ForEach(symbolRows, id: \.self) { row in
-                HStack(spacing: 0) {
-                    ForEach(row, id: \.self) { key in
-                        TouchKey(action: { talker.type(key) }) { Text(key) }
-                    }
-                }
-            }
-            HStack(spacing: 0) {
-                undoKey.frame(width: 58)
-                ForEach([".", ",", "?", "!", "'"], id: \.self) { key in
-                    TouchKey(action: { talker.type(key) }) { Text(key) }
-                }
-                deleteKey().frame(width: 58)
-            }
-            HStack(spacing: 0) {
-                pageKey("ABC", letters: true, label: "Letters").frame(width: 56)
-                globeKey
-                TouchKey(special: true, action: talker.typeAgain) { Label("again", systemImage: "arrow.clockwise").font(.system(size: 15)) }
-                    .frame(width: 86)
-                    .accessibilityLabel("Type the last dictation again")
-                TouchKey(action: talker.space) { Text("space") }
-                TouchKey(special: true, action: talker.newLine) { Text("return") }.frame(width: 90)
-            }
-        }
-        .frame(height: Self.rowHeight * 4)
-    }
-
-    private func letterKey(_ letter: String, visible: CGFloat? = nil, alignment: Alignment = .center) -> some View {
-        TouchKey(visible: visible, alignment: alignment, action: { talker.typeLetter(letter) }) {
-            Text(talker.keys.shift == .off ? letter : letter.uppercased())
+    /// Letters, marks and space look like paper; the rest are darker.
+    private func isSpecial(_ kind: KeyKind) -> Bool {
+        switch kind {
+        case .letter, .character, .space: false
+        case .shift: talker.keys.shift == .off
+        default: true
         }
     }
 
-    private func shiftKey(visible: CGFloat) -> some View {
-        let shift = talker.keys.shift
-        return TouchKey(special: shift == .off, visible: visible, alignment: .leading, action: talker.tapShift) {
-            Image(systemName: shift == .off ? "shift" : shift == .once ? "shift.fill" : "capslock.fill")
+    @ViewBuilder private func face(_ kind: KeyKind) -> some View {
+        switch kind {
+        case .letter(let letter): Text(talker.keys.shift == .off ? letter : letter.uppercased())
+        case .character(let mark): Text(mark)
+        case .shift: Image(systemName: talker.keys.shift == .off ? "shift" : talker.keys.shift == .once ? "shift.fill" : "capslock.fill")
+        case .delete: Image(systemName: "delete.left")
+        case .space: Text("space").font(.system(size: 16))
+        case .newLine: Text("return")
+        case .globe: Image(systemName: "globe")
+        case .undo: Image(systemName: "arrow.uturn.backward")
+        case .again: Label("again", systemImage: "arrow.clockwise").font(.system(size: 15))
+        case .page(let letters): Text(letters ? "ABC" : "123")
         }
-        .accessibilityLabel(shift == .locked ? "Caps lock on" : shift == .once ? "Shift on" : "Shift")
     }
 
-    private var undoKey: some View {
-        TouchKey(special: true, action: talker.undo) {
-            Label("undo", systemImage: "arrow.uturn.backward").labelStyle(.iconOnly)
+    private func label(_ kind: KeyKind) -> String {
+        switch kind {
+        case .letter(let letter): talker.keys.shift == .off ? letter : letter.uppercased()
+        case .character(let mark): mark
+        case .shift: talker.keys.shift == .locked ? "Caps lock on" : talker.keys.shift == .once ? "Shift on" : "Shift"
+        case .delete: "Delete"
+        case .space: "space"
+        case .newLine: "return"
+        case .globe: "Next keyboard"
+        case .undo: "Undo the last dictation"
+        case .again: "Type the last dictation again"
+        case .page(let letters): letters ? "Letters" : "Numbers and punctuation"
         }
-        .accessibilityLabel("Undo the last dictation")
     }
 
-    private func pageKey(_ title: String, letters: Bool, label: String) -> some View {
-        TouchKey(special: true, action: { talker.showLetters(letters) }) { Text(title) }
-            .accessibilityLabel(label)
-    }
-
-    @ViewBuilder private var globeKey: some View {
-        if talker.showsGlobe {
-            TouchKey(special: true, action: talker.nextKeyboard) { Image(systemName: "globe") }
-                .frame(width: 50)
-        }
+    /// The letter being pressed, above the finger that covers it.
+    private func popUp(_ key: KeyPlace, width: CGFloat) -> some View {
+        let wide = key.face.width + 22
+        let x = min(max(key.face.midX, wide / 2 + 2), width - wide / 2 - 2)
+        return face(key.kind)
+            .font(.system(size: 32))
+            .foregroundStyle(.primary)
+            .frame(width: wide, height: 50)
+            .background(Color(.tertiarySystemBackground), in: .rect(cornerRadius: 10))
+            .overlay { RoundedRectangle(cornerRadius: 10).stroke(Color(.systemGray3), lineWidth: 0.5) }
+            .shadow(color: .black.opacity(0.25), radius: 4, y: 1)
+            .position(x: x, y: key.face.minY - 29)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     // MARK: The top bar
@@ -157,47 +128,85 @@ struct KeyboardView: View {
             }
             .padding(.leading, 6)
         default:
-            HStack(spacing: 10) {
-                if talker.state != .needsFullAccess {
-                    Button { talker.casual.toggle() } label: {
-                        Text(talker.casual ? "aa" : "Aa")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(width: 40, height: 32)
-                            .background(talker.casual ? Color.accentColor.opacity(0.2) : Color(.systemGray4).opacity(0.6), in: .capsule)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(talker.casual ? "Casual style on" : "Casual style off")
-                }
-                Text(talker.note ?? statusLine)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if KeyboardLink.canTurnOff(in: talker.state) {
-                    Button { talker.turnMicOff() } label: {
-                        Image(systemName: "mic.slash")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 36, height: 36)
-                            .background(Color(.systemGray4).opacity(0.6), in: .circle)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Turn the microphone off")
-                }
-                if talker.showsCommand {
-                    Button { talker.command() } label: {
-                        Image(systemName: "sparkles")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.tint)
-                            .frame(width: 40, height: 40)
-                            .background(Color.accentColor.opacity(0.15), in: .circle)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Command Mode: say what to do with the selected text")
-                }
-                if talker.state != .needsFullAccess { micButton }
-            }
+            if talker.isTyping, talker.note == nil { typingBar } else { readyBar }
         }
+    }
+
+    /// While typing on the keys: up to three words, and the mic.
+    private var typingBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 0) {
+                ForEach(Array(talker.suggestions.enumerated()), id: \.element.id) { place, suggestion in
+                    if place > 0 { Divider().frame(height: 22) }
+                    Button { talker.pick(suggestion) } label: {
+                        Text(suggestion.kind == .asTyped ? "\u{201C}\(suggestion.text)\u{201D}" : suggestion.text)
+                            .font(.system(size: 16, weight: suggestion.kind == .correction ? .semibold : .regular))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .padding(.horizontal, 6)
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                            .background(suggestion.kind == .correction ? Color(.systemBackground).opacity(0.95) : .clear, in: .rect(cornerRadius: 8))
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(suggestion.kind == .asTyped ? "Keep \(suggestion.text)" : suggestion.text)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            if talker.state != .needsFullAccess { micButton }
+        }
+        .transaction { $0.animation = nil }
+    }
+
+    private var readyBar: some View {
+        HStack(spacing: 10) {
+            if talker.state != .needsFullAccess {
+                Button { talker.casual.toggle() } label: {
+                    Text(talker.casual ? "aa" : "Aa")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(width: 40, height: 32)
+                        .background(talker.casual ? Color.accentColor.opacity(0.2) : Color(.systemGray4).opacity(0.6), in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(talker.casual ? "Casual style on" : "Casual style off")
+            }
+            Text(talker.note ?? statusLine)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if talker.canUndo, talker.letters {
+                barButton("arrow.uturn.backward", label: "Undo the last dictation") { talker.undo() }
+            }
+            if KeyboardLink.canTurnOff(in: talker.state) {
+                barButton("mic.slash", label: "Turn the microphone off") { talker.turnMicOff() }
+            }
+            if talker.showsCommand {
+                Button { talker.command() } label: {
+                    Image(systemName: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .frame(width: 40, height: 40)
+                        .background(Color.accentColor.opacity(0.15), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Command Mode: say what to do with the selected text")
+            }
+            if talker.state != .needsFullAccess { micButton }
+        }
+    }
+
+    /// A small grey button in the bar.
+    private func barButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 36, height: 36)
+                .background(Color(.systemGray4).opacity(0.6), in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private var statusLine: String {
@@ -242,22 +251,6 @@ struct KeyboardView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
-
-    private func deleteKey(visible: CGFloat? = nil, alignment: Alignment = .center) -> some View {
-        Image(systemName: "delete.left")
-            .modifier(KeyLook(special: true, pressed: deleteHeld))
-            .frame(width: visible)
-            .frame(maxWidth: .infinity, alignment: alignment)
-            .padding(.horizontal, 3)
-            .padding(.vertical, 5)
-            .contentShape(.rect)
-            .gesture(DragGesture(minimumDistance: 0).updating($deleteHeld) { _, held, _ in held = true })
-            .onChange(of: deleteHeld) { _, held in
-                if held { talker.startDeleting() } else { talker.stopDeleting() }
-            }
-            .accessibilityLabel("Delete")
-            .accessibilityAddTraits(.isButton)
-    }
 }
 
 /// The moving bars while listening, like the pill on the Mac.
@@ -278,39 +271,6 @@ private struct Bars: View {
     }
 }
 
-/// A key that acts the moment it's touched, not when the finger lifts, so typing feels as
-/// quick as Apple's keyboard. Its touch area takes in half the gap around it.
-private struct TouchKey<Content: View>: View {
-    var special = false
-    /// How wide the key looks, when narrower than its touch area (a and l, shift, delete).
-    var visible: CGFloat?
-    var alignment: Alignment = .center
-    let action: () -> Void
-    @ViewBuilder var content: Content
-    /// Resets by itself if the touch is cancelled, like delete's.
-    @GestureState private var pressed = false
-
-    var body: some View {
-        content
-            .modifier(KeyLook(special: special, pressed: pressed))
-            .frame(width: visible)
-            .frame(maxWidth: .infinity, alignment: alignment)
-            .padding(.horizontal, 3)
-            .padding(.vertical, 5)
-            .contentShape(.rect)
-            // Typed straight from the touch, once per touch, so quick double letters ("ll")
-            // can't be merged into one by a redraw.
-            .gesture(DragGesture(minimumDistance: 0).updating($pressed) { _, pressed, _ in
-                if !pressed {
-                    pressed = true
-                    action()
-                }
-            })
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { action() }
-    }
-}
-
 private struct KeyLook: ViewModifier {
     let special: Bool
     let pressed: Bool
@@ -319,10 +279,9 @@ private struct KeyLook: ViewModifier {
         content
             .font(.system(size: special ? 16 : 21))
             .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity, minHeight: 42)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(background, in: .rect(cornerRadius: 6))
             .shadow(color: .black.opacity(0.3), radius: 0, y: 1)
-            .contentShape(.rect)
     }
 
     private var background: Color {

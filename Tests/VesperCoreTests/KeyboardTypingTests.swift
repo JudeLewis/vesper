@@ -1,0 +1,524 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import VesperCore
+
+/// The keyboard's real word list, as it ships.
+private let words: TypingWords = {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    return TypingWords((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/words.txt"))) ?? Data())
+}()
+
+/// An iPhone 16's keys.
+private let layout = KeyboardLayout.letters(width: 393, globe: false)
+private let places = LetterPlaces(layout)
+private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+private func middle(_ letter: String) -> CGPoint {
+    let face = layout.key(.letter(letter))!.face
+    return CGPoint(x: face.midX, y: face.midY)
+}
+
+@Suite("9.2 The Vesper keyboard: where the keys are")
+struct KeyboardLayoutTests {
+    @Test(arguments: [320.0, 375, 393, 440, 852], [true, false])
+    func everyTouchHasOneKey(width: Double, globe: Bool) {
+        for layout in [KeyboardLayout.letters(width: width, globe: globe), .symbols(width: width, globe: globe)] {
+            for x in stride(from: 0.5, to: width, by: 3) {
+                for y in stride(from: 0.5, to: Double(KeyboardLayout.height), by: 3) {
+                    #expect(layout.keys.filter { $0.touch.contains(CGPoint(x: x, y: y)) }.count == 1, "at \(x), \(y)")
+                }
+            }
+            #expect(Set(layout.keys.map(\.kind)).count == layout.keys.count, "no key twice")
+        }
+    }
+
+    @Test func theSpaceBarIsWide() {
+        #expect(layout.key(.space)!.touch.width > 200)
+        #expect(layout.key(.undo) == nil, "undo has gone to the bar along the top")
+    }
+
+    @Test func everyLetterIsThere() {
+        #expect("abcdefghijklmnopqrstuvwxyz".allSatisfy { layout.key(.letter(String($0))) != nil })
+    }
+
+    @Test func theMiddleOfEachKeyIsThatKey() {
+        for key in layout.keys { #expect(layout.key(at: CGPoint(x: key.face.midX, y: key.face.midY)) == key) }
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: fingers on the keys")
+struct KeyTouchesTests {
+    @Test func aLetterCountsWhenTheFingerLifts() {
+        var touches = KeyTouches()
+        #expect(touches.began(1, on: .letter("h"), at: middle("h")) == [.pressed(.letter("h"))])
+        #expect(touches.raised == .letter("h"))
+        #expect(touches.ended(1) == [.act(.letter("h"), at: middle("h"))])
+        #expect(touches.raised == nil)
+        #expect(touches.pressed.isEmpty)
+    }
+
+    @Test func slidingToAnotherKeyTypesThatOne() {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .letter("h"), at: middle("h"))
+        touches.moved(1, to: middle("j"), on: layout)
+        #expect(touches.raised == .letter("j"))
+        #expect(touches.ended(1) == [.act(.letter("j"), at: nil)])
+    }
+
+    @Test func aSmallWobbleIsNotASlide() {
+        var touches = KeyTouches()
+        let edge = CGPoint(x: middle("h").x + 17, y: middle("h").y)
+        _ = touches.began(1, on: .letter("h"), at: edge)
+        touches.moved(1, to: CGPoint(x: edge.x + 8, y: edge.y), on: layout)
+        #expect(touches.ended(1) == [.act(.letter("h"), at: edge)])
+    }
+
+    @Test func theNextFingerFinishesTheOneBefore() {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .letter("t"), at: middle("t"))
+        #expect(touches.finishOthers() == [.act(.letter("t"), at: middle("t"))])
+        _ = touches.began(2, on: .letter("h"), at: middle("h"))
+        #expect(touches.ended(1).isEmpty, "t is typed only once")
+        #expect(touches.ended(2) == [.act(.letter("h"), at: middle("h"))])
+    }
+
+    @Test func shiftAndDeleteActAtOnce() {
+        var touches = KeyTouches()
+        #expect(touches.began(1, on: .shift, at: .zero) == [.pressed(.shift), .act(.shift, at: .zero)])
+        #expect(touches.ended(1).isEmpty)
+        #expect(touches.began(2, on: .delete, at: .zero) == [.pressed(.delete), .act(.delete, at: .zero)])
+        #expect(touches.pressed == [.delete])
+        #expect(touches.ended(2) == [.stopDeleting])
+    }
+
+    @Test func aTouchTakenAwayTypesNothing() {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .letter("h"), at: middle("h"))
+        #expect(touches.cancelled(1).isEmpty)
+        _ = touches.began(2, on: .delete, at: .zero)
+        #expect(touches.cancelled(2) == [.stopDeleting], "delete never keeps going by itself")
+        _ = touches.began(3, on: .delete, at: .zero)
+        #expect(touches.finishOthers() == [.stopDeleting], "nor while another key is pressed")
+    }
+
+    @Test func slidingWellOffReturnLetsItGo() {
+        var touches = KeyTouches()
+        let key = layout.key(.newLine)!.touch
+        _ = touches.began(1, on: .newLine, at: CGPoint(x: key.midX, y: key.midY))
+        touches.moved(1, to: CGPoint(x: key.midX, y: key.minY - 60), on: layout)
+        #expect(touches.pressed.isEmpty)
+        #expect(touches.ended(1).isEmpty)
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: smart keys")
+struct SmartKeysTests {
+    private func letter(_ point: CGPoint, under: String, after soFar: String) -> String {
+        SmartKeys.letter(at: point, under: under, places: places, chances: words.nextLetter(after: soFar))
+    }
+
+    @Test func aTouchBetweenTwoKeysGoesToTheLikelyLetter() {
+        // Just on r's side of the line between e and r: "th" is far more often followed by e.
+        let point = CGPoint(x: (middle("e").x + middle("r").x) / 2 + 3, y: middle("e").y)
+        #expect(letter(point, under: "r", after: "th") == "e")
+        #expect(letter(point, under: "r", after: "wo") == "r")
+    }
+
+    @Test func theMiddleOfAKeyAlwaysTypesIt() {
+        for soFar in ["", "th", "becaus", "zz"] {
+            for under in "abcdefghijklmnopqrstuvwxyz".map(String.init) {
+                #expect(letter(middle(under), under: under, after: soFar) == under)
+                #expect(letter(CGPoint(x: middle(under).x + 8, y: middle(under).y - 10), under: under, after: soFar) == under)
+            }
+        }
+    }
+
+    @Test func theNextLetterAddsUpToOne() {
+        for soFar in ["", "t", "th", "zzz", "i'm"] {
+            #expect(abs(words.nextLetter(after: soFar).reduce(0, +) - 1) < 0.02)
+        }
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: the word list")
+struct TypingWordsTests {
+    @Test func theListIsSortedAndTidy() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let text = try String(contentsOf: root.appending(path: "iPhone/Keyboard/words.txt"), encoding: .utf8)
+        let lines = text.split(separator: "\n")
+        let keys = lines.map { String($0.prefix { $0 != " " }) }
+        #expect(zip(keys, keys.dropFirst()).allSatisfy { $0 < $1 }, "sorted, with no word twice")
+        #expect(keys.allSatisfy { $0.utf8.allSatisfy { $0 >= 97 && $0 <= 122 } })
+        #expect(words.count == lines.count)
+    }
+
+    @Test func bothSpellingsAreRealAndTheChosenOneIsOffered() {
+        for word in ["colour", "color", "centre", "center", "organise", "organize"] { #expect(words.contains(word)) }
+        #expect(words.endings(of: "favour", limit: 3, british: true).first == "favourite")
+        #expect(words.endings(of: "colo", limit: 1, british: true) == ["colour"])
+        #expect(words.endings(of: "colo", limit: 1, british: false) == ["color"])
+    }
+
+    @Test func noRudeWordsAreOffered() {
+        #expect(words.contains("shit"), "it's a real word, so it's never changed")
+        #expect(!words.endings(of: "shi", limit: 50, british: true).contains("shit"))
+        #expect(Autocorrect(words: words).reading(of: "shitt", places: places).correction != "shit")
+    }
+
+    @Test func anEmptyListDoesNothing() {
+        let empty = TypingWords(Data())
+        #expect(empty.count == 0)
+        #expect(!empty.contains("the"))
+        #expect(empty.endings(of: "th", limit: 3, british: true).isEmpty)
+        #expect(Autocorrect(words: empty).reading(of: "teh", places: places) == Autocorrect.Reading())
+        #expect(empty.nextLetter(after: "th").count == 26)
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: autocorrect")
+struct AutocorrectTests {
+    private let autocorrect = Autocorrect(words: words)
+
+    private func fixed(_ word: String, namelike: Bool = false) -> String? {
+        autocorrect.reading(of: word, places: places, namelike: namelike).correction
+    }
+
+    @Test(arguments: [
+        ("teh", "the"), ("hte", "the"), ("adn", "and"), ("becuase", "because"), ("recieve", "receive"), ("definately", "definitely"),
+        ("tomorow", "tomorrow"), ("freind", "friend"), ("thier", "their"), ("jsut", "just"), ("woudl", "would"), ("hekko", "hello"),
+        ("peolpe", "people"), ("birhtday", "birthday"), ("probaly", "probably"), ("Tommorow", "Tomorrow"), ("alot", "a lot"),
+    ])
+    func slipsArePutRight(typed: String, meant: String) {
+        #expect(fixed(typed) == meant)
+    }
+
+    @Test(arguments: [("dont", "don't"), ("im", "I'm"), ("ive", "I've"), ("cant", "can't"), ("Youre", "You're"), ("i", "I"), ("monday", "Monday"), ("london", "London")])
+    func apostrophesAndCapitals(typed: String, meant: String) {
+        #expect(fixed(typed) == meant)
+    }
+
+    @Test(arguments: ["hello", "Hello", "its", "well", "were", "ill", "form", "lets", "colour", "color", "gonna", "lol", "omw", "may", "will"])
+    func realWordsAreLeftAlone(word: String) {
+        #expect(fixed(word) == nil)
+    }
+
+    @Test(arguments: ["NHS", "iPhone", "McDonald", "qx", "x", "don't", "café", "b2b", "Sams"])
+    func whatsMeantIsLeftAlone(word: String) {
+        #expect(fixed(word) == nil)
+    }
+
+    @Test func wordsTheIPhoneKnowsAreLeftAlone() {
+        #expect(autocorrect.reading(of: "hekko", places: places, isReal: { _ in true }).correction == nil)
+    }
+
+    @Test func theUsersOwnWordsWin() {
+        var mine = autocorrect
+        mine.setOwn(["Vesper", "Wispr Flow", "Niamh"])
+        #expect(mine.reading(of: "vesper", places: places).correction == "Vesper")
+        #expect(mine.reading(of: "Vesper", places: places).correction == nil)
+        #expect(mine.reading(of: "niamh", places: places).correction == "Niamh")
+        #expect(mine.reading(of: "wispr", places: places).correction == "Wispr")
+        #expect(mine.reading(of: "flow", places: places).correction == nil, "an ordinary word, in a phrase")
+    }
+
+    @Test func contactsAndTextReplacements() {
+        var mine = autocorrect
+        mine.names = ["siobhan": "Siobhan", "will": "Will", "omw": "On my way!"]
+        #expect(mine.reading(of: "siobhan", places: places).correction == "Siobhan")
+        #expect(mine.reading(of: "will", places: places).correction == nil, "a name, but an ordinary word too")
+        #expect(mine.reading(of: "omw", places: places).correction == "On my way!")
+    }
+
+    @Test func wordsWithoutACapitalToStartKeepIt() {
+        var mine = autocorrect
+        mine.setOwn(["iPhone"])
+        mine.names = ["eml": "sam@example.com"]
+        #expect(mine.reading(of: "Iphone", places: places).correction == "iPhone")
+        #expect(mine.reading(of: "Eml", places: places).correction == "sam@example.com")
+    }
+
+    @Test func aCapitalByHandIsProbablyAName() {
+        #expect(fixed("layla") != "Layla")
+        #expect(fixed("Priya", namelike: true) == nil)
+    }
+
+    @Test func whereTheFingerLandedDecides() {
+        // "hpuse", with the p touched right on its o side, or dead in its middle.
+        func points(_ p: CGPoint) -> [CGPoint?] { [middle("h"), p, middle("u"), middle("s"), middle("e")] }
+        let near = CGPoint(x: middle("p").x - 17, y: middle("p").y)
+        #expect(autocorrect.reading(of: "hpuse", points: points(near), places: places).correction == "house")
+    }
+}
+
+/// A made-up text box, typed into as the keyboard would.
+private struct TextBox {
+    var text = ""
+    var typing = KeyTyping()
+    var help: KeyTyping.Help? = KeyTyping.Help(autocorrect: Autocorrect(words: words), places: places)
+    var time = now
+
+    mutating func apply(_ edit: LiveEdit) {
+        text.removeLast(min(edit.delete, text.count))
+        text += edit.type
+    }
+
+    mutating func type(_ keys: String) {
+        for key in keys {
+            time += 1
+            if key.isLetter {
+                apply(typing.letter(String(key), at: layout.key(.letter(key.lowercased())).map { CGPoint(x: $0.face.midX, y: $0.face.midY) }))
+            } else {
+                apply(typing.mark(String(key), before: text, after: nil, at: time, help: help))
+            }
+        }
+    }
+
+    mutating func delete() { apply(typing.delete(before: text)) }
+    var suggestions: [Suggestion] { typing.suggestions(before: text, after: nil, help: help!) }
+    mutating func pick(_ place: Int) { apply(typing.pick(suggestions[place], before: text, after: nil)) }
+}
+
+@Suite("9.2 The Vesper keyboard: typing")
+struct KeyTypingTests {
+    @Test func aWordIsCorrectedWhenItsFinished() {
+        var box = TextBox()
+        box.type("I think teh")
+        #expect(box.text == "I think teh", "not before")
+        box.type(" ")
+        #expect(box.text == "I think the ")
+        box.type("dog adn.")
+        #expect(box.text == "I think the dog and.")
+        box.type(" Dont\n")
+        #expect(box.text == "I think the dog and. Don't\n")
+    }
+
+    @Test func deletePutsBackWhatWasTyped() {
+        var box = TextBox()
+        box.type("teh ")
+        box.delete()
+        #expect(box.text == "teh")
+        box.type(" teh ")
+        #expect(box.text == "teh teh ", "and it isn't corrected again")
+        box.delete()
+        #expect(box.text == "teh teh", "an ordinary delete")
+    }
+
+    @Test func deleteLaterIsAnOrdinaryDelete() {
+        var box = TextBox()
+        box.type("teh a")
+        box.delete()
+        #expect(box.text == "the ")
+        box.delete()
+        #expect(box.text == "the")
+    }
+
+    @Test func aFixedWordIsCorrectedFromWhatsThere() {
+        var box = TextBox()
+        box.type("tehr")
+        box.delete()
+        box.type(" ")
+        #expect(box.text == "the ")
+    }
+
+    @Test func dictatedWordsAreNeverChanged() {
+        var box = TextBox()
+        box.text = "Ask Teh"
+        box.type(" ")
+        #expect(box.text == "Ask Teh ")
+        box.text = "Ask te"
+        box.type("h ")
+        #expect(box.text == "Ask teh ", "only part of it was typed here")
+    }
+
+    @Test func notInAddressesOrHashtags() {
+        var box = TextBox()
+        for start in ["@", "#", "www.", "me@", "a/"] {
+            box.text = start
+            box.typing.forget()
+            box.type("teh ")
+            #expect(box.text == start + "teh ")
+        }
+        box.text = ""
+        box.help = nil
+        box.type("teh ")
+        #expect(box.text == "teh ", "a text box that wants no corrections")
+    }
+
+    @Test func notInTheMiddleOfAWord() {
+        var typing = KeyTyping()
+        for letter in ["t", "e", "h"] { _ = typing.letter(letter, at: nil) }
+        let help = KeyTyping.Help(autocorrect: Autocorrect(words: words), places: places)
+        #expect(typing.mark(" ", before: "teh", after: "rapy", at: now, help: help) == LiveEdit(delete: 0, type: " "))
+    }
+
+    @Test func twoQuickSpacesMakeAFullStop() {
+        var box = TextBox()
+        box.type("Hello ")
+        box.time -= 0.8  // the next key comes 0.2 seconds after the space
+        box.type(" ")
+        #expect(box.text == "Hello. ")
+        box.type(" ")
+        #expect(box.text == "Hello.  ", "a third space is a space")
+        box.text = "Hello"
+        box.typing.forget()
+        box.type("  ")
+        #expect(box.text == "Hello  ", "a second apart: two spaces")
+    }
+
+    @Test func suggestionsFinishTheWord() {
+        var box = TextBox()
+        box.type("tomor")
+        #expect(box.suggestions.first == Suggestion(text: "tomorrow", kind: .word))
+        box.pick(0)
+        #expect(box.text == "tomorrow ")
+        box.type(",")
+        #expect(box.text == "tomorrow,", "the space comes back out before a comma")
+        box.type(" ")
+        #expect(box.text == "tomorrow, ")
+    }
+
+    @Test func aSpaceAfterASuggestionIsAlreadyThere() {
+        var box = TextBox()
+        box.type("Tomor")
+        box.pick(0)
+        box.type(" at")
+        #expect(box.text == "Tomorrow at")
+    }
+
+    @Test func aCorrectionCanBeRefusedOrTaken() {
+        var box = TextBox()
+        box.type("teh")
+        #expect(box.suggestions.map(\.kind).prefix(2) == [.asTyped, .correction])
+        #expect(box.suggestions.map(\.text).prefix(2) == ["teh", "the"])
+        box.pick(0)
+        #expect(box.text == "teh ")
+        box.type("teh ")
+        #expect(box.text == "teh teh ", "kept as it is from now on")
+        box.type("adn")
+        box.pick(1)
+        #expect(box.text == "teh teh and ")
+    }
+
+    @Test func noSuggestionsWithoutAWord() {
+        var box = TextBox()
+        #expect(box.suggestions.isEmpty)
+        box.type("hello ")
+        #expect(box.suggestions.isEmpty)
+        box.type("NHS")
+        #expect(box.suggestions.isEmpty)
+        #expect(box.typing.suggestions(before: nil, after: nil, help: box.help!).isEmpty)
+    }
+
+    @Test func movingTheCursorForgetsTheWord() {
+        var typing = KeyTyping()
+        for letter in ["h", "e", "l", "l", "o"] { _ = typing.letter(letter, at: nil) }
+        #expect(typing.soFar(before: "hello") == "hello")
+        #expect(typing.soFar(before: "hell") == "hello", "the text box is a moment behind")
+        typing.textChanged(before: "hell")
+        #expect(typing.soFar(before: "hell") == "hello")
+        typing.textChanged(before: "somewhere else")
+        #expect(typing.soFar(before: "somewhere else") == "else")
+    }
+
+    @Test func sendingAMessageForgetsTheWord() {
+        for empty in [nil, ""] as [String?] {
+            var box = TextBox()
+            box.type("lol")
+            box.text = ""
+            box.typing.textChanged(before: empty)
+            box.type("teh ")
+            #expect(box.text == "the ")
+        }
+    }
+
+    @Test func aSuggestionsSpaceOnlyCountsStraightAfterIt() {
+        var box = TextBox()
+        box.type("tomor")
+        box.pick(0)
+        box.text = "somewhere else "
+        box.type(" ")
+        #expect(box.text == "somewhere else  ")
+    }
+
+    @Test func initialsAreLeftAlone() {
+        var box = TextBox()
+        box.type("that one, i.e. this")
+        #expect(box.text == "that one, i.e. this")
+    }
+
+    @Test func theAppsChoicesReachTheKeyboard() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = LinkStore(folder: folder)
+        #expect(store.keyboardSettings() == nil)
+        let settings = KeyboardSettings(british: false, autocorrect: false, words: ["Vesper"])
+        store.save(settings)
+        #expect(store.keyboardSettings() == settings)
+    }
+}
+
+/// Pretend typing: fingers land near each key's middle with the spread people's fingers have,
+/// and the same words go through the plain keys, smart keys, and smart keys with autocorrect.
+@Suite("9.2 The Vesper keyboard: fewer mistakes")
+struct KeyboardMistakesTests {
+    /// The same "random" numbers every time.
+    private struct Dice: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+
+        mutating func bell() -> Double {
+            (-2 * log(Double.random(in: 1e-12...1, using: &self))).squareRoot() * cos(2 * .pi * Double.random(in: 0...1, using: &self))
+        }
+    }
+
+    private static let sample = """
+        hey are you still coming over tonight we could order pizza and watch that film you were talking about let me know what time
+        you think you will get here because i need to pick up my brother from the station first sorry for the late reply i was in a
+        meeting all morning and then my phone died can you send me the address again please i think i left my jacket at your house on
+        saturday it is the blue one with the broken zip thanks so much for dinner last night everything was really lovely and the kids
+        had a great time we should do it again soon maybe at our place next time happy birthday hope you have a wonderful day and get
+        lots of nice presents the train is running late again so i will probably be about twenty minutes behind start without me if you
+        want to could you check whether the shop is open tomorrow i need some milk bread and something for lunch the doctor said it was
+        nothing serious but she wants to see me again in a few weeks just to make sure work has been so busy lately i have hardly had a
+        chance to sit down how is the new job going have you met anyone interesting yet
+        """
+
+    @Test func smartKeysAndAutocorrectHalveTheMistakes() {
+        var dice = Dice(state: 7)
+        let autocorrect = Autocorrect(words: words)
+        let letterKeys = layout.keys.filter { if case .letter = $0.kind { true } else { false } }
+        let sample = Self.sample.split(whereSeparator: \.isWhitespace).map(String.init)
+        var letters = 0, plainLetters = 0, smartLetters = 0, plainWords = 0, finishedWords = 0, spoiled = 0
+
+        for word in sample {
+            var plain = "", smart = "", points: [CGPoint?] = []
+            for letter in word.map(String.init) {
+                let point = CGPoint(x: middle(letter).x + 11 * dice.bell(), y: middle(letter).y + 12.6 * dice.bell())
+                let key = letterKeys.min { KeyboardLayout.distance(point, $0.touch) < KeyboardLayout.distance(point, $1.touch) }!
+                guard case .letter(let under) = key.kind else { continue }
+                plain += under
+                smart += SmartKeys.letter(at: point, under: under, places: places, chances: words.nextLetter(after: smart))
+                points.append(point)
+            }
+            letters += word.count
+            plainLetters += zip(plain, word).count { $0 != $1 }
+            smartLetters += zip(smart, word).count { $0 != $1 }
+            plainWords += plain == word ? 0 : 1
+            let finished = (autocorrect.reading(of: smart, points: points, places: places).correction ?? smart).lowercased().replacing("'", with: "")
+            finishedWords += finished == word ? 0 : 1
+            if smart == word, finished != word { spoiled += 1 }
+        }
+        #expect(plainLetters * 20 > letters, "the pretend fingers do make mistakes")
+        #expect(smartLetters * 2 < plainLetters, "\(plainLetters) wrong letters became \(smartLetters)")
+        #expect(finishedWords * 3 < plainWords, "\(plainWords) wrong words became \(finishedWords)")
+        #expect(spoiled == 0)
+    }
+}

@@ -29,7 +29,7 @@ The project's memory: how the pieces fit, where things live, and why each choice
 | The installed app | /Applications/Vesper.app (built into build/Vesper.app first, by scripts/make-app.sh, with Sparkle in Contents/Frameworks) |
 | Releases | GitHub releases: Vesper-<version>.dmg, the same as Vesper.dmg, and appcast.xml for automatic updates |
 | Vesper's update key | The release Mac's keychain (Sparkle's generate_keys); its public half is SUPublicEDKey in Resources/Info.plist |
-| Speech models | ~/Library/Application Support/FluidAudio/Models (about 400 MB each) |
+| Speech models | ~/Library/Application Support/FluidAudio/Models (400 to 600 MB each) |
 | The word list | ~/Library/Application Support/Vesper/words.txt (edited in the Word list and snippets window) |
 | Mac settings (microphone, Command Mode, Whisper mode and the rest) | Vesper's preferences (`defaults read com.judelewis.murmur`) |
 | Snippets | ~/Library/Application Support/Vesper/snippets.json; on iPhone, the app's preferences |
@@ -40,7 +40,7 @@ The project's memory: how the pieces fit, where things live, and why each choice
 | iPhone app and keyboard code | iPhone/ (the Xcode project, App, Keyboard, Shared, Config) |
 | iPhone speech model | Inside the app on the phone, Application Support/FluidAudio |
 | iPhone settings, word list and recent | The app's own preferences on the phone |
-| iPhone shared files | App Group group.com.judelewis.murmur, in Library/Murmur: status.json, request.json, trace-app.txt, trace-keyboard.txt |
+| iPhone shared files | App Group group.com.judelewis.murmur, in Library/Murmur: status.json, request.json, last.txt, keyboard.json (the English choice, the autocorrect switch and the word list, for typing on the keys), trace-app.txt, trace-keyboard.txt |
 
 ## Changing things safely
 
@@ -101,6 +101,8 @@ A download for other people (`./scripts/release.sh`, SPEC.md 10) is signed with 
 
 Each release also carries a copy of the disk image named plain Vesper.dmg, so one link (releases/latest/download/Vesper.dmg, the README's "Download for Mac" button) always gets the newest version, as most open-source Mac apps do.
 
+make-app.sh takes the debugging names out of the app (`strip -S`): they hold the folders of the Mac it was built on. release.sh checks none are left.
+
 The app is wrapped by scripts/make-app.sh and signed by scripts/sign-app.zsh, which both install.sh and release.sh use, so an everyday install is signed exactly like a release: Sparkle's helpers first (its XPC services, Autoupdate and Updater.app), then Sparkle, then the app. Signed ad hoc (no certificate), the hardened runtime is left off: it only loads frameworks from the same team, and an ad hoc signature has none, so the app couldn't load Sparkle.
 
 ## Automatic updates with Sparkle (decided 1 Dec 2026, for 0.2)
@@ -141,10 +143,22 @@ A keyboard (option B) was chosen over an app on the Action button (A) and a Shor
 - **A heartbeat.** iOS can close the app in the background without warning. The keyboard trusts the session only while the heartbeat is under 6 seconds old, and checks every second.
 - **Start and stop are separate requests, not a toggle,** so a keyboard showing an old state can't stop a recording it meant to start.
 - **The iPhone's own microphone, music left playing.** Letting AirPods be the microphone would drop their sound quality for the whole 10-minute session.
-- **The model stays in the app.** Keyboards get about 50 MB of memory, far too little for a 400 MB model.
+- **The model stays in the app.** Keyboards get about 50 MB of memory, far too little for a 600 MB model.
 - **A hand-written Xcode project.** Swift Package Manager can't build an iPhone app with a keyboard extension. The project uses folders that Xcode reads automatically, so it rarely needs editing, and no extra tools (like XcodeGen) are needed.
-- **Letters on the keyboard, without autocorrect (1 Dec 2026).** Letters let a slip be fixed without switching keyboard. The letters page is plain keys, shift and automatic capitals (LetterKeys in VesperCore, tested); word suggestions and autocorrect would be a large job, and Apple's keyboard is one 🌐 tap away. The capital follows the text box's own setting (UIKit's autocapitalisation), checked after every key, dictation and cursor move (textDidChange).
+- **Letters on the keyboard (1 Dec 2026).** Letters let a slip be fixed without switching keyboard: at first plain keys, shift and automatic capitals (LetterKeys in VesperCore, tested). Autocorrect followed on 7 Dec 2026 ("Typing on the keyboard", below). The capital follows the text box's own setting (UIKit's autocapitalisation), checked after every key, dictation and cursor move (textDidChange).
 - **A trace, not just the system log.** Reading an iPhone's log from the Mac is awkward; two small text files in the shared folder can be copied over with one command.
+
+## Typing on the keyboard (added 7 Dec 2026)
+
+The plain letters page was easy to make mistakes on. Apple's keyboard hides two helps that a keyboard from anyone else has to build itself, as iOS doesn't share them: touch areas that grow and shrink with the likely next letter (described in Apple's patents and by the people who made the first iPhone's keyboard), and autocorrect. iOS gives other keyboards only its spelling checker (UITextChecker), contacts' names and text replacements (UILexicon). KeyboardKit, the usual ready-made kit, keeps its autocorrect closed and paid for, so Vesper has its own, in VesperCore, where it can be tested without a phone.
+
+- **Where the keys are is plain numbers** (KeyboardLayout), and one view over the top takes every touch (KeyTouchArea). SwiftUI buttons can't slide from one to another or tell where in the key the finger was. SwiftUI only draws the keys and describes them to VoiceOver.
+- **Smart keys weigh two things** (SmartKeys): how far the touch was from each key's middle, and how likely each letter is after the ones so far, from the word list. The middle 22% each way of a key always wins, or an unusual word couldn't be typed at all.
+- **Letters wait for the finger to lift**, as on Apple's keyboard, so sliding can fix one. Acting on touch (1 Dec 2026) felt quicker but made every slip final. The next finger landing types the last one's letter, so fast typing doesn't wait.
+- **Autocorrect** (Autocorrect) compares the word with each in the list: every wrong, missing, extra or swapped letter costs, less if the keys are close to where the finger landed, and common words get a head start. A change needs a clear lead over the chance that it's a new word or a name. It errs towards leaving things alone: a wrong change is worse than a typo.
+- **Nothing is learnt or kept.** Remembering what people type would make it better at their names, but the keyboard's promise is that it keeps nothing. The word list in the app does that job instead.
+- **The word list** (iPhone/Keyboard/words.txt, 78,000 words, under 1 MB) is made by scripts/make-word-list.py from SCOWL (which words are real), and Tatoeba and Google Books (how common each is); credits in words-licence.txt beside it. It's searched where it lies in the file, so it takes about 2 MB of the keyboard's memory, loads in milliseconds and never slows a key.
+- **The settings were tuned with a simulation**: thousands of words from real sentences, typed with made-up finger errors. At a normal speed, wrong words fell from 31% with plain keys to 14% with smart keys and 7% with autocorrect too, and 0.2% of words typed right were spoiled. Real thumbs decide; a smaller version of it runs in the tests (9.2), so a change that makes typing worse fails.
 
 ## The logo (chosen 2 Nov 2026)
 
@@ -253,7 +267,8 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 - Settings, Speech model: Tidy (Bark 3.0 Clean, the default), Ultra, or Word for word (Bark 3.0). Ultra is FluidAudio's `AsrModelVersion.ultra`, about 600 MB, with fewer word errors in FluidAudio's published tests (3.81% against 4.66% for Bark Clean).
 - Ultra keeps "um", so `SpeechModel.withoutFillers` runs Fillers.remove once on the whole text, however it was put together (all at once, quieter voices left out, Type as I speak), so commas and capitals around a filler come out the same on every path. "Ah", "hmm" and "err" stay; "ER" in capitals stays.
 - A model not yet downloaded can't be chosen with under 11 GB free, so the download can't push the Mac under the 10 GB at which macOS removes Apple Intelligence's model.
-- Compared 18 Nov 2026 on 20 clips (10 sentences, Daniel and Samantha voices) and one 50 second clip: the same words from both, apart from names neither knew (Siobhan, Aoife); Ultra put in more punctuation itself ("Hey, are you free tonight after six?" where Bark Clean gave none) and wrote "£12,000" itself; both took under a second for 50 seconds of speech. Ultra kept an "Ah" (the voice said "Uh"). Mac voices are clean, so real voices decide the default. Ultra was chosen after using it (30 Nov 2026); new installs still start on Tidy.
+- Compared 18 Nov 2026 on 20 clips (10 sentences, Daniel and Samantha voices) and one 50 second clip: the same words from both, apart from names neither knew (Siobhan, Aoife); Ultra put in more punctuation itself ("Hey, are you free tonight after six?" where Bark Clean gave none) and wrote "£12,000" itself; both took under a second for 50 seconds of speech. Ultra kept an "Ah" (the voice said "Uh"). Mac voices are clean, so real voices decide the default. Ultra was chosen after using it (30 Nov 2026), and is now what new installs start on.
+- On the iPhone since 7 Dec 2026, in place of Bark 3.0 Clean: on public test recordings of real people (UK accents, meetings and audiobooks) it got 4.35% of words wrong against 6.27% (some of the gap is words Bark Clean leaves out on purpose). The old model's 400 MB is removed once Ultra is ready.
 
 ## The last dictation, corrections, Contacts and kept recordings (added 18 Nov 2026)
 

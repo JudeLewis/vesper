@@ -20,6 +20,9 @@ mkdir -p "$APP/Contents/Frameworks"
 ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/Vesper"
 
+# Only names for debugging, which include this Mac's folders, so its user name.
+strip -S "$APP/Contents/MacOS/Vesper"
+
 # The build number (CFBundleVersion) is the date and time of the build, such as 202612011530:
 # it only goes up, which Sparkle and macOS need to tell a newer copy from an older one.
 /usr/libexec/PlistBuddy -c "Set CFBundleVersion $(date +%Y%m%d%H%M)" "$APP/Contents/Info.plist"

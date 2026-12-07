@@ -16,6 +16,10 @@ public struct LinkStore: Sendable {
     public func request() -> KeyboardRequest? { read("request.json") }
     public func save(_ request: KeyboardRequest) { write(request, to: "request.json") }
 
+    /// The app's choices the keyboard needs for typing (SPEC.md 9.2).
+    public func keyboardSettings() -> KeyboardSettings? { read("keyboard.json") }
+    public func save(_ settings: KeyboardSettings) { write(settings, to: "keyboard.json") }
+
     /// Once the app has read it, the text before the cursor comes out of the shared folder
     /// (SPEC.md 4.12), unless the keyboard has already sent a newer request.
     public func forgetBefore(of id: Int) {

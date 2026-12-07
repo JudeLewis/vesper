@@ -82,6 +82,7 @@ Please [open an issue](https://github.com/JudeLewis/vesper/issues/new/choose), o
 
 - [FluidAudio](https://github.com/FluidInference/FluidAudio) by FluidInference (Apache 2.0), which runs the speech models on the Neural Engine.
 - The speech models, downloaded from Hugging Face on first use: [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by Moondream and [Bark 3.0](https://huggingface.co/ConwayResearch/Underdog-Bark-3.0) by Conway Research, both built on NVIDIA's Parakeet. See each model's page for its licence (CC BY 4.0 at the time of writing).
+- The iPhone keyboard's word list, from [SCOWL](http://wordlist.aspell.net) by Kevin Atkinson, [Tatoeba](https://tatoeba.org) and Google Books ([credits](iPhone/Keyboard/words-licence.txt)).
 - Apple Intelligence (the Foundation Models framework) for the AI tidy-up and Command Mode.
 - Ideas from Wispr Flow, VoiceInk, FluidVoice and Handy (putting the clipboard back only once the app has taken the text).
 

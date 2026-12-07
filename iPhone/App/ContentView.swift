@@ -56,6 +56,7 @@ struct ContentView: View {
                         Text("UK").tag(true)
                         Text("US").tag(false)
                     }
+                    Toggle("Autocorrect (keyboard)", isOn: $vesper.autocorrect)
                     Toggle("AI tidy-up (Apple Intelligence)", isOn: $vesper.aiTidy)
                     Toggle("Type as I speak (keyboard; turns AI tidy-up off)", isOn: $vesper.typeAsISpeak)
                     Toggle("Fix \u{201C}no wait, I mean\u{201D} (Apple Intelligence)", isOn: $vesper.fixCorrections)
@@ -69,7 +70,7 @@ struct ContentView: View {
 
                 Section("Setting up the keyboard") {
                     Text("1. Tap Open Settings below.\n2. Tap Keyboards.\n3. Turn on Vesper, then Allow Full Access.\n4. In any app, tap 🌐 under the keyboard to switch to Vesper.")
-                    Text("Full Access lets the keyboard and this app share two small files. Vesper's keyboard sends nothing online.")
+                    Text("Full Access lets the keyboard and this app share a few small files. Vesper's keyboard sends nothing online.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Button("Open Settings") {
