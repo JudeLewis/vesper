@@ -12,7 +12,7 @@ Live work only. Finished items move to archive/.
 
 ## Ideas, not started
 
-- [ ] iPhone: the four ideas from the Wispr Flow study (docs/rivals.md, 7 Dec 2026): a faster finish, listening in the keyboard, a proper first run, a full-size listening view. Nothing starts until they're picked.
+- [ ] iPhone: the five ideas from the Wispr Flow study (docs/rivals.md, 7 Dec 2026): a faster finish, listening in the keyboard, a proper first run, a full-size listening view, statistics. Nothing starts until they're picked.
 - [ ] Spoken edits on iPhone (SPEC.md 4.13), once the Mac's have been used for a while: the keyboard needs somewhere to ask the question.
 - [ ] iPhone: keep a recording that failed to turn into text, and offer "Try again" in the app, as the Mac does (found in review, 2 Nov 2026).
 - [ ] One microphone class for Mac and iPhone (Recorder and SessionMic are near copies; found in review, 2 Nov 2026). Left for now so the Mac app stays unchanged while the iPhone is new.

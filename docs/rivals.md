@@ -24,7 +24,7 @@ Speech could still be read on the phone: a developer reported (FluidAudio issue 
 
 - While listening, Flow's whole keyboard becomes a large moving waveform with a cancel and a tick. Vesper shows small bars above the letters.
 - It starts from the Action Button, Back Tap, Control Centre, the Lock Screen and Shortcuts, with a timer in the Dynamic Island, and has start and stop sounds.
-- It counts the words you've dictated.
+- It shows how many words you've dictated, your average words a minute and how many days in a row you've used it.
 - Vesper already has: no account, no word limit, works offline, 15 minutes at a time (Flow stops at 5), typing by swiping.
 
 **Ideas worth taking**
@@ -32,7 +32,8 @@ Speech could still be read on the phone: a developer reported (FluidAudio issue 
 1. A faster finish: tidy each sentence while the person is still talking, run the "no wait" fix and the tidy-up together, and skip the AI when there's nothing to fix. Aim: under a second.
 2. Listening in the keyboard, as a test first, with today's way kept for when it doesn't work.
 3. A proper first run: one thing on each screen, steps that notice when they're done, the speech model getting ready meanwhile, then practising a message, an email and a whisper.
-4. A full-size listening view with live words, sounds and taps you can feel, the Dynamic Island and a word count.
+4. A full-size listening view with live words, sounds and taps you can feel, and the Dynamic Island.
+5. Statistics: words dictated, average words a minute and days in a row. Only the numbers are kept, on the device, never the words.
 
 Left out on purpose: accounts, a paid plan, features locked until you've dictated enough, meeting notes, and anything that sends speech away.
 
