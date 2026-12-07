@@ -6,7 +6,7 @@ import VesperCore
 /// talk, and Escape.
 ///
 /// Uses an event tap, which needs Accessibility permission. Every key is passed
-/// straight on to the app in front; Vesper only listens.
+/// straight on to the app in front, except Vesper's own shortcuts and an Escape that answers its question.
 @MainActor
 final class FnKeyMonitor {
     var onDoubleTap: () -> Void = {}
@@ -20,6 +20,10 @@ final class FnKeyMonitor {
     var onHoldEnded: () -> Void = {}
     var onHoldCancelled: () -> Void = {}
     var onSingleTap: () -> Void = {}
+    /// Whether Vesper is asking something Escape answers (SPEC.md 4.13): then the app in front
+    /// doesn't get it too, where it might close a window or clear a message.
+    var takesEscape: () -> Bool = { false }
+    private var tookEscape = false
 
     var holdToTalk: Bool {
         get { watcher.holdToTalk }
@@ -40,7 +44,7 @@ final class FnKeyMonitor {
     @discardableResult
     func start() -> Bool {
         if tap != nil { return true }
-        let mask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue)
+        let mask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
             | (1 << CGEventType.leftMouseDown.rawValue) | (1 << CGEventType.rightMouseDown.rawValue)
             | (1 << CGEventType.otherMouseDown.rawValue)
         guard let tap = CGEvent.tapCreate(
@@ -76,6 +80,11 @@ final class FnKeyMonitor {
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:
             onCursorMayMove()
             return false
+        case .keyUp:
+            // The end of an Escape that Vesper took.
+            guard keyCode == FnWatcher.escapeKeyCode, tookEscape else { return false }
+            tookEscape = false
+            return true
         case .flagsChanged:
             event = .modifiersChanged(keyCode: keyCode, fnHeld: fnHeld, controlHeld: flags.contains(.maskControl))
             log.notice("Modifier key \(keyCode), Fn held: \(fnHeld)")
@@ -96,6 +105,14 @@ final class FnKeyMonitor {
                     onUndo()
                 }
                 return true
+            }
+            if keyCode == FnWatcher.escapeKeyCode {
+                // Held down, the key repeats: the repeats go wherever the first press went.
+                if !repeating { tookEscape = takesEscape() }
+                if tookEscape {
+                    if !repeating { onEscape() }
+                    return true
+                }
             }
             event = .keyDown(keyCode: keyCode)
             if !FnWatcher.fnKeyCodes.contains(keyCode), keyCode != FnWatcher.escapeKeyCode { onCursorMayMove() }

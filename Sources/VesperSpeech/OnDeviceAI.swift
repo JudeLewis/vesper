@@ -48,6 +48,25 @@ public enum OnDeviceAI {
         return fixed
     }
 
+    /// Spoken edits (SPEC.md 4.13): the change to ask about if something in the dictation is an
+    /// instruction about the dictation itself ("delete all that, let's start again"), or nil. The
+    /// model is only asked when the fixed rules aren't sure, and what it says is checked by
+    /// them. Throws if the model is off, slow or won't answer.
+    public static func spokenEdit(in text: String) async throws -> SpokenEdit.Proposal? {
+        if let clear = SpokenEdit.clearProposal(in: text) { return clear }
+        guard SpokenEdit.worthAsking(text) else { return nil }
+        guard #available(macOS 26, iOS 26, *), isAvailable else { throw Problem.unavailable }
+        let reading = try await limited(to: 3) {
+            let session = newSession(instructions: SpokenEdit.instructions)
+            let reading = try await session.respond(
+                to: SpokenEdit.prompt(text), generating: EditReading.self, options: GenerationOptions(sampling: .greedy)).content
+            return SpokenEdit.Reading(
+                part: reading.part, kind: SpokenEdit.Kind(rawValue: reading.kind.rawValue) ?? .none,
+                oldWords: reading.oldWords, newWords: reading.newWords)
+        }
+        return SpokenEdit.proposal(for: reading, in: text)
+    }
+
     /// The AI tidy-up (SPEC.md 4.11): `text` with punctuation, capitals and small slips
     /// fixed, or nil to keep it as it is (too short or long, or the reply did more than
     /// tidy). Throws if the model is off, slow or won't answer.
@@ -100,12 +119,36 @@ public enum OnDeviceAI {
         }
     }
 
+    /// The model's reply, or `Problem.tooSlow` after `seconds`.
+    /// `exact` picks the model's most likely words every time, for tidying rather than writing.
+    public static func respond(instructions: String, prompt: String, within seconds: Double, exact: Bool = false) async throws -> String {
+        guard #available(macOS 26, iOS 26, *), SystemLanguageModel.default.isAvailable else { throw Problem.unavailable }
+        return try await limited(to: seconds) {
+            let session = Warm.shared.take(for: instructions) ?? newSession(instructions: instructions)
+            let options = exact ? GenerationOptions(sampling: .greedy) : GenerationOptions()
+            return try await session.respond(to: prompt, options: options).content
+        }
+    }
+
     /// Gives up after `seconds`, so a slow or stuck model can't leave Vesper
     /// unable to start the next dictation. Not a task group: that would still
     /// wait for the model to notice it was cancelled.
-    /// `exact` picks the model's most likely words every time, for tidying rather than writing.
-    public static func respond(instructions: String, prompt: String, within seconds: Double, exact: Bool = false) async throws -> String {
-        let work = Task { try await respond(instructions: instructions, prompt: prompt, exact: exact) }
+    @available(macOS 26, iOS 26, *)
+    private static func limited<Answer: Sendable>(to seconds: Double, _ ask: @escaping @Sendable () async throws -> Answer) async throws -> Answer {
+        let work = Task {
+            do {
+                return try await ask()
+            } catch let error as LanguageModelSession.GenerationError {
+                switch error {
+                case .exceededContextWindowSize: throw Problem.tooLong
+                case .guardrailViolation, .refusal: throw Problem.refused
+                case .rateLimited, .concurrentRequests: throw Problem.busy
+                default: throw Problem.failed
+                }
+            } catch {
+                throw Problem.failed
+            }
+        }
         return try await withCheckedThrowingContinuation { continuation in
             let first = FirstAnswer(continuation)
             Task { await first.resume(with: await work.result) }
@@ -118,34 +161,16 @@ public enum OnDeviceAI {
     }
 
     /// Whichever comes first, the answer or the time limit, is the one used.
-    private actor FirstAnswer {
-        private var continuation: CheckedContinuation<String, Error>?
+    private actor FirstAnswer<Answer: Sendable> {
+        private var continuation: CheckedContinuation<Answer, Error>?
 
-        init(_ continuation: CheckedContinuation<String, Error>) {
+        init(_ continuation: CheckedContinuation<Answer, Error>) {
             self.continuation = continuation
         }
 
-        func resume(with result: Result<String, Error>) {
+        func resume(with result: Result<Answer, Error>) {
             continuation?.resume(with: result)
             continuation = nil
-        }
-    }
-
-    private static func respond(instructions: String, prompt: String, exact: Bool) async throws -> String {
-        guard #available(macOS 26, iOS 26, *), SystemLanguageModel.default.isAvailable else { throw Problem.unavailable }
-        do {
-            let session = Warm.shared.take(for: instructions) ?? newSession(instructions: instructions)
-            let options = exact ? GenerationOptions(sampling: .greedy) : GenerationOptions()
-            return try await session.respond(to: prompt, options: options).content
-        } catch let error as LanguageModelSession.GenerationError {
-            switch error {
-            case .exceededContextWindowSize: throw Problem.tooLong
-            case .guardrailViolation, .refusal: throw Problem.refused
-            case .rateLimited, .concurrentRequests: throw Problem.busy
-            default: throw Problem.failed
-            }
-        } catch {
-            throw Problem.failed
         }
     }
 
@@ -165,4 +190,23 @@ public enum OnDeviceAI {
         default: "The on-device AI couldn't do that. Try again."
         }
     }
+}
+
+/// The shape of the model's answer about a spoken edit (SPEC.md 4.13).
+@available(macOS 26, iOS 26, *)
+@Generable
+private struct EditReading {
+    @Generable
+    enum Kind: String {
+        case none, startAgain, takeOut, changeWords
+    }
+
+    @Guide(description: "The number of the part said to the typist, or 0 if every part is for the reader")
+    var part: Int
+    @Guide(description: "What it asks the typist to do; none if part is 0")
+    var kind: Kind
+    @Guide(description: "For changeWords, the earlier words to change, copied exactly; otherwise empty")
+    var oldWords: String
+    @Guide(description: "For changeWords, the words to put instead, copied exactly; otherwise empty")
+    var newWords: String
 }

@@ -33,6 +33,7 @@ enum Settings {
             "duckMusic": true,
             "commandMode": true,
             "fixCorrections": true,
+            "spokenEdits": true,
             // AI tidy-up needs the whole dictation, so Type as I speak starts off (SPEC.md 4.11).
             "aiTidy": true,
             "typeAsISpeak": false,
@@ -85,6 +86,12 @@ enum Settings {
     static var fixCorrections: Bool {
         get { defaults.bool(forKey: "fixCorrections") }
         set { defaults.set(newValue, forKey: "fixCorrections") }
+    }
+
+    /// "Delete all that, let's start again" in a dictation: Vesper asks, then does it (SPEC.md 4.13).
+    static var spokenEdits: Bool {
+        get { defaults.bool(forKey: "spokenEdits") }
+        set { defaults.set(newValue, forKey: "spokenEdits") }
     }
 
     /// AI tidy-up and Type as I speak, which can't both be on (WritingMode).

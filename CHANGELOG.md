@@ -8,6 +8,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - A set-up window the first time Vesper opens: what it needs and why (the microphone, Accessibility, the 🌐 key setting and the speech model), one button for each, a tick as each is done, and a box to try a first dictation. macOS's questions now come only when you click Allow.
 - Automatic updates, with Sparkle: about once a day Vesper checks GitHub for a new version, which then waits at the top of the menu and installs with one click. "Check for updates…" in the menu; the daily check can be turned off in Settings.
 - One "⚠️ Finish setting up Vesper…" line in the menu, which opens the set-up window, instead of a line for each thing left.
+- Spoken edits: say "delete all that, let's start again", "take out that last bit" or "change Monday to Tuesday" while dictating, in your own words. Vesper asks before changing anything: tap Fn for yes, Escape for no. On to start with; in Settings.
 - "One point one" is written as 1.1 and "two point five percent" as 2.5%, by Vesper's own rules (no Apple Intelligence needed).
 - A time never keeps a money sign: "to three thirty", with "pounds" later in the sentence, is no longer "£3:30".
 - Letters said with full stops ("D. p. c.") are joined as "DPC".

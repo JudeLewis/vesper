@@ -26,7 +26,7 @@ Talk instead of typing, in any app. Double-tap Fn, speak, double-tap Fn again, a
 
 ### 2.3 Sounds
 
-A quiet "Tink" when listening starts and "Pop" when it stops. Can be turned off in the menu.
+A quiet "Tink" when listening starts and "Pop" when it stops, and a "Ping" when Vesper has a question (4.13). Can be turned off in the menu.
 
 ### 2.4 Longest recording
 
@@ -81,7 +81,7 @@ A recording stops by itself after 15 minutes and is written out as usual.
 - If you click or press a key while listening, or another app comes to the front, the cursor may have moved, so nothing typed so far is deleted or corrected from then on. New words still appear at the cursor. If a change would need something already typed to be deleted, typing stops and the whole dictation is copied.
 - Everything in 4 still happens to what's typed: British spelling, the word list, snippets, "new line", spoken punctuation, casual style. When a later word changes how the end should look (a snippet, a two-word fix, "question mark", casual style's full stop), Vesper deletes the last few characters and types them again.
 - When you stop, the whole recording is read once more, what's typed is made to match (the last 250 characters or so), a space goes after it, and "press enter" presses Return.
-- The "no wait, I mean" fix (4.8) isn't used while this is on: those words are already typed.
+- The "no wait, I mean" fix (4.8) and spoken edits (4.13) aren't used while this is on: those words are already typed.
 - Escape stops listening and leaves what's already typed. The pill says "Stopped. What's typed stays." (or "Cancelled" if nothing was typed yet).
 - Vesper types with key presses rather than the clipboard. Text with a line break in it is pasted instead, since a typed line break would send a message; the clipboard is put back once, at the end. While Fn is held (Hold Fn to talk), a correction that needs deleting waits until Fn is let go, since Fn and Delete deletes forwards, and so does what comes after it.
 - If it would ever need to delete more than 300 characters (the cursor was moved, say), it stops typing: the whole dictation is copied and the pill says "Typing stopped part way. The whole dictation is copied."
@@ -211,8 +211,8 @@ Styles for each app on the Mac (added 18 Nov 2026, like Wispr Flow's; before tha
   - **Normal**: capitals and full stops, tidied by the AI.
   - **Casual (no capital or full stop at the ends)**: for chats ("sounds good to me"). Question and exclamation marks stay.
   - **Very casual (small letters, no full stops)**: casual, and every word in small letters, with full stops inside made commas: "Sounds good. See you at 6." becomes "sounds good, see you at 6".
-  - **As said (no AI tidy-up)**: no AI tidy-up and no "no wait" fix, so your words stay as the speech model heard them (for notes). The fixed rules (spoken punctuation, numbers, lists and so on) still apply.
-  - **Code (no AI, no capital or full stop)**: for code and the command line. No AI tidy-up and no "no wait" fix, no capital at the start and no full stop at the end. No app starts as Code: a code editor is often used for writing prose too (comments, messages, chat panels).
+  - **As said (no AI tidy-up)**: no AI tidy-up, no "no wait" fix and no spoken edits, so your words stay as the speech model heard them (for notes). The fixed rules (spoken punctuation, numbers, lists and so on) still apply.
+  - **Code (no AI, no capital or full stop)**: for code and the command line. No AI tidy-up, no "no wait" fix and no spoken edits, no capital at the start and no full stop at the end. No app starts as Code: a code editor is often used for writing prose too (comments, messages, chat panels).
 - In Casual and Very casual, "I", words with capitals inside (iPhone, NASA, NHS) and names in the word list keep their capitals.
 - Messages and WhatsApp start as Casual; every other app starts as Normal. A casual app ticked before 18 Nov 2026 stays Casual.
 - The app in front when listening starts decides.
@@ -227,7 +227,7 @@ Styles for each app on the Mac (added 18 Nov 2026, like Wispr Flow's; before tha
 - Its answer is only used if it carefully takes words out: its words are in what you said, in the same order; it ends with the same word (the correction comes last); it keeps every "not", "never" and "n't"; and it keeps "press enter", "new line", "new paragraph" and snippet phrases. Otherwise what you said is kept.
 - It gets 3 seconds; if the AI is slower, what you said is kept.
 - It happens after British spelling and the word list, and before line breaks, casual style and snippets.
-- Not while "Type as I speak" is on (2.9).
+- Not while "Type as I speak" is on (2.9), nor in a dictation where the answer to a spoken edit was no (4.13).
 
 ### 4.9 Emails
 
@@ -279,11 +279,34 @@ Styles for each app on the Mac (added 18 Nov 2026, like Wispr Flow's; before tha
 - With Type as I speak (2.9) the same happens, once the text before has been read (a fraction of a second).
 - Some apps don't say what's before the cursor; then the dictation goes in as before. Vesper asks the app in front directly, as asking macOS for "whatever has focus" failed in every app on macOS 27 (18 Nov 2026). Checked in TextEdit, VS Code (Claude's panel) and the Claude app. Vesper's log says each time whether it could read it, never the words. `Vesper --before` shows what it reads in the app in front.
 
+### 4.13 Spoken edits
+
+- Mac only for now (added 7 Dec 2026). "Spoken edits, like “delete that, start again” (asks first)" in Settings, ticked to start with. While dictating, say what to do with the words you've already said, in your own words, then carry on. Three things:
+  - **Start again**: "Hi Sam, can we meet on Monday? Wait, delete everything I've said, let's start again. Hi Sam, are you free for lunch?" leaves only "Hi Sam, are you free for lunch?"
+  - **Take something out**: "take out that last bit", "remove the part about dinner", "delete the last word".
+  - **Change a word**: "change Monday to Tuesday", "make that four o'clock".
+- It only changes the dictation it's said in, before it's pasted. It doesn't open apps, send anything or change text that's already there (Command Mode, 2.7, does that).
+- Vesper always asks before changing anything. When you stop, a "Ping", and the pill asks what it thinks you meant: "Delete everything before “Hi Sam, are you free for lunch…”?", "Take out “Bring your laptop”?" or "Change “Monday” to “Tuesday”?" The pill's edge runs out as the time to answer does.
+  - One tap of Fn: yes.
+  - Escape: no. The app in front doesn't get that Escape. Any other key or a click is a no too (⌃⌘V and ⌃⌘Z only say no, then).
+  - Nothing for 8 seconds: no.
+  - A tap in the first 0.8 seconds doesn't count, as it may have been made before the question came. A double tap does nothing.
+- A no keeps every word: the "no wait" fix (4.8) is skipped, and the AI tidy-up (4.11) is only used if it left every word in.
+- After a yes, the whole dictation as you said it also goes in Recent (6.2), under the one that's pasted. If nothing is left, nothing is pasted and the pill says "Deleted. It's still in Recent, in the menu."
+- Up to three questions about one dictation.
+- Fixed rules spot the clear ones at once, with no Apple Intelligence needed: they name a piece of it ("delete the last sentence"), all of it ("scrap all that", "start again") or the words to change. The rest, such as "take it out", are read by Apple's on-device AI, only when a part of the dictation could be an instruction, so other dictations aren't slowed down. It takes about a second and gets 3; if it's slower or isn't there, the words stay.
+- What the AI says is checked: the part it picked must be one the rules say could be an instruction, the words to take out or change must have been said, and the new words must be in the instruction, so it can't make any up. If Vesper can't tell which words are meant ("the last two sentences"), the words stay. Only what the question says changes: the sentences around the instruction stay.
+- A message to someone else isn't an instruction: "Please delete that file and start again", "can we change it to Saturday?" and "I deleted everything" are written as said.
+- "Scratch that" on its own keeps its own rule, which doesn't ask (4.6).
+- Not while "Type as I speak" is on (2.9), in Command Mode, in apps set to "As said" or "Code" (4.7), or without Accessibility (7.2), as then no key could answer.
+- `Vesper --edit "text"` shows what it would ask.
+
 ## 5. The pill
 
 - A black capsule at the bottom middle of the screen, above the Dock.
 - Listening: a red dot and 12 white bars that move with your voice.
 - Writing: a small spinner and "Writing" (or "Getting the speech model ready").
+- A question (4.13): what Vesper would change, then "Fn Yes" and "Esc No" drawn as keys, with the pill's edge running out as the time to answer does.
 - Messages show for a few seconds: "Cancelled", "Didn't catch that.", "Copied. Press ⌘V to paste.", "Vesper is ready. Double-tap Fn to talk.", and problems with the microphone or model.
 - It never takes focus from the app you're typing in and ignores clicks.
 
@@ -305,7 +328,7 @@ The last 20 dictations are kept, newest first; the menu shows 10. Clicking one c
 4. Recent (click one to copy it), Paste last dictation again (⌃⌘V), Word list and snippets…
 5. Style in (the app in front): Normal, Casual, Very casual or As said (4.7)
 6. Microphone (3.3)
-7. Settings: AI tidy-up (Apple Intelligence), Type as I speak (turns AI tidy-up off), Lay out emails, Ignore quieter voices (people nearby), Speech model (Tidy, Ultra or Word for word, 3.1), English (UK or US, 4.1), Fix “no wait, I mean” (Apple Intelligence), Whisper mode (for speaking quietly), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (the speech model and English as lists with one ticked)
+7. Settings: AI tidy-up (Apple Intelligence), Type as I speak (turns AI tidy-up off), Lay out emails, Ignore quieter voices (people nearby), Speech model (Tidy, Ultra or Word for word, 3.1), English (UK or US, 4.1), Fix “no wait, I mean” (Apple Intelligence), Spoken edits, like “delete that, start again” (asks first) (4.13), Whisper mode (for speaking quietly), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (the speech model and English as lists with one ticked)
 8. Check for updates… (10.1), then Quit Vesper
 
 ## 7. Setting up

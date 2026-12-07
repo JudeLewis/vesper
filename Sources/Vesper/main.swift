@@ -147,6 +147,36 @@ actor Note {
     func set(_ value: String) { text = value }
 }
 
+// Test mode for spoken edits (SPEC.md 4.13): what Vesper would ask about each line of a file,
+// or one dictation, and the text if the answer is yes.
+//   Vesper --edit "Hi Sam, are you free on Monday? No, start again. Hi Sam, lunch on Friday?"
+//   Vesper --edit-file dictations.txt
+if let index = CommandLine.arguments.firstIndex(where: { $0 == "--edit" || $0 == "--edit-file" }), index + 1 < CommandLine.arguments.count {
+    let arguments = CommandLine.arguments
+    Task {
+        let lines = arguments[index] == "--edit" ? [arguments[index + 1]]
+            : ((try? String(contentsOfFile: arguments[index + 1], encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+        OnDeviceAI.warmUpTidy(british: true)
+        try? await Task.sleep(for: .seconds(1))
+        for line in lines {
+            let started = Date.now
+            var found = "NONE"
+            do {
+                if let proposal = try await OnDeviceAI.spokenEdit(in: line) {
+                    found = "ASK  \(proposal.question)\nYES  \(proposal.text)"
+                } else if !SpokenEdit.worthAsking(line) {
+                    found = "NONE (the AI wasn't asked)"
+                }
+            } catch {
+                found = OnDeviceAI.message(for: error)
+            }
+            print(String(format: "IN   %@\n%@\n     (%.1f s)\n", line, found, Date.now.timeIntervalSince(started)))
+        }
+        exit(0)
+    }
+    dispatchMain()
+}
+
 // Test modes for the on-device AI, run the same way as in the app:
 //   Vesper --rewrite "make this friendlier" "Send me the report."   (Command Mode)
 //   Vesper --fix "Monday, no wait, I mean Tuesday."                 (self-corrections)

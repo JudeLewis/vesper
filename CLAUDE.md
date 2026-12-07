@@ -34,6 +34,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | try the AI tidy-up on any text | `.build/debug/Vesper --tidy "so i was thinking we could go to the park what do you think"` or `--tidy-file lines.txt` (each line as if the speech model wrote it, with timings) |
 | see the set-up window without a screen | `.build/debug/Vesper --set-up-pictures folder` (a picture of each state, light and dark) |
 | see what Vesper reads before the cursor | `.build/debug/Vesper --before` (click into a text box within 2 seconds; prints the app, the text and whether it's mid-sentence) |
+| try spoken edits on any text | `.build/debug/Vesper --edit "Hi Sam, lunch on Monday? No, start again. Hi Sam, lunch on Friday?"` or `--edit-file lines.txt` (what Vesper would ask, and the text after a yes) |
 | try the on-device AI | `.build/debug/Vesper --rewrite "make this friendlier" "Send me the report."` or `--fix "Monday, no wait, I mean Tuesday."` |
 | install and run | `./scripts/install.sh` (build, wrap as Vesper.app, sign, put in /Applications and open; or on another Mac named in scripts/install-target) |
 | install on an iPhone | `./scripts/install-phone.sh` (build, sign, install, open; the phone's id in scripts/phone-target; phone unlocked, plugged in or on the same Wi-Fi) |
@@ -65,6 +66,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   OnDeviceAIPrompts.swift  Command Mode and self-correction prompts and checks; Whisper mode; ⌃⌘V; microphone choice
   AITidy.swift             AI tidy-up: the instructions for Apple's model and the check that it only tidied
   WrittenNumbers.swift     Numbers as digits by fixed rules: money, percentages, years, times, over ten
+  SpokenEdits.swift        "Delete all that, start again" in a dictation: spotting it, the question, and the change
   SpokenExtras.swift       "Literal" before a command, emoji by name, lists from "one ... two ..."
   Styles.swift             Writing styles for each app: Normal, Casual, Very casual, As said
   LiveTyping.swift         Type as I speak: which words to show, corrections, and what to delete and type

@@ -65,6 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Whether Type as I speak's latest reading left out a quieter voice (SPEC.md 4.10).
     private var liveLeftOutQuieter = false
     private var learningNames = false
+    /// The question on the pill about a spoken edit (SPEC.md 4.13), when it was asked and who's waiting.
+    private var question: (asked: TimeInterval, waiting: CheckedContinuation<Bool, Never>)?
     private var undoing = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -85,9 +87,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         keys.onHoldCancelled = { [weak self] in self?.holdCancelled() }
         keys.onSingleTap = { [weak self] in self?.singleTap() }
         keys.onCommandHoldStarted = { [weak self] in self?.commandHoldStarted() }
-        keys.onPasteAgain = { [weak self] in self?.pasteAgain() }
-        keys.onUndo = { [weak self] in self?.undoLast() }
-        keys.onCursorMayMove = { [weak self] in self?.liveTyper?.cursorMayHaveMoved() }
+        // With a question on the pill, any shortcut is just a no (SPEC.md 4.13).
+        keys.onPasteAgain = { [weak self] in
+            guard let self, !answer(.otherKeyOrClick) else { return }
+            pasteAgain()
+        }
+        keys.onUndo = { [weak self] in
+            guard let self, !answer(.otherKeyOrClick) else { return }
+            undoLast()
+        }
+        keys.onCursorMayMove = { [weak self] in
+            self?.answer(.otherKeyOrClick)
+            self?.liveTyper?.cursorMayHaveMoved()
+        }
+        keys.takesEscape = { [weak self] in self?.question != nil }
         keys.holdToTalk = Settings.holdToTalk
         keys.commandMode = Settings.commandMode
 
@@ -247,10 +260,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if flow.phase != .recording { commandMode = false }
     }
 
-    private func cancel() { perform(flow.cancel()) }
+    private func cancel() {
+        if answer(.escape) { return }
+        perform(flow.cancel())
+    }
 
-    /// A single tap of Fn while listening: pause, or carry on (SPEC.md 2.10).
+    /// A single tap of Fn while listening: pause, or carry on (SPEC.md 2.10). With a question on
+    /// the pill, it's a yes (4.13).
     private func singleTap() {
+        if answer(.singleTap) { return }
         guard let recorder, flow.singleTap() else { return }
         recorder.paused = flow.paused
         log.notice("\(self.flow.paused ? "Paused" : "Carrying on", privacy: .public)")
@@ -316,7 +334,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         readTextBeforeCursor()
         playSound("Tink")
         pill.show(.listening)
-        if Settings.aiTidy, !commandMode { OnDeviceAI.warmUpTidy(british: Settings.british) }
+        // Waking the model for the tidy-up wakes it for spoken edits too.
+        if Settings.aiTidy || (Settings.spokenEdits && !Settings.typeAsISpeak), !commandMode { OnDeviceAI.warmUpTidy(british: Settings.british) }
         // After the Tink, so it isn't turned down too.
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
@@ -742,18 +761,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let words = Settings.words()
         let snippets = Settings.snippets
         // "As said" apps get no AI at all (SPEC.md 4.7).
+        // Without the keyboard watch, nothing could answer the question.
+        let editsOn = Settings.spokenEdits && style.usesAI && keys.isRunning
         let fixOn = Settings.fixCorrections && style.usesAI
         let tidyOn = Settings.aiTidy && style.usesAI
         let british = Settings.british
         let triggers = snippets.map(\.trigger)
         let protected = AITidy.protected(snippets: snippets, words: words, british: british)
         let before = textBeforeCursor
-        let skipped = SkipNote()
+        let email = dictatingEmail
+        let skipped = DictationNote()
+        // The whole dictation, if a spoken edit changed it (SPEC.md 4.13).
+        let whole = DictationNote()
+        // Set if the answer to one was no.
+        let refused = DictationNote()
         let dictation = await Tidy.dictation(
-            raw, words: words, snippets: snippets, british: british, email: dictatingEmail, style: style, before: before,
-            // "Monday, no wait, I mean Tuesday": the on-device AI may only take words out (SPEC.md 4.8).
-            fix: { finished in
-                guard fixOn, let fixed = try? await OnDeviceAI.fixSelfCorrection(in: finished, keeping: triggers) else { return nil }
+            raw, words: words, snippets: snippets, british: british, email: email, style: style, before: before,
+            fix: { [self] finished in
+                // "Delete all that, let's start again" (SPEC.md 4.13).
+                let edits = editsOn ? await askAboutEdits(in: finished) : (text: finished, refused: false)
+                let edited = edits.text == finished ? nil : edits.text
+                if edited != nil { await whole.set(finished) }
+                if edits.refused { await refused.set("") }
+                // "Monday, no wait, I mean Tuesday": the on-device AI may only take words out (SPEC.md 4.8).
+                // Not after a no, which means every word is kept.
+                guard fixOn, !edits.refused, let fixed = try? await OnDeviceAI.fixSelfCorrection(in: edits.text, keeping: triggers) else { return edited }
                 log.notice("Fixed a self-correction")
                 return fixed
             },
@@ -766,6 +798,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     let seconds = String(format: "%.1f", Date.now.timeIntervalSince(started))
                     log.notice("AI tidy-up \(tidied == nil ? "left the text as it was" : "used", privacy: .public) after \(seconds, privacy: .public) s")
                     await skipped.set("")
+                    if let tidied, await refused.text != nil, !SpokenEdit.keepsEveryWord(of: text, in: tidied) { return nil }
                     return tidied
                 } catch {
                     log.notice("AI tidy-up skipped: \(String(describing: error), privacy: .public)")
@@ -778,6 +811,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
 
         log.notice("Wrote \(text.count) characters\(dictation.pressEnter ? ", then Return" : "", privacy: .public)")
+        if let said = await whole.text {
+            // Nothing said is ever lost: the dictation as it was goes in Recent, under the one pasted.
+            var recent = Settings.recent
+            recent.add(Tidy.dictation(finished: said, words: words, snippets: snippets, british: british, email: email, style: style, before: before).text)
+            Settings.recent = recent
+            if text.isEmpty {
+                pill.flash("Deleted. It's still in Recent, in the menu.", seconds: 3)
+                return
+            }
+        }
         if text.isEmpty && dictation.pressEnter {
             pill.hide()
             Paster.pressReturn(after: .zero)
@@ -808,6 +851,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             log.notice("Not allowed to paste; left on the clipboard")
             pill.flash("Copied. Press ⌘V to paste.", seconds: 4)
         }
+    }
+
+    // MARK: Spoken edits (SPEC.md 4.13)
+
+    /// Asks about each instruction in the dictation ("delete all that, let's start again"), and
+    /// makes the change if the answer is yes. `refused` if one was a no.
+    private func askAboutEdits(in said: String) async -> (text: String, refused: Bool) {
+        var text = said
+        for _ in 0..<SpokenEdit.mostQuestions {
+            // Without Apple Intelligence only the clear ones are spotted.
+            guard let proposal = try? await OnDeviceAI.spokenEdit(in: text) else { break }
+            guard await ask(proposal.question) else { return (text, true) }
+            text = proposal.text
+        }
+        return (text, false)
+    }
+
+    private func ask(_ text: String) async -> Bool {
+        playSound("Ping")
+        pill.show(.question(text, seconds: SpokenEdit.patience))
+        let timeLimit = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(SpokenEdit.patience))
+            guard !Task.isCancelled else { return }
+            self?.answer(.timeUp)
+        }
+        let yes = await withCheckedContinuation { question = (ProcessInfo.processInfo.systemUptime, $0) }
+        timeLimit.cancel()
+        // Never the words.
+        log.notice("Spoken edit: \(yes ? "yes" : "no", privacy: .public)")
+        pill.show(.working("Writing"))
+        await Paster.waitForKeysUp()
+        return yes
+    }
+
+    /// Something that could answer the question on the pill. False if there isn't one.
+    @discardableResult
+    private func answer(_ event: SpokenEdit.Event) -> Bool {
+        guard let question else { return false }
+        if let yes = SpokenEdit.answer(to: event, after: ProcessInfo.processInfo.systemUptime - question.asked) {
+            self.question = nil
+            question.waiting.resume(returning: yes)
+        }
+        return true
     }
 
     private func stopWatching() {
@@ -1042,6 +1128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         submenu.addItem(speechModelMenu())
         submenu.addItem(englishMenu())
         submenu.addItem(item("Fix \u{201C}no wait, I mean\u{201D} (Apple Intelligence)", #selector(toggleFixCorrections), on: Settings.fixCorrections))
+        submenu.addItem(item("Spoken edits, like \u{201C}delete that, start again\u{201D} (asks first)", #selector(toggleSpokenEdits), on: Settings.spokenEdits))
         submenu.addItem(item("Whisper mode (for speaking quietly)", #selector(toggleWhisperMode), on: Settings.whisperMode))
         submenu.addItem(item("Keep recordings for testing (7 days)", #selector(toggleKeepRecordings), on: Settings.keepRecordings))
         submenu.addItem(.separator())
@@ -1123,6 +1210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleDuckMusic() { Settings.duckMusic.toggle() }
 
     @objc private func toggleFixCorrections() { Settings.fixCorrections.toggle() }
+
+    @objc private func toggleSpokenEdits() { Settings.spokenEdits.toggle() }
 
     @objc private func toggleWhisperMode() { Settings.whisperMode.toggle() }
 
@@ -1223,8 +1312,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-/// Why the AI tidy-up was skipped for this dictation, if it was (SPEC.md 4.11).
-actor SkipNote {
+/// A note made while a dictation is being written: why the AI tidy-up was skipped (SPEC.md
+/// 4.11), or what was said before a spoken edit (4.13).
+actor DictationNote {
     var text: String?
     func set(_ value: String?) { text = value }
 }

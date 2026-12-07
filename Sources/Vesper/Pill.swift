@@ -2,12 +2,14 @@ import AppKit
 import SwiftUI
 
 /// The small black pill at the bottom of the screen: moving bars while
-/// listening, dots while writing, or a short message.
+/// listening, dots while writing, a question, or a short message.
 @MainActor
 final class Pill {
     enum Mode: Equatable {
         case listening
         case working(String)
+        /// A yes or no question (SPEC.md 4.13), and how many seconds it waits.
+        case question(String, seconds: Double)
         case message(String)
     }
 
@@ -106,6 +108,10 @@ private struct PillView: View {
             case .working(let text):
                 ProgressView().controlSize(.small).tint(.white)
                 Text(text).foregroundStyle(.white)
+            case .question(let text, _):
+                Text(text).foregroundStyle(.white).padding(.trailing, 4)
+                KeyAnswer(key: "Fn", answer: "Yes")
+                KeyAnswer(key: "Esc", answer: "No")
             case .message(let text):
                 Text(text).foregroundStyle(.white)
             }
@@ -115,7 +121,40 @@ private struct PillView: View {
         .frame(height: 36)
         .background(Capsule().fill(.black.opacity(0.85)))
         .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
+        .overlay {
+            if case .question(let text, let seconds) = model.mode { TimeLeft(seconds: seconds).id(text) }
+        }
         .padding(4)
         .fixedSize()
+    }
+}
+
+/// A key drawn as a key, and what it answers.
+private struct KeyAnswer: View {
+    let key: String
+    let answer: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(key)
+                .font(.system(size: 11, weight: .semibold))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(RoundedRectangle(cornerRadius: 5).fill(.white.opacity(0.22)))
+            Text(answer)
+        }
+        .foregroundStyle(.white)
+    }
+}
+
+/// The pill's edge, running out as the time to answer does.
+private struct TimeLeft: View {
+    let seconds: Double
+    @State private var left = 1.0
+
+    var body: some View {
+        Capsule().inset(by: 1).trim(from: 0, to: left)
+            .stroke(.white.opacity(0.6), lineWidth: 1.5)
+            .onAppear { withAnimation(.linear(duration: seconds)) { left = 0 } }
     }
 }
