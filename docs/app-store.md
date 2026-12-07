@@ -19,6 +19,7 @@ What goes into App Store Connect for the iPhone app, kept here so it changes wit
 | Support | https://github.com/JudeLewis/vesper/issues |
 | Marketing | https://github.com/JudeLewis/vesper |
 | Copyright | 2026 Jude Lewis |
+| Release | By hand, once Apple has approved it |
 
 ## Promotional text (170)
 
@@ -26,7 +27,7 @@ Talk instead of typing, in any app. Vesper turns your voice into tidy text on yo
 
 ## Keywords (100)
 
-dictation,voice typing,speech to text,keyboard,transcribe,voice to text,private,offline,notes,writing
+dictation,voice typing,speech to text,keyboard,transcribe,voice to text,swipe,offline,notes,writing
 
 ## Description
 
