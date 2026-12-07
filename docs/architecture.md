@@ -137,7 +137,7 @@ The simplest approach that works: plain find and replace on whole words. FluidAu
 
 ## iPhone: a keyboard that asks the app (decided 2 Nov 2026)
 
-A keyboard (option B) was chosen over an app on the Action button (A) and a Shortcut sending audio online (C), because it types straight into any app, like the Mac. iOS doesn't let keyboards use the microphone, so the app does the listening and writing and the keyboard is only a remote control. Wispr Flow's keyboard works the same way, including the trip to the app to start a session.
+A keyboard (option B) was chosen over an app on the Action button (A) and a Shortcut sending audio online (C), because it types straight into any app, like the Mac. iOS doesn't let keyboards use the microphone, so the app does the listening and writing and the keyboard is only a remote control. Wispr Flow's keyboard worked the same way then, including the trip to the app to start a session; by December 2026 its guides said it recorded in place (docs/rivals.md, 7 Dec 2026).
 
 - **Two small files and a bell, not shared settings.** status.json and request.json in the App Group folder, each written by one side only, plus a Darwin notification to say "read it". Files are read fresh every time, so there are no stale caches between the two processes.
 - **A heartbeat.** iOS can close the app in the background without warning. The keyboard trusts the session only while the heartbeat is under 6 seconds old, and checks every second.

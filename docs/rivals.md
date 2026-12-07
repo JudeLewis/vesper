@@ -4,6 +4,40 @@ What other dictation apps do, and ideas Vesper could take from them. A scheduled
 
 Ideas only: Vesper never copies another app's code, name, wording or look.
 
+## 7 Dec 2026: what makes Wispr Flow's iPhone app feel smooth
+
+A map of Wispr Flow on iPhone (2.0.8), from its own guides, App Store page and public write-ups, beside timings from Vesper's trace on an iPhone 16. Flow itself was not timed.
+
+**Three things make the difference**
+
+1. **It stays in the app you're writing in.** Flow's guides now say its keyboard "records in place" and that the Flow app doesn't need to be open. Vesper's first dictation opens the Vesper app, then you go back and tap the microphone again: about 2.5 to 8 seconds before you can speak. After that, listening starts in under 0.1 seconds.
+2. **The text comes quickly.** Wispr says under 0.7 seconds after you stop. Vesper takes 0.2 to 0.8 seconds after up to 4 seconds of speech, about 1 after 7 to 9, and 1.5 to 3 after 11 or more. Reading the speech is quick; the AI tidy-up is the wait. Of 19 dictations it changed 9, left 7 as they were and failed on 3, and six of the seven longest waits got nothing from it.
+3. **The first few minutes teach by doing.** One thing on each screen, a progress line, short looping demos, and steps that notice when they're done. Then real practice: a message, an email (seen laid out as one) and something whispered. Wispr's growth lead says three real uses replaced one made-up box. Vesper's iPhone app opens on its settings, with the keyboard steps as text at the bottom.
+
+**How a keyboard can listen**
+
+Apple's documentation doesn't list the microphone among the things a keyboard with Full Access may use. Raycast got round that on 19 Nov 2026 with a small hidden web view inside the keyboard, and KeyboardKit 11.3 has the same as an experiment. That Flow does it this way is a guess. KeyboardKit expects Apple may turn it off or start refusing apps; no refusal was found, and nothing from Apple either way.
+
+Speech could still be read on the phone: a developer reported (FluidAudio issue 1179) a small Parakeet model running inside a keyboard on an iPhone 16 in 23 to 25 MB, against a limit of about 177 MB, reading 10 seconds of speech in 0.23 seconds. On a Mac, Vesper's own models peak at about 65 MB. Not yet known: whether they fit in an iPhone keyboard, and whether Apple's AI model answers there.
+
+**Also worth noting**
+
+- While listening, Flow's whole keyboard becomes a large moving waveform with a cancel and a tick. Vesper shows small bars above the letters.
+- It starts from the Action Button, Back Tap, Control Centre, the Lock Screen and Shortcuts, with a timer in the Dynamic Island, and has start and stop sounds.
+- It counts the words you've dictated.
+- Vesper already has: no account, no word limit, works offline, 15 minutes at a time (Flow stops at 5), typing by swiping.
+
+**Ideas worth taking**
+
+1. A faster finish: tidy each sentence while the person is still talking, run the "no wait" fix and the tidy-up together, and skip the AI when there's nothing to fix. Aim: under a second.
+2. Listening in the keyboard, as a test first, with today's way kept for when it doesn't work.
+3. A proper first run: one thing on each screen, steps that notice when they're done, the speech model getting ready meanwhile, then practising a message, an email and a whisper.
+4. A full-size listening view with live words, sounds and taps you can feel, the Dynamic Island and a word count.
+
+Left out on purpose: accounts, a paid plan, features locked until you've dictated enough, meeting notes, and anything that sends speech away.
+
+Sources: [Flow on recording in place](https://docs.wisprflow.ai/articles/6269634092-adapting-to-ios-26-4), [Flow keyboard set-up](https://docs.wisprflow.ai/articles/7453988911-set-up-the-flow-keyboard-on-iphone), [Flow set-up guide](https://docs.wisprflow.ai/articles/3152211871-setup-guide), [Try Flow in your apps](https://docs.wisprflow.ai/articles/7523910584-try-flow-in-your-apps-ios-post-onboarding-experience), [Flow shortcuts](https://docs.wisprflow.ai/articles/1986921789-how-to-set-up-flow-shortcuts-for-iphone), [Wispr on speed](https://wisprflow.ai/research/technical-challenges), [Attio interview](https://atlas.attio.com/replace-the-workflow), [KeyboardKit on Raycast](https://keyboardkit.com/blog/2026/11/20/raycast-has-solved-keyboard-dictation-without-main-app-round-trip), [KeyboardKit 11.3](https://keyboardkit.com/blog/2026/11/21/keyboardkit-11-3-improved-dictation-system-shortcuts-and-more), [Raycast for iOS changelog](https://www.raycast.com/changelog/ios), [FluidAudio issue 1179](https://github.com/FluidInference/FluidAudio/issues/1179), [Apple on keyboards and Full Access](https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard).
+
 ## 1 Dec 2026: monthly check
 
 The first full check, Wispr Flow first. A quiet month for dictation itself: most rivals spent it on meeting notes, new platforms and their own cloud models. No GitHub issues yet.
