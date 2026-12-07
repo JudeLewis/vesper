@@ -103,9 +103,6 @@ final class KeyboardTalker {
     var letters = true
     /// The letters page's shift key and automatic capitals. Never keeps what was typed.
     private(set) var keys = LetterKeys()
-    /// The keys to draw as pressed, and the one to show above the finger.
-    private(set) var pressed: Set<KeyKind> = []
-    private(set) var raised: KeyKind?
     /// A key was pressed in the last few seconds, so the bar shows suggestions.
     private(set) var isTyping = false
     private(set) var suggestions: [Suggestion] = []
@@ -130,6 +127,8 @@ final class KeyboardTalker {
     @ObservationIgnored private var repeatDelete: Timer?
     @ObservationIgnored private var noteTimer: Timer?
     @ObservationIgnored private var typingTimer: Timer?
+    /// The keys as drawn, told straight away which are pressed.
+    @ObservationIgnored weak var keysView: KeysView?
     /// The fingers on the keys.
     @ObservationIgnored private var touches = KeyTouches() { didSet { showTouches() } }
     /// The word being typed, for autocorrect and suggestions: in memory only.
@@ -195,13 +194,14 @@ final class KeyboardTalker {
     func refresh() {
         let fullAccess = keyboard?.hasFullAccess ?? false
         status = fullAccess ? Shared.store?.status() : nil
-        state = KeyboardLink.state(of: status, now: .now, fullAccess: fullAccess)
         // Only set when changed, so the keyboard isn't redrawn every second for nothing.
+        let newState = KeyboardLink.state(of: status, now: .now, fullAccess: fullAccess)
+        if state != newState { state = newState }
         if aiOn != (status?.ai ?? false) { aiOn.toggle() }
         if isCommand != (status?.command ?? false) { isCommand.toggle() }
         if state == .listening {
             if let level = status?.level { levels.add(level) }
-        } else {
+        } else if levels != LevelHistory() {
             levels.clear()
         }
         if let change = screen.keepOn(ScreenAwake.inKeyboard(state, onScreen: onScreen)) { trace(change) }
@@ -379,18 +379,23 @@ final class KeyboardTalker {
         }
     }
 
-    func touchBegan(_ id: Int, at point: CGPoint, on layout: KeyboardLayout) {
+    func touchBegan(_ id: Int, at point: CGPoint, time: TimeInterval, on layout: KeyboardLayout) {
         perform(touches.finishOthers())
         guard var kind = layout.key(at: point)?.kind else { return }
+        var swipeFrom: CGFloat?
         if case .letter(let under) = kind, let autocorrect, let places, !plainText {
+            swipeFrom = layout.keyWidth * (typing.isMidWord ? KeyTouches.swipeMidWord : KeyTouches.swipe)
             let soFar = typing.soFar(before: keyboard?.textDocumentProxy.documentContextBeforeInput)
             kind = .letter(SmartKeys.letter(at: point, under: under, places: places, chances: autocorrect.words.nextLetter(after: soFar)))
         }
-        perform(touches.began(id, on: kind, at: point))
+        perform(touches.began(id, on: kind, at: point, time: time, swipeFrom: swipeFrom))
     }
 
-    func touchMoved(_ id: Int, to point: CGPoint, on layout: KeyboardLayout) {
-        touches.moved(id, to: point, on: layout)
+    func touchMoved(_ id: Int, through points: [SwipePoint], on layout: KeyboardLayout) {
+        // All at once, so they're drawn once.
+        var next = touches
+        for point in points { next.moved(id, to: point.place, time: point.time, on: layout) }
+        touches = next
     }
 
     func touchEnded(_ id: Int) { perform(touches.ended(id)) }
@@ -401,10 +406,8 @@ final class KeyboardTalker {
         stopDeleting()
     }
 
-    /// Only when it looks different: a finger moves a little all the time.
     private func showTouches() {
-        if pressed != touches.pressed { pressed = touches.pressed }
-        if raised != touches.raised { raised = touches.raised }
+        keysView?.show(pressed: touches.pressed, raised: touches.raised, trail: touches.trail)
     }
 
     private func perform(_ effects: [KeyTouches.Effect]) {
@@ -415,6 +418,7 @@ final class KeyboardTalker {
             case .pressed: feelTap()
             case .act(.delete, _): startDeleting()
             case .act(let kind, let point): act(kind, at: point)
+            case .swipe(let points): typeSwipe(points)
             case .stopDeleting: stopDeleting()
             }
         }
@@ -442,6 +446,17 @@ final class KeyboardTalker {
     private func typeLetter(_ letter: String, at point: CGPoint?) {
         var next = keys
         apply(typing.letter(next.type(letter), at: point), keys: next)
+        showSuggestions()
+    }
+
+    /// A word swiped across the letters (SPEC.md 9.2).
+    private func typeSwipe(_ points: [SwipePoint]) {
+        guard let autocorrect, let places, let swipe = Swipe(points, places: places) else { return }
+        if hasSelection { typing.forget() }
+        var next = keys
+        let proxy = keyboard?.textDocumentProxy
+        let found = next.type(words: autocorrect.words(for: swipe), before: proxy?.documentContextBeforeInput, capitals: capitals)
+        apply(typing.swipe(found, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now, help: help), keys: next)
         showSuggestions()
     }
 
@@ -488,6 +503,9 @@ final class KeyboardTalker {
                 guard let self, let words, self.autocorrect == nil else { return }
                 self.autocorrect = Autocorrect(words: words)
                 self.useSettings()
+                // Its first answer is slow: better now than in the middle of a word.
+                try? await Task.sleep(for: .milliseconds(400))
+                self.spelling.warmUp()
             }
         }
         // It may answer on another thread.
@@ -529,8 +547,8 @@ final class KeyboardTalker {
 
     /// The words above the keys, after a key; they go a few seconds after the last one.
     private func showSuggestions() {
-        guard let help else { return stopTyping() }
-        updateSuggestions(help)
+        updateSuggestions()
+        guard help != nil || !suggestions.isEmpty else { return stopTyping() }
         if !isTyping { isTyping = true }
         typingTimer?.invalidate()
         typingTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
@@ -538,7 +556,7 @@ final class KeyboardTalker {
         }
     }
 
-    private func updateSuggestions(_ help: KeyTyping.Help) {
+    private func updateSuggestions() {
         let proxy = keyboard?.textDocumentProxy
         let next = hasSelection ? [] : typing.suggestions(before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, help: help)
         if next != suggestions { suggestions = next }
@@ -555,7 +573,7 @@ final class KeyboardTalker {
     func textChanged() {
         typing.textChanged(before: keyboard?.textDocumentProxy.documentContextBeforeInput)
         updateShift()
-        if isTyping, let help { updateSuggestions(help) }
+        if isTyping { updateSuggestions() }
     }
 
     /// A light tap, kept ready so it comes at once.
@@ -630,6 +648,8 @@ final class KeyboardTalker {
 private final class Spelling {
     var british = true { didSet { if british != oldValue { language = nil; last = nil } } }
     private let checker = UITextChecker()
+
+    func warmUp() { _ = isReal("vesperish") }
     private var language: String??
     private var last: (word: String, real: Bool)?
 

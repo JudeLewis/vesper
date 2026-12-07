@@ -418,6 +418,21 @@ public struct LetterKeys: Equatable, Sendable {
         return letter.uppercased()
     }
 
+    /// Swiped words as they should be typed; one capital is used up. Straight after a full
+    /// stop, the space that goes in first makes it a new sentence.
+    public mutating func type(words: [String], before: String? = nil, capitals: Capitals = .none) -> [String] {
+        lastShiftTap = nil
+        if capitals == .all { return words.map { $0.uppercased() } }
+        if shift == .off, let before, !Tidy.spaceInFront(of: "a", after: before).isEmpty, Self.wantsCapital(before: before + " ", capitals: capitals) { shift = .once }
+        switch shift {
+        case .off: return words
+        case .locked: return words.map { $0.uppercased() }
+        case .once:
+            shift = .off
+            return words.map(Autocorrect.capitalised)
+        }
+    }
+
     /// After typing, deleting or the cursor moving: a capital by itself where the text box
     /// wants one. Caps lock stays on until shift is tapped.
     public mutating func textChanged(before: String?, capitals: Capitals) {

@@ -9,104 +9,43 @@ struct KeyboardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
+            TopBar(talker: talker)
                 .frame(height: Self.barHeight)
                 .padding(.horizontal, 8)
-            GeometryReader { page in
-                keys(talker.letters ? .letters(width: page.size.width, globe: talker.showsGlobe) : .symbols(width: page.size.width, globe: talker.showsGlobe))
-            }
-            .frame(height: KeyboardLayout.height)
+            Keys(talker: talker)
+                .frame(height: KeyboardLayout.height)
         }
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private static let barHeight: CGFloat = 56
+}
 
-    // MARK: The keys
-    //
-    // Where each key is comes from KeyboardLayout. These only draw the keys and tell VoiceOver
-    // about them; KeyTouchArea, over the top, takes the touches.
+/// Apart from the bar, so a change in one doesn't draw the other again.
+private struct Keys: View {
+    let talker: KeyboardTalker
 
-    private func keys(_ layout: KeyboardLayout) -> some View {
-        let pressed = talker.pressed
-        let raised = talker.raised.flatMap(layout.key)
-        return ZStack(alignment: .topLeading) {
-            ForEach(layout.keys) { key in
-                face(key.kind)
-                    .modifier(KeyLook(special: isSpecial(key.kind), pressed: pressed.contains(key.kind)))
-                    .frame(width: max(key.face.width, 0), height: key.face.height)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(label(key.kind))
-                    .accessibilityAddTraits(.isKeyboardKey)
-                    .accessibilityAction { talker.act(key.kind, at: nil) }
-                    // Last: from here on it's as big as the whole page, to VoiceOver too.
-                    .position(x: key.face.midX, y: key.face.midY)
-            }
-            KeyTouchArea(talker: talker, layout: layout)
-                .accessibilityHidden(true)
-            if let raised { popUp(raised, width: layout.keyWidth * 10) }
+    var body: some View {
+        GeometryReader { page in
+            KeyTouchArea(talker: talker,
+                         layout: talker.letters ? .letters(width: page.size.width, globe: talker.showsGlobe) : .symbols(width: page.size.width, globe: talker.showsGlobe),
+                         shift: talker.keys.shift)
         }
         .transaction { $0.animation = nil }
     }
+}
 
-    /// Letters, marks and space look like paper; the rest are darker.
-    private func isSpecial(_ kind: KeyKind) -> Bool {
-        switch kind {
-        case .letter, .character, .space: false
-        case .shift: talker.keys.shift == .off
-        default: true
-        }
-    }
+/// Apart from the mic beside it, as they change with every letter.
+private struct Suggestions: View {
+    let talker: KeyboardTalker
 
-    @ViewBuilder private func face(_ kind: KeyKind) -> some View {
-        switch kind {
-        case .letter(let letter): Text(talker.keys.shift == .off ? letter : letter.uppercased())
-        case .character(let mark): Text(mark)
-        case .shift: Image(systemName: talker.keys.shift == .off ? "shift" : talker.keys.shift == .once ? "shift.fill" : "capslock.fill")
-        case .delete: Image(systemName: "delete.left")
-        case .space: Text("space").font(.system(size: 16))
-        case .newLine: Text("return")
-        case .globe: Image(systemName: "globe")
-        case .undo: Image(systemName: "arrow.uturn.backward")
-        case .again: Label("again", systemImage: "arrow.clockwise").font(.system(size: 15))
-        case .page(let letters): Text(letters ? "ABC" : "123")
-        }
-    }
+    var body: some View { SuggestionBar(talker: talker, suggestions: talker.suggestions).frame(height: 36) }
+}
 
-    private func label(_ kind: KeyKind) -> String {
-        switch kind {
-        case .letter(let letter): talker.keys.shift == .off ? letter : letter.uppercased()
-        case .character(let mark): mark
-        case .shift: talker.keys.shift == .locked ? "Caps lock on" : talker.keys.shift == .once ? "Shift on" : "Shift"
-        case .delete: "Delete"
-        case .space: "space"
-        case .newLine: "return"
-        case .globe: "Next keyboard"
-        case .undo: "Undo the last dictation"
-        case .again: "Type the last dictation again"
-        case .page(let letters): letters ? "Letters" : "Numbers and punctuation"
-        }
-    }
+private struct TopBar: View {
+    let talker: KeyboardTalker
 
-    /// The letter being pressed, above the finger that covers it.
-    private func popUp(_ key: KeyPlace, width: CGFloat) -> some View {
-        let wide = key.face.width + 22
-        let x = min(max(key.face.midX, wide / 2 + 2), width - wide / 2 - 2)
-        return face(key.kind)
-            .font(.system(size: 32))
-            .foregroundStyle(.primary)
-            .frame(width: wide, height: 50)
-            .background(Color(.tertiarySystemBackground), in: .rect(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).stroke(Color(.systemGray3), lineWidth: 0.5) }
-            .shadow(color: .black.opacity(0.25), radius: 4, y: 1)
-            .position(x: x, y: key.face.minY - 29)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    // MARK: The top bar
-
-    @ViewBuilder private var topBar: some View {
+    var body: some View {
         switch talker.state {
         case .listening:
             HStack(spacing: 12) {
@@ -135,23 +74,7 @@ struct KeyboardView: View {
     /// While typing on the keys: up to three words, and the mic.
     private var typingBar: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 0) {
-                ForEach(Array(talker.suggestions.enumerated()), id: \.element.id) { place, suggestion in
-                    if place > 0 { Divider().frame(height: 22) }
-                    Button { talker.pick(suggestion) } label: {
-                        Text(suggestion.kind == .asTyped ? "\u{201C}\(suggestion.text)\u{201D}" : suggestion.text)
-                            .font(.system(size: 16, weight: suggestion.kind == .correction ? .semibold : .regular))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .padding(.horizontal, 6)
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(suggestion.kind == .correction ? Color(.systemBackground).opacity(0.95) : .clear, in: .rect(cornerRadius: 8))
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(suggestion.kind == .asTyped ? "Keep \(suggestion.text)" : suggestion.text)
-                }
-            }
+            Suggestions(talker: talker)
             .frame(maxWidth: .infinity)
             if talker.state != .needsFullAccess { micButton }
         }
@@ -268,24 +191,5 @@ private struct Bars: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeOut(duration: 0.1), value: levels)
         .accessibilityLabel("Listening")
-    }
-}
-
-private struct KeyLook: ViewModifier {
-    let special: Bool
-    let pressed: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .font(.system(size: special ? 16 : 21))
-            .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(background, in: .rect(cornerRadius: 6))
-            .shadow(color: .black.opacity(0.3), radius: 0, y: 1)
-    }
-
-    private var background: Color {
-        if pressed { return Color(.systemGray3) }
-        return special ? Color(.systemGray4).opacity(0.9) : Color(.systemBackground).opacity(0.95)
     }
 }

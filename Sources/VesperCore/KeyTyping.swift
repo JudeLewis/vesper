@@ -65,6 +65,13 @@ public struct KeyTyping: Sendable {
     /// A suggestion that was picked, with the space added after it by itself.
     private var spaceAdded: String?
     private var lastSpace: Date?
+    /// The last swiped word, until something else is typed: all that was added for it, and what
+    /// else it might have been. Delete takes it out whole.
+    private var swiped: (lead: String, word: String, trail: String, others: [String])?
+
+    private func isAfterSwipe(_ before: String?) -> Bool {
+        swiped.map { before?.hasSuffix($0.lead + $0.word + $0.trail) == true } ?? false
+    }
 
     public init() {}
 
@@ -74,6 +81,9 @@ public struct KeyTyping: Sendable {
     static func word(before: String) -> String {
         String(before.reversed().prefix { $0.isLetter || $0 == "'" || $0 == "\u{2019}" }.reversed())
     }
+
+    /// A word is partly typed on the keys.
+    public var isMidWord: Bool { !letters.isEmpty }
 
     /// The word so far, for smart keys. The text box can be a moment behind the keys.
     public func soFar(before: String?) -> String {
@@ -100,6 +110,7 @@ public struct KeyTyping: Sendable {
         corrected = nil
         spaceAdded = nil
         lastSpace = nil
+        swiped = nil
     }
 
     /// Whether a word stands by itself: not the middle of one, nor part of a web address or a hashtag.
@@ -127,6 +138,7 @@ public struct KeyTyping: Sendable {
         corrected = nil
         spaceAdded = nil
         lastSpace = nil
+        swiped = nil
         letters += Array(letter)
         points += [point]
         // Longer than any word: not worth keeping.
@@ -159,16 +171,35 @@ public struct KeyTyping: Sendable {
         return Self.change(pending.word, to: became + mark)
     }
 
-    /// Delete: one character, or straight after a correction, back to what was typed.
+    /// A swipe, and the words it might be, best first. It's typed with a space after it, and one
+    /// in front if it needs one. A word half typed on the keys is finished first.
+    public mutating func swipe(_ found: [String], before: String?, after: String?, at now: Date, help: Help?) -> LiveEdit {
+        guard let word = found.first else { return LiveEdit(delete: 0, type: "") }
+        let ended = letters.isEmpty ? LiveEdit(delete: 0, type: "") : mark(" ", before: before, after: after, at: now, help: help)
+        forget()
+        let lead = ended.type.hasSuffix(" ") ? "" : Tidy.spaceInFront(of: word, after: before)
+        let trail = Self.space(before: after)
+        swiped = (lead, word, trail, Array(found.dropFirst()))
+        spaceAdded = trail.isEmpty ? nil : word + trail
+        return LiveEdit(delete: ended.delete, type: ended.type + lead + word + trail)
+    }
+
+    /// Delete: one character, or straight after a correction, back to what was typed; straight
+    /// after a swipe, the whole word.
     public mutating func delete(before: String?) -> LiveEdit {
         if let corrected, before?.hasSuffix(corrected.became) == true {
             forget()
             kept.insert(corrected.typed.lowercased())
             return Self.change(corrected.became, to: corrected.typed)
         }
+        if let swiped, isAfterSwipe(before) {
+            forget()
+            return LiveEdit(delete: (swiped.lead + swiped.word + swiped.trail).count, type: "")
+        }
         corrected = nil
         spaceAdded = nil
         lastSpace = nil
+        swiped = nil
         if !letters.isEmpty {
             letters.removeLast()
             points.removeLast()
@@ -179,8 +210,9 @@ public struct KeyTyping: Sendable {
     // MARK: Suggestions
 
     /// Up to three words for the bar above the keys.
-    public func suggestions(before: String?, after: String?, help: Help) -> [Suggestion] {
-        guard let before, let (word, reading) = reading(before: before, after: after, help: help),
+    public func suggestions(before: String?, after: String?, help: Help?) -> [Suggestion] {
+        if let swiped, isAfterSwipe(before) { return swiped.others.prefix(3).map { Suggestion(text: $0, kind: .word) } }
+        guard let help, let before, let (word, reading) = reading(before: before, after: after, help: help),
               TypingWords.letters(word) != nil, word.dropFirst().allSatisfy(\.isLowercase) else { return [] }
         let capital = word.first?.isUppercase == true
         let endings = help.autocorrect.endings(of: word).map { capital ? Autocorrect.capitalised($0) : $0 }
@@ -198,12 +230,24 @@ public struct KeyTyping: Sendable {
     /// A suggestion was tapped: it takes the word's place, with a space after it.
     public mutating func pick(_ suggestion: Suggestion, before: String?, after: String?) -> LiveEdit {
         guard let before else { return LiveEdit(delete: 0, type: "") }
+        if let old = swiped, isAfterSwipe(before) {
+            forget()
+            swiped = (old.lead, suggestion.text, old.trail, [old.word] + old.others.filter { $0 != suggestion.text })
+            spaceAdded = old.trail.isEmpty ? nil : suggestion.text + old.trail
+            return Self.change(old.word + old.trail, to: suggestion.text + old.trail)
+        }
         let word = Self.word(before: before)
         forget()
         if suggestion.kind == .asTyped { kept.insert(word.lowercased()) }
-        let space = after?.first?.isWhitespace == true ? "" : " "
+        let space = Self.space(before: after)
         spaceAdded = space.isEmpty ? nil : suggestion.text + space
         return Self.change(word, to: suggestion.text + space)
+    }
+
+    /// The space after a swiped or picked word: none if one is there already, or a comma or full stop is.
+    private static func space(before after: String?) -> String {
+        guard let next = after?.first else { return " " }
+        return next.isWhitespace || ".,!?;:)]}".contains(next) ? "" : " "
     }
 
     /// Only what's different is deleted and typed again.

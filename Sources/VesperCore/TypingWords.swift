@@ -5,11 +5,11 @@ import Foundation
 /// asks it for the word most likely meant.
 public struct TypingWords: Sendable {
     /// The file itself; each word is read from where it starts.
-    private let file: [UInt8]
-    private let starts: [UInt32]
-    private let lengths: [UInt8]
+    let file: [UInt8]
+    let starts: [UInt32]
+    let lengths: [UInt8]
     /// How often all the words before each one are used, added up (one longer than `starts`).
-    private let sums: [UInt32]
+    let sums: [UInt32]
     /// How a word is written, where that isn't just its letters: don't, Monday.
     private let written: [Int: String]
     /// Words only American, or only British, English spells this way.
@@ -18,7 +18,8 @@ public struct TypingWords: Sendable {
     /// How likely each letter is after another (row 26: at the start of a word).
     private let pairs: [Double]
 
-    private static let a = UInt8(ascii: "a"), space = UInt8(ascii: " "), newLine = UInt8(ascii: "\n")
+    static let a = UInt8(ascii: "a")
+    private static let space = UInt8(ascii: " "), newLine = UInt8(ascii: "\n")
 
     /// Lines of "letters how-often", then how it's written and "us" or "uk" if they apply,
     /// sorted by the letters.
@@ -112,7 +113,7 @@ public struct TypingWords: Sendable {
     }
 
     /// Every word that starts with these letters.
-    private func range(_ prefix: [UInt8], from: Int = 0) -> Range<Int> {
+    func range(_ prefix: [UInt8], from: Int = 0) -> Range<Int> {
         guard var last = prefix.last else { return 0..<starts.count }
         let low = place(of: prefix, from: from)
         last += 1
@@ -135,12 +136,12 @@ public struct TypingWords: Sendable {
         Self.letters(word).flatMap(index(of:)).flatMap { written[$0] }
     }
 
-    private func text(_ index: Int) -> String {
+    func text(_ index: Int) -> String {
         written[index] ?? String(decoding: file[Int(starts[index])..<(Int(starts[index]) + Int(lengths[index]))], as: UTF8.self)
     }
 
     /// How often a word is used, for offering it: the other kind of English's spellings hardly at all.
-    private func often(_ index: Int, british inBritish: Bool) -> Double {
+    func often(_ index: Int, british inBritish: Bool) -> Double {
         let count = Double(sums[index + 1] - sums[index])
         return (inBritish ? american : british).contains(index) ? count / 30 : count
     }
@@ -151,7 +152,7 @@ public struct TypingWords: Sendable {
         return Int(sums[index + 1] - sums[index])
     }
 
-    private var total: Double { Double(sums[sums.count - 1]) }
+    var total: Double { Double(sums[sums.count - 1]) }
 
     // MARK: The next letter
 

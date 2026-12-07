@@ -75,7 +75,8 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   SmartKeys.swift          iPhone keyboard: which letter a touch meant, by what's likely next
   Autocorrect.swift        iPhone keyboard: the word most likely meant by a mistyped one
   TypingWords.swift        iPhone keyboard: reading and searching its word list
-  KeyTyping.swift          iPhone keyboard: what each key deletes and types; suggestions
+  SwipeTyping.swift        iPhone keyboard: the word most likely meant by a swipe across the letters
+  KeyTyping.swift          iPhone keyboard: what each key, or a swipe, deletes and types; suggestions
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
   Transcriber.swift        Loading the Parakeet model and transcribing
@@ -102,7 +103,7 @@ Sources/Vesper/            The app: wires the logic to the Mac
 iPhone/                    The iPhone app and keyboard
   Vesper.xcodeproj         Two targets: VesperPhone (the app) and VesperKeyboard
   App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen
-  Keyboard/                KeyboardViewController, KeyboardView and KeyTouchArea; words.txt, its word list (made by scripts/make-word-list.py)
+  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit) and SuggestionBar; words.txt, its word list (made by scripts/make-word-list.py)
   Shared/                  The shared folder and Bell (nudges between app and keyboard)
   Config/                  Info.plist and entitlements for each target
   Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh

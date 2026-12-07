@@ -50,7 +50,7 @@ APPLE INTELLIGENCE
 On an iPhone with Apple Intelligence, an on-device AI tidy-up fixes grammar and misheard words, "Monday, no wait, Tuesday" becomes "Tuesday", and Command Mode rewrites selected text when you say "make this friendlier". It all stays on the phone.
 
 A KEYBOARD THAT TYPES TOO
-Vesper's keyboard has letters, numbers and punctuation, with autocorrect and word suggestions, so you can fix a word without switching keyboards. It keeps nothing you type.
+Vesper's keyboard has letters, numbers and punctuation, with autocorrect, word suggestions and swipe typing, so you can fix a word without switching keyboards. It keeps nothing you type.
 
 HOW IT WORKS
 iOS doesn't let keyboards use the microphone, so the Vesper app listens while the keyboard types. Tap the mic on the keyboard and Vesper opens to turn the microphone on; tap ◀ at the top left to go back to your app. It then stays on for 10 minutes after your last dictation, so you can keep dictating straight from the keyboard.
@@ -63,7 +63,7 @@ There's a free Mac app too, at github.com/JudeLewis/vesper.
 
 - **Beta app description:** the promotional text above, then "Please report problems at github.com/JudeLewis/vesper/issues."
 - **What to test:** "Dictating from the Vesper keyboard in your usual apps, and typing on its keys. Tell us about anything it writes wrong, and anything that's confusing to set up."
-- **Feedback email:** to be decided (it is shown to testers).
+- **Feedback email:** set in App Store Connect (it is shown to testers).
 - **Public link:** one external group, "Public", with the public link on and no tester limit beyond Apple's 10,000. Builds last 90 days, so a new one goes up at least every 80 days.
 
 ## Notes for Apple's review

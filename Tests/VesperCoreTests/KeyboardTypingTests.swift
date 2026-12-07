@@ -275,7 +275,8 @@ private struct TextBox {
     }
 
     mutating func delete() { apply(typing.delete(before: text)) }
-    var suggestions: [Suggestion] { typing.suggestions(before: text, after: nil, help: help!) }
+    var suggestions: [Suggestion] { typing.suggestions(before: text, after: nil, help: help) }
+    mutating func swipe(_ found: String...) { apply(typing.swipe(found, before: text, after: nil, at: time, help: help)) }
     mutating func pick(_ place: Int) { apply(typing.pick(suggestions[place], before: text, after: nil)) }
 }
 
@@ -520,5 +521,281 @@ struct KeyboardMistakesTests {
         #expect(smartLetters * 2 < plainLetters, "\(plainLetters) wrong letters became \(smartLetters)")
         #expect(finishedWords * 3 < plainWords, "\(plainWords) wrong words became \(finishedWords)")
         #expect(spoiled == 0)
+    }
+}
+
+/// A finger drawn in straight lines through a word's letters, a little off each one's middle.
+private func path(_ word: String, off: CGSize = CGSize(width: 4, height: -5)) -> [SwipePoint] {
+    var points: [SwipePoint] = []
+    let keys = word.map { CGPoint(x: middle(String($0)).x + off.width, y: middle(String($0)).y + off.height) }
+    for (from, to) in zip(keys, keys.dropFirst()) {
+        for step in 0..<12 {
+            let share = CGFloat(step) / 12
+            points.append(SwipePoint(CGPoint(x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share), at: Double(points.count) / 100))
+        }
+    }
+    return points + keys.suffix(1).map { SwipePoint($0, at: Double(points.count) / 100) }
+}
+
+@Suite("9.2 The Vesper keyboard: swiping, the finger")
+struct SwipeTouchesTests {
+    private let far = layout.keyWidth * KeyTouches.swipe
+
+    private func begin(_ letter: String, from: CGFloat?) -> KeyTouches {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .letter(letter), at: middle(letter), time: 10, swipeFrom: from)
+        return touches
+    }
+
+    @Test func aQuickMoveToOtherKeysIsASwipe() {
+        var touches = begin("h", from: far)
+        touches.moved(1, to: middle("j"), time: 10.1, on: layout)
+        touches.moved(1, to: middle("l"), time: 10.3, on: layout)
+        #expect(touches.raised == nil, "no letter above the finger")
+        #expect(touches.pressed.isEmpty)
+        let path = [SwipePoint(middle("h"), at: 10), SwipePoint(middle("j"), at: 10.1), SwipePoint(middle("l"), at: 10.3)]
+        #expect(touches.trail == path)
+        #expect(touches.ended(1) == [.swipe(path)])
+        #expect(touches.trail.isEmpty)
+    }
+
+    @Test func aPauseFirstPicksALetterInstead() {
+        var touches = begin("h", from: far)
+        touches.moved(1, to: CGPoint(x: middle("h").x + 1, y: middle("h").y), time: 10.4, on: layout)
+        touches.moved(1, to: middle("l"), time: 10.5, on: layout)
+        #expect(touches.trail.isEmpty)
+        #expect(touches.raised == .letter("l"))
+        #expect(touches.ended(1) == [.act(.letter("l"), at: nil)])
+    }
+
+    @Test func aSloppyTapIsNotASwipe() {
+        var touches = begin("h", from: far)
+        touches.moved(1, to: CGPoint(x: middle("h").x + 10, y: middle("h").y), time: 10.05, on: layout)
+        #expect(touches.ended(1) == [.act(.letter("h"), at: middle("h"))])
+    }
+
+    @Test func partwayThroughAWordItTakesMore() {
+        var touches = begin("h", from: layout.keyWidth * KeyTouches.swipeMidWord)
+        touches.moved(1, to: middle("j"), time: 10.1, on: layout)
+        #expect(touches.ended(1) == [.act(.letter("j"), at: nil)])
+    }
+
+    @Test func notWhereSwipingIsOffNorFromOtherKeys() {
+        var touches = begin("h", from: nil)
+        touches.moved(1, to: middle("l"), time: 10.1, on: layout)
+        #expect(touches.ended(1) == [.act(.letter("l"), at: nil)])
+        _ = touches.began(2, on: .space, at: .zero, time: 11, swipeFrom: far)
+        touches.moved(2, to: middle("l"), time: 11.1, on: layout)
+        #expect(touches.trail.isEmpty)
+    }
+
+    @Test func theNextFingerFinishesIt() {
+        var touches = begin("h", from: far)
+        touches.moved(1, to: middle("l"), time: 10.1, on: layout)
+        guard case .swipe(let points)? = touches.finishOthers().first else { Issue.record("no swipe"); return }
+        #expect(points.count == 2)
+        #expect(touches.ended(1) == [], "only once")
+    }
+
+    @Test func iOSTakingTheTouchTypesNothing() {
+        var touches = begin("h", from: far)
+        touches.moved(1, to: middle("l"), time: 10.1, on: layout)
+        #expect(touches.cancelled(1) == [])
+        #expect(touches.trail.isEmpty)
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: swiping, the word")
+struct SwipeWordTests {
+    private let autocorrect = Autocorrect(words: words)
+
+    private func read(_ word: String, with autocorrect: Autocorrect) -> [String] {
+        Swipe(path(word), places: places).map { autocorrect.words(for: $0) } ?? []
+    }
+
+    @Test(arguments: ["hello", "the", "keyboard", "tomorrow", "thanks", "birthday", "something", "because", "morning", "restaurant", "we", "people"])
+    func anOrdinaryWord(word: String) {
+        #expect(read(word, with: autocorrect).first == word)
+    }
+
+    @Test func asItsWritten() {
+        #expect(read("dont", with: autocorrect).first == "don't")
+        #expect(read("monday", with: autocorrect).first == "Monday")
+    }
+
+    @Test func otherGuessesComeToo() {
+        let found = read("put", with: autocorrect)
+        #expect(found.count == 4)
+        #expect(found.contains("put"))
+        #expect(Set(found.map { $0.lowercased() }).count == 4, "no word twice")
+    }
+
+    @Test func yourOwnWordsAndNames() {
+        var mine = autocorrect
+        mine.setOwn(["Zorblax"])
+        mine.names = ["siobhan": "Siobhan", "omw": "On my way!"]
+        #expect(read("zorblax", with: mine).first == "Zorblax")
+        #expect(read("siobhan", with: mine).first == "Siobhan")
+        #expect(!read("omw", with: mine).contains("On my way!"))
+    }
+
+    @Test func spellingsFollowTheEnglish() {
+        var american = autocorrect
+        american.british = false
+        #expect(read("colour", with: autocorrect).first == "colour")
+        #expect(read("color", with: american).first == "color")
+    }
+
+    @Test func tooShortToMeanAnything() {
+        #expect(Swipe([], places: places) == nil)
+        #expect(Swipe([SwipePoint(middle("h"), at: 0)], places: places) == nil)
+        #expect(Swipe([SwipePoint(middle("h"), at: 0), SwipePoint(CGPoint(x: middle("h").x + 5, y: middle("h").y), at: 1)], places: places) == nil)
+    }
+
+    @Test func aFingerThatNeverMovedInTime() {
+        let still = path("hello").map { SwipePoint($0.place, at: 5) }
+        #expect(Swipe(still, places: places).map { autocorrect.words(for: $0) }?.first == "hello")
+    }
+
+    /// Off by a third of a key either way, most words still come out right.
+    @Test func mostCommonWordsComeOutRight() {
+        let sample = "hello could you please send your address before lunch because the driver needs some directions thanks"
+            .split(separator: " ").map(String.init)
+        var right = 0, near = 0, all = 0
+        for (dx, dy) in [(12.0, 8.0), (-10.0, -10.0)] {
+            for word in sample {
+                guard let swipe = Swipe(path(word, off: CGSize(width: dx, height: dy)), places: places) else { continue }
+                let found = autocorrect.words(for: swipe)
+                all += 1
+                if found.first == word { right += 1 }
+                if found.contains(word) { near += 1 }
+            }
+        }
+        #expect(right * 100 > all * 80, "\(right) of \(all)")
+        #expect(near * 100 > all * 92, "\(near) of \(all)")
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: swiping, the text")
+struct SwipeTypingTests {
+    @Test func eachWordComesWithItsSpace() {
+        var box = TextBox()
+        box.swipe("Hello", "Hell")
+        box.swipe("there")
+        #expect(box.text == "Hello there ")
+        box.type(",")
+        #expect(box.text == "Hello there,")
+        box.swipe("friend")
+        #expect(box.text == "Hello there, friend ")
+    }
+
+    @Test func aSpaceTypedStraightAfterIsTheSameOne() {
+        var box = TextBox()
+        box.swipe("Hello")
+        box.type(" you ")
+        #expect(box.text == "Hello you ")
+    }
+
+    @Test func aWordHalfTypedIsFinishedFirst() {
+        var box = TextBox()
+        box.type("teh")
+        box.swipe("dog")
+        #expect(box.text == "the dog ")
+        box.type("a")
+        box.swipe("cat")
+        #expect(box.text == "the dog a cat ")
+    }
+
+    @Test func deleteTakesOutTheWholeWord() {
+        var box = TextBox()
+        box.text = "Dictated."
+        box.swipe("hello")
+        #expect(box.text == "Dictated. hello ")
+        box.delete()
+        #expect(box.text == "Dictated.")
+        box.delete()
+        #expect(box.text == "Dictated", "then one at a time")
+    }
+
+    @Test func deleteAfterSomethingElseIsOneCharacter() {
+        var box = TextBox()
+        box.swipe("hello")
+        box.type("a")
+        box.delete()
+        #expect(box.text == "hello ")
+        box.delete()
+        #expect(box.text == "hello")
+        box.swipe("you")
+        box.text = "elsewhere"
+        box.delete()
+        #expect(box.text == "elsewher", "the cursor moved")
+    }
+
+    @Test func anotherGuessTakesItsPlace() {
+        var box = TextBox()
+        box.text = "I"
+        box.swipe("pit", "put", "pot", "pout")
+        #expect(box.suggestions.map(\.text) == ["put", "pot", "pout"])
+        box.pick(1)
+        #expect(box.text == "I pot ")
+        #expect(box.suggestions.map(\.text) == ["pit", "put", "pout"], "and back again")
+        box.delete()
+        #expect(box.text == "I")
+    }
+
+    @Test func theyreOfferedWithAutocorrectOff() {
+        var box = TextBox()
+        box.help = nil
+        box.swipe("pit", "put")
+        #expect(box.suggestions.map(\.text) == ["put"])
+        box.type("x")
+        #expect(box.suggestions.isEmpty)
+    }
+
+    @Test func aSwipedWordIsNeverCorrected() {
+        var box = TextBox()
+        box.swipe("Zorblax")
+        box.type(".")
+        #expect(box.text == "Zorblax.")
+    }
+
+    @Test func capitals() {
+        var keys = LetterKeys()
+        #expect(keys.type(words: ["pit", "I'm"]) == ["pit", "I'm"])
+        keys.tapShift(at: now)
+        #expect(keys.type(words: ["pit", "put"]) == ["Pit", "Put"])
+        #expect(keys.shift == .off)
+        keys.tapShift(at: now)
+        keys.tapShift(at: now + 0.1)
+        #expect(keys.type(words: ["pit"]) == ["PIT"])
+        #expect(keys.shift == .locked)
+    }
+
+    @Test func allCapitalsWhereTheBoxWantsThem() {
+        var keys = LetterKeys()
+        keys.textChanged(before: "", capitals: .all)
+        #expect(keys.type(words: ["hello", "don't"], before: "", capitals: .all) == ["HELLO", "DON'T"])
+    }
+
+    @Test func noSpaceBeforeACommaOrASpace() {
+        for (after, typed) in [(", thanks", "tomorrow"), (". Bye", "tomorrow"), (" at two", "tomorrow"), ("maybe", "tomorrow ")] {
+            var typing = KeyTyping()
+            #expect(typing.swipe(["tomorrow"], before: "See you ", after: after, at: now, help: nil) == LiveEdit(delete: 0, type: typed))
+        }
+    }
+
+    @Test func aCapitalStraightAfterAFullStop() {
+        var keys = LetterKeys()
+        #expect(keys.type(words: ["thanks"], before: "See you.", capitals: .sentences) == ["Thanks"])
+        #expect(keys.type(words: ["thanks"], before: "See you,", capitals: .sentences) == ["thanks"])
+        #expect(keys.type(words: ["thanks"], before: "See you", capitals: .sentences) == ["thanks"])
+        #expect(keys.type(words: ["thanks"], before: "See you.", capitals: .none) == ["thanks"])
+    }
+
+    @Test func nothingFoundTypesNothing() {
+        var box = TextBox()
+        box.type("hel")
+        box.swipe()
+        #expect(box.text == "hel")
     }
 }

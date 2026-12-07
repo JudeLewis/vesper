@@ -17,6 +17,8 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Letters on the keyboard: shift, caps lock and a capital at the start of a sentence, with 123 for numbers and punctuation.
 - Autocorrect and word suggestions on the keyboard, in UK or US English. Delete takes a correction back; "Autocorrect (keyboard)" in the app turns both off. Your word list and contacts' names are left alone, and nothing you type is kept.
 - Smart keys: the letter likely to come next is easier to hit, without looking any bigger. Letters show above your finger, and you can slide to the right one before letting go.
+- Swipe typing on the keyboard: slide a finger through a word's letters and lift. Other words it could have been show above the keys, and one delete takes it out.
+- A smoother keyboard: keys respond faster and no longer stutter in quick typing.
 - Parakeet Ultra, the Mac's speech model, on the iPhone too: fewer mistakes, for a 600 MB download.
 - The screen stays on while you dictate.
 - The app and keyboard work on iPhones without Apple Intelligence (no AI tidy-up there).

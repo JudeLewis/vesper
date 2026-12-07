@@ -146,11 +146,18 @@ public struct KeyTouches: Sendable {
         /// Do what the key does. The point is where the finger landed; nil if it slid to
         /// the key, when where it first landed says nothing.
         case act(KeyKind, at: CGPoint?)
+        /// A word was swiped.
+        case swipe([SwipePoint])
         case stopDeleting
     }
 
     /// Further than this and a finger is sliding to another key, not tapping.
     public static let slide: CGFloat = 12
+    /// How far a finger goes before it's swiping a word, in keys; further partway through a
+    /// word typed on the keys, when it's likelier to be a slip.
+    public static let swipe: CGFloat = 0.8, swipeMidWord: CGFloat = 1.6
+    /// A finger that has stayed put this long is choosing a letter, not swiping.
+    public static let pause: TimeInterval = 0.3
     /// A finger this far off a key like space or return has changed its mind.
     public static let letGo: CGFloat = 40
 
@@ -163,8 +170,13 @@ public struct KeyTouches: Sendable {
         var done = false
         /// It has moved off its key, so lifting does nothing.
         var off = false
+        /// How far it must go to be swiping; nil if it can't be.
+        var swipeFrom: CGFloat?
+        var swiping = false
+        /// Everywhere it has been, while it could be swiping.
+        var path: [SwipePoint] = []
 
-        var act: Effect { .act(kind, at: slid ? nil : start) }
+        var act: Effect { swiping ? .swipe(path) : .act(kind, at: slid ? nil : start) }
     }
 
     private var fingers: [Finger] = []
@@ -172,10 +184,13 @@ public struct KeyTouches: Sendable {
     public init() {}
 
     /// The keys to draw as pressed.
-    public var pressed: Set<KeyKind> { Set(fingers.filter { !$0.off && (!$0.done || $0.kind.actsOnTouch) }.map(\.kind)) }
+    public var pressed: Set<KeyKind> { Set(fingers.filter { !$0.off && !$0.swiping && (!$0.done || $0.kind.actsOnTouch) }.map(\.kind)) }
 
     /// The letter or mark to show above the newest finger.
-    public var raised: KeyKind? { fingers.last { !$0.done && $0.kind.slides }?.kind }
+    public var raised: KeyKind? { fingers.last { !$0.done && !$0.swiping && $0.kind.slides }?.kind }
+
+    /// Where a swiping finger has been.
+    public var trail: [SwipePoint] { fingers.last { $0.swiping && !$0.done }?.path ?? [] }
 
     /// Before a new finger lands: the ones already down count now, so letters come out in the
     /// order they were touched. A held delete stops.
@@ -192,14 +207,32 @@ public struct KeyTouches: Sendable {
         return effects
     }
 
-    public mutating func began(_ id: Int, on kind: KeyKind, at point: CGPoint) -> [Effect] {
+    /// `swipeFrom` is how far it must go to swipe a word; nil where it can't.
+    public mutating func began(_ id: Int, on kind: KeyKind, at point: CGPoint, time: TimeInterval = 0, swipeFrom: CGFloat? = nil) -> [Effect] {
         fingers.removeAll { $0.id == id }
-        fingers.append(Finger(id: id, kind: kind, start: point, done: kind.actsOnTouch))
+        var finger = Finger(id: id, kind: kind, start: point, done: kind.actsOnTouch)
+        if case .letter = kind, let swipeFrom {
+            finger.swipeFrom = swipeFrom
+            finger.path = [SwipePoint(point, at: time)]
+        }
+        fingers.append(finger)
         return [.pressed(kind)] + (kind.actsOnTouch ? [.act(kind, at: point)] : [])
     }
 
-    public mutating func moved(_ id: Int, to point: CGPoint, on layout: KeyboardLayout) {
+    public mutating func moved(_ id: Int, to point: CGPoint, time: TimeInterval = 0, on layout: KeyboardLayout) {
         guard let place = fingers.firstIndex(where: { $0.id == id }), !fingers[place].done else { return }
+        if let from = fingers[place].swipeFrom {
+            fingers[place].path.append(SwipePoint(point, at: time))
+            if fingers[place].swiping { return }
+            let start = fingers[place].start
+            if time - fingers[place].path[0].time > Self.pause {
+                fingers[place].swipeFrom = nil
+                fingers[place].path = []
+            } else if hypot(point.x - start.x, point.y - start.y) >= from {
+                fingers[place].swiping = true
+                return
+            }
+        }
         let finger = fingers[place]
         guard finger.kind.slides else {
             if let key = layout.key(finger.kind) { fingers[place].off = KeyboardLayout.distance(point, key.touch) > Self.letGo }
