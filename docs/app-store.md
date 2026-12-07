@@ -12,7 +12,7 @@ What goes into App Store Connect for the iPhone app, kept here so it changes wit
 | SKU | vesper-iphone |
 | Primary language | English (UK) |
 | Category | Productivity; second: Utilities |
-| Price | Free, all countries |
+| Price | Free, all countries but mainland China (which asks for government filings about AI features) |
 | Age rating | 4+ (no to every question) |
 | Privacy | Data Not Collected |
 | Privacy policy | https://github.com/JudeLewis/vesper/blob/main/PRIVACY.md |
