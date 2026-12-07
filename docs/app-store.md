@@ -6,7 +6,7 @@ What goes into App Store Connect for the iPhone app, kept here so it changes wit
 
 | Field | Value |
 | --- | --- |
-| Name | Vesper (if taken: Vesper Dictation) |
+| Name | Vesper Dictation (it shows as Vesper on the Home Screen) |
 | Subtitle (30) | Private dictation, on device |
 | Bundle id | com.judelewis.murmur.iphone (the keyboard: com.judelewis.murmur.iphone.keyboard) |
 | SKU | vesper-iphone |
