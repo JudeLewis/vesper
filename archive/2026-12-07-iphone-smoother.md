@@ -1,0 +1,5 @@
+# A smoother iPhone app (from 7 December 2026)
+
+The five ideas from the Wispr Flow study (docs/rivals.md), as each is built.
+
+- [x] A faster finish (7 Dec 2026): the AI tidy-up works on each stretch of finished sentences while you talk (SPEC.md 4.11; docs/architecture.md, "iPhone: a faster finish"). On the Mac mini the wait at the end of two test recordings went from 2.8 to 0.9 seconds and from 2.7 to 0.7.

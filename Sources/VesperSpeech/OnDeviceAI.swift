@@ -146,6 +146,10 @@ public enum OnDeviceAI {
                 default: throw Problem.failed
                 }
             } catch {
+                // Xcode 27 and later: older ones don't know these errors.
+                #if compiler(>=6.4)
+                if #available(macOS 27, iOS 27, *) { throw newProblem(error) }
+                #endif
                 throw Problem.failed
             }
         }
@@ -159,6 +163,22 @@ public enum OnDeviceAI {
             }
         }
     }
+
+    #if compiler(>=6.4)
+    /// macOS and iOS 27 have their own errors instead of `GenerationError`. Not knowing them, Vesper
+    /// called "asked too often in the background" a plain failure until 7 Dec 2026.
+    @available(macOS 27, iOS 27, *)
+    private static func newProblem(_ error: Error) -> Problem {
+        switch error {
+        case LanguageModelError.contextSizeExceeded: .tooLong
+        case LanguageModelError.guardrailViolation, LanguageModelError.refusal: .refused
+        case LanguageModelError.rateLimited, LanguageModelSession.Error.concurrentRequests: .busy
+        case LanguageModelError.timeout: .tooSlow
+        case SystemLanguageModel.Error.assetsUnavailable: .unavailable
+        default: .failed
+        }
+    }
+    #endif
 
     /// Whichever comes first, the answer or the time limit, is the one used.
     private actor FirstAnswer<Answer: Sendable> {

@@ -306,7 +306,7 @@ public enum SpokenEdit {
     /// delete everything I've said let's start again hi Sam"), so that's split at the words
     /// instructions start and end with. Joined together, the parts are the text again.
     public static func parts(of text: String) -> [Substring] {
-        split(text[...], at: "(?<!(?:^|[^\\p{L}])(?:dr|mr|mrs|ms|prof|st))(?:(?<!(?:[ap]\\.m|e\\.g|i\\.e|etc|vs))|(?!\\.\\s+(?-i:[\\p{Ll}])))[.!?]+[\"\u{201D})]*\\s+|\\n+", after: true).flatMap { sentence -> [Substring] in
+        sentences(of: text).flatMap { sentence -> [Substring] in
             guard hasCue(sentence) else { return [sentence] }
             let clauses = [sentence]
                 .flatMap { split($0, at: "[,;:]\\s+", after: true) }
@@ -329,6 +329,11 @@ public enum SpokenEdit {
             }
             return result.map(\.text)
         }
+    }
+
+    /// Sentences, each with the space after it. "Dr. Smith" and "e.g. this" aren't the end of one.
+    static func sentences(of text: String) -> [Substring] {
+        split(text[...], at: "(?<!(?:^|[^\\p{L}])(?:dr|mr|mrs|ms|prof|st))(?:(?<!(?:[ap]\\.m|e\\.g|i\\.e|etc|vs))|(?!\\.\\s+(?-i:[\\p{Ll}])))[.!?]+[\"\u{201D})]*\\s+|\\n+", after: true)
     }
 
     private static let starters = "(?:no|wait|hang on|hold on|oh|hmm|ugh|um|actually|sorry|right|okay|ok)"

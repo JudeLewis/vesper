@@ -141,6 +141,60 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
     dispatchMain()
 }
 
+// Test mode for a faster finish (SPEC.md 4.11): plays a recording at the speed it was made, reading and
+// tidying along as the iPhone does, then says how long the end took beside doing it all at the end.
+//   Vesper --ahead recording.wav [--exact | --ultra]
+if let index = CommandLine.arguments.firstIndex(of: "--ahead"), index + 1 < CommandLine.arguments.count {
+    let file = URL(fileURLWithPath: CommandLine.arguments[index + 1])
+    let model: SpeechModel = CommandLine.arguments.contains("--exact") ? .exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy
+    Task { @MainActor in
+        Settings.registerDefaults()
+        let words = Settings.words(), snippets = Settings.snippets, british = Settings.british
+        do {
+            let samples = try Transcriber.samples(fromFile: file)
+            let transcriber = Transcriber()
+            try await transcriber.prepare(model)
+            @MainActor func reader() -> ReadAhead {
+                ReadAhead(
+                    fix: true, tidy: true, british: british, before: nil, triggers: snippets.map(\.trigger),
+                    protected: AITidy.protected(snippets: snippets, words: words, british: british),
+                    write: { raw, fix, tidy in
+                        await Tidy.dictation(model.withoutFillers(raw), words: words, snippets: snippets, british: british, fix: fix, tidy: tidy)
+                    })
+            }
+            for along in [true, false] {
+                OnDeviceAI.warmUpTidy(british: british)
+                let reader = reader()
+                let began = ContinuousClock.now
+                if along {
+                    reader.start(
+                        sampleRate: 16_000,
+                        heard: { from in
+                            let now = min(samples.count, Int((ContinuousClock.now - began) / .seconds(1) * 16_000))
+                            return from < now ? Array(samples[from..<now]) : []
+                        },
+                        read: { try? await transcriber.transcribe($0, sampleRate: 16_000, model: model) })
+                }
+                try await Task.sleep(for: .seconds(along ? Double(samples.count) / 16_000 : 2))
+                let stopped = ContinuousClock.now
+                reader.stop()
+                await reader.lastReading()
+                let raw = try await transcriber.transcribe(samples, sampleRate: 16_000, model: model)
+                let read = (ContinuousClock.now - stopped) / .seconds(1)
+                let (dictation, report) = await reader.finish(raw)
+                print(String(format: "%@: %.2f seconds to read, %.2f in all", along ? "Reading along" : "All at the end", read, (ContinuousClock.now - stopped) / .seconds(1)))
+                print("  \(report.pieces) pieces, \(report.early) done early, \(report.changed) changed, \(report.late) not done\(report.fixed ? ", a self-correction fixed" : "")\(report.problem.map { ", problem: \($0)" } ?? "")")
+                print("  \(dictation.text)")
+            }
+            exit(0)
+        } catch {
+            print("Couldn't: \(error.localizedDescription)")
+            exit(1)
+        }
+    }
+    dispatchMain()
+}
+
 /// What happened to one line in --tidy, for printing.
 actor Note {
     var text = "too short or long to ask"

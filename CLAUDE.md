@@ -34,6 +34,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | try the AI tidy-up on any text | `.build/debug/Vesper --tidy "so i was thinking we could go to the park what do you think"` or `--tidy-file lines.txt` (each line as if the speech model wrote it, with timings) |
 | see the set-up window without a screen | `.build/debug/Vesper --set-up-pictures folder` (a picture of each state, light and dark) |
 | see what Vesper reads before the cursor | `.build/debug/Vesper --before` (click into a text box within 2 seconds; prints the app, the text and whether it's mid-sentence) |
+| try the faster finish on a recording | `.build/debug/Vesper --ahead file.wav [--exact or --ultra]` (plays it at its own speed, reading along as the iPhone does, then times the wait at the end both ways) |
 | try spoken edits on any text | `.build/debug/Vesper --edit "Hi Sam, lunch on Monday? No, start again. Hi Sam, lunch on Friday?"` or `--edit-file lines.txt` (what Vesper would ask, and the text after a yes) |
 | try the on-device AI | `.build/debug/Vesper --rewrite "make this friendlier" "Send me the report."` or `--fix "Monday, no wait, I mean Tuesday."` |
 | install and run | `./scripts/install.sh` (build, wrap as Vesper.app, sign, put in /Applications and open; or on another Mac named in scripts/install-target) |
@@ -65,6 +66,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Ducking.swift            Turning music down while listening (Mac)
   OnDeviceAIPrompts.swift  Command Mode and self-correction prompts and checks; Whisper mode; ⌃⌘V; microphone choice
   AITidy.swift             AI tidy-up: the instructions for Apple's model and the check that it only tidied
+  TidyAhead.swift          A faster finish: the AI tidy-up in pieces, most of them asked about while you talk
   WrittenNumbers.swift     Numbers as digits by fixed rules: money, percentages, years, times, over ten
   SpokenEdits.swift        "Delete all that, start again" in a dictation: spotting it, the question, and the change
   SpokenExtras.swift       "Literal" before a command, emoji by name, lists from "one ... two ..."
@@ -83,6 +85,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
   Transcriber.swift        Loading the Parakeet model and transcribing
   SpeechModel.swift        Ultra (Parakeet Ultra), tidy (Bark 3.0 Clean) or exact (Bark 3.0)
+  ReadAhead.swift          A faster finish: reads a recording while it's being made, for TidyAhead
   MonoMix.swift            One microphone buffer to mono samples and a loudness level
   OnDeviceAI.swift         Apple's on-device AI model (FoundationModels): tidy-up, Command Mode, self-corrections, time limits
 Sources/VesperUI/          SwiftUI screens shared by Mac and iPhone: the word list and snippets (WordsView, WordsModel)

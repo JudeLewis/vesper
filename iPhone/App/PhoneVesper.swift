@@ -83,6 +83,8 @@ final class PhoneVesper {
     private var live = LiveTranscript()
     private var liveText: LiveText?
     @ObservationIgnored private var liveLoop: Task<Void, Never>?
+    /// A faster finish (SPEC.md 4.11): the AI's part done while you're still talking.
+    @ObservationIgnored private var ahead: (reader: ReadAhead, model: SpeechModel)?
     /// Checked when the app opens and comes back on screen, not every publish.
     private var aiAvailable = OnDeviceAI.isAvailable
     /// Only the newest model load may say the model is ready.
@@ -240,6 +242,7 @@ final class PhoneVesper {
     func endSession(_ why: String) {
         guard sessionOn else { return }
         if flow.cancel() == .cancelRecording {
+            stopAhead()
             _ = mic.endCapture()
             longestRecording?.invalidate()
             levelTimer?.invalidate()
@@ -354,6 +357,7 @@ final class PhoneVesper {
         case .stopAndTranscribe: stopAndWrite()
         case .cancelRecording:
             stopLive()
+            stopAhead()
             _ = mic.endCapture()
             longestRecording?.invalidate()
             levelTimer?.invalidate()
@@ -375,7 +379,10 @@ final class PhoneVesper {
         stopLive()
         if aiTidy, !command { OnDeviceAI.warmUpTidy(british: british) }
         // Only for the keyboard: the app's own Talk button has nowhere to type.
-        if typeAsISpeak, !command, id != 0 { startLive(id: id) }
+        let live = typeAsISpeak && !command && id != 0
+        if live { startLive(id: id) }
+        stopAhead()
+        if !live, !command { startAhead() }
         result = nil
         note = nil
         session.used(at: .now)
@@ -428,6 +435,52 @@ final class PhoneVesper {
         return try? await transcriber.words(audio, sampleRate: sampleRate, model: model)
     }
 
+    // MARK: A faster finish (SPEC.md 4.11)
+
+    /// The AI's part of this dictation, with its settings as they are now. It reads along only if
+    /// the AI has something to do.
+    private func startAhead() {
+        let (rate, model) = (mic.sampleRate, model)
+        let reader = newAhead()
+        ahead = (reader, model)
+        guard aiAvailable, aiTidy || fixCorrections else { return }
+        reader.start(
+            sampleRate: rate,
+            heard: { [weak self] from in self?.mic.heard(from: from) ?? [] },
+            // Not unless the model is there: the dictation would wait for it twice. Nor with one that's
+            // since been changed, which would load it again in place of the new one.
+            read: { [weak self] samples in
+                guard let self, self.preparing == nil, self.modelProblem == nil, self.model == model else { return nil }
+                return try? await self.read(samples, sampleRate: rate, model: model)
+            })
+    }
+
+    private func newAhead() -> ReadAhead {
+        let words = self.words.rows.compactMap(\.entry)
+        let snippets = self.words.snippets
+        let (british, casual, before, model) = (british, casual, before, model)
+        return ReadAhead(
+            fix: fixCorrections, tidy: aiTidy, british: british, before: before, triggers: snippets.map(\.trigger),
+            protected: aiTidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
+            write: { raw, fix, tidy in
+                await Tidy.dictation(
+                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, casual: casual, before: before,
+                    fix: fix, tidy: tidy)
+            })
+    }
+
+    private func stopAhead() {
+        ahead?.reader.stop()
+        ahead = nil
+    }
+
+    /// A recording as text, with the Whisper boost if it's on (SPEC.md 3.4). Off the main thread:
+    /// a long recording is millions of samples.
+    private func read(_ samples: [Float], sampleRate: Double, model: SpeechModel) async throws -> String {
+        let audio = whisper ? await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain) }.value : samples
+        return try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model)
+    }
+
     private func stopLive() {
         liveLoop?.cancel()
         liveLoop = nil
@@ -450,17 +503,12 @@ final class PhoneVesper {
         let id = recording
         let model = model
         let words = self.words.rows.compactMap(\.entry)
-        let snippets = self.words.snippets
         let british = british
-        let casual = casual
         let command = command
         let selection = selection
-        let fixOn = fixCorrections
-        let whisper = whisper
-        let before = before
-        let tidyOn = aiTidy
         let typedLive = liveLoop != nil
-        let protected = tidyOn ? AITidy.protected(snippets: snippets, words: words, british: british) : []
+        let ahead = self.ahead.flatMap { $0.model == model ? $0.reader : nil } ?? newAhead()
+        stopAhead()
         let liveLoop = self.liveLoop
         self.liveLoop = nil
         liveLoop?.cancel()
@@ -494,9 +542,10 @@ final class PhoneVesper {
                 return
             }
             do {
-                // Off the main thread: a long recording is millions of samples.
-                let audio = whisper ? await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain) }.value : samples
-                raw = try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model)
+                let began = ContinuousClock.now
+                await ahead.lastReading()
+                raw = try await read(samples, sampleRate: sampleRate, model: model)
+                trace("read in \(seconds(ContinuousClock.now - began))")
                 if preparing != nil || modelProblem != nil { modelReady() }
             } catch {
                 finish(PhoneResult(id: id, text: "", problem: "Couldn't turn that into text."))
@@ -507,39 +556,25 @@ final class PhoneVesper {
                 let instruction = Tidy.finish(model.withoutFillers(raw), words: words, british: british)
                 finish(await answer(instruction, about: selection, id: id, words: words, british: british))
             } else {
-                let triggers = snippets.map(\.trigger)
-                let dictation = await Tidy.dictation(
-                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, casual: casual, before: before,
-                    fix: { [weak self] finished in
-                        guard fixOn else { return nil }
-                        do {
-                            guard let fixed = try await OnDeviceAI.fixSelfCorrection(in: finished, keeping: triggers) else { return nil }
-                            await self?.trace("fixed a self-correction")
-                            return fixed
-                        } catch {
-                            let place = await self?.whereApp ?? ""
-                            await self?.trace("self-correction not fixed: \(error) (\(place))")
-                            return nil
-                        }
-                    },
-                    // Punctuation, capitals and small slips (SPEC.md 4.11), as on the Mac.
-                    tidy: { [weak self] text in
-                        guard tidyOn else { return nil }
-                        do {
-                            let tidied = try await OnDeviceAI.tidy(text, keeping: protected, british: british, before: before)
-                            await self?.trace("AI tidy-up \(tidied == nil ? "left it as it was" : "used")")
-                            return tidied
-                        } catch {
-                            let place = await self?.whereApp ?? ""
-                            await self?.trace("AI tidy-up skipped: \(error) (\(place))")
-                            return nil
-                        }
-                    })
+                // Punctuation, capitals, small slips (SPEC.md 4.11) and "no wait, I mean" (4.8), as on the Mac.
+                let began = ContinuousClock.now
+                let (dictation, report) = await ahead.finish(raw)
+                traceAI(report, took: ContinuousClock.now - began)
                 finish(PhoneResult(id: id, text: dictation.text, pressEnter: dictation.pressEnter))
             }
             UIApplication.shared.endBackgroundTask(background)
         }
     }
+
+    /// For the trace: what the AI did and how long you waited for it, never the words.
+    private func traceAI(_ report: TidyAhead.Report, took: Duration) {
+        if report.fixed { trace("fixed a self-correction") }
+        let pieces = report.pieces == 0 ? "" : ", \(report.pieces) pieces, \(report.early) done early, \(report.changed) changed, \(report.late) not done"
+        trace("AI took \(seconds(took))\(pieces)")
+        if let problem = report.problem { trace("AI problem: \(problem) (\(whereApp))") }
+    }
+
+    private func seconds(_ duration: Duration) -> String { String(format: "%.2f seconds", duration / .seconds(1)) }
 
     /// Command Mode (SPEC.md 9.7): Apple Intelligence's answer to the spoken
     /// instruction. The keyboard adds its own spaces, so none are added here.

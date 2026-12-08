@@ -7,12 +7,17 @@ Live work only. Finished items move to archive/.
 - [ ] Mac 0.2 (decided 1 Dec 2026): the set-up window (SPEC.md 7.5) and automatic updates (10.1) are built. Vesper's update key was made on 2 Dec 2026 (SUPublicEDKey is in Resources/Info.plist, so installed copies now check for updates). Left: try the set-up window on a Mac user account that has never allowed Vesper; then 0.2 in Info.plist and CHANGELOG.md, and `./scripts/release.sh`. With the release, the README's Download steps become "open Vesper and follow the set-up window", and its Privacy list gains the update check. Add spoken edits (SPEC.md 4.13) to the README's list at the same time, as the download doesn't have them until then.
 - [ ] iPhone on TestFlight, then the App Store (decided 1 Dec 2026, SPEC.md 10.2). Done: privacy policy, privacy manifests, the encryption answer, the listing and review notes (docs/app-store.md), `scripts/release-phone.sh`, the app in App Store Connect (Vesper Dictation) and its first upload (7 Dec 2026), the TestFlight page (description, feedback email, what to test), the first build sent for Apple's TestFlight review (7 Dec 2026, waiting), the swipe typing build uploaded, and the App Store page filled in with it and sent for review (7 Dec 2026, waiting; it comes out by hand once approved). Left: Apple's answers, releasing it, the swipe typing build as TestFlight's first update, a public TestFlight link, and an iPhone link in the README.
 - [ ] Open-source release as Vesper (decided 30 Nov 2026: MIT, the maker's story on the front page, not the Mac App Store). Part 1 was done on 30 Nov 2026 (archive/2026-11-30-vesper.md) and the first download, 0.1, on 1 Dec 2026 (archive/2026-12-01-first-release.md). The README clip was added the same day. Part 2 (FluidAudio's showcase list, awesome lists, AlternativeTo, OpenAlternative, r/macapps, Show HN; Homebrew later) waits until the README and the download have had a final check.
+- [ ] iPhone: five ideas from the Wispr Flow study (docs/rivals.md), all picked on 7 Dec 2026, in this order:
+  - [ ] A faster finish (archive/2026-12-07-iphone-smoother.md): check the times on a real iPhone.
+  - [ ] Listening in the keyboard, with no jump to the app: a test only, kept out of the App Store version.
+  - [ ] A proper first run: one thing on each screen, set-up steps that tick themselves, and practice.
+  - [ ] A full-size listening view, with sounds and a Dynamic Island.
+  - [ ] Statistics: words, words a minute and days in a row, kept on the device.
 - [ ] The Qwen backup (idea 8): only if Apple's model keeps dropping out.
 - [ ] Watch Apple's model: it was "not ready" twice on 17 Nov 2026, first while it downloaded after the macOS 27 update, then because test downloads filled the disk (fixed). The menu now says when it's missing. If it keeps dropping out, build the Qwen 3.5 4B backup.
 
 ## Ideas, not started
 
-- [ ] iPhone: the five ideas from the Wispr Flow study (docs/rivals.md, 7 Dec 2026): a faster finish, listening in the keyboard, a proper first run, a full-size listening view, statistics. Nothing starts until they're picked.
 - [ ] Spoken edits on iPhone (SPEC.md 4.13), once the Mac's have been used for a while: the keyboard needs somewhere to ask the question.
 - [ ] iPhone: keep a recording that failed to turn into text, and offer "Try again" in the app, as the Mac does (found in review, 2 Nov 2026).
 - [ ] One microphone class for Mac and iPhone (Recorder and SessionMic are near copies; found in review, 2 Nov 2026). Left for now so the Mac app stays unchanged while the iPhone is new.
