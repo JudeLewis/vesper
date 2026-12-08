@@ -4,6 +4,8 @@
 # in scripts/phone-target (not committed); `xcrun devicectl list devices` shows it.
 # For another iPhone, give its id instead:
 # ./scripts/install-phone.sh <id>. Its first install registers it with your team.
+# With --test first (./scripts/install-phone.sh --test), it's the test build, whose keyboard
+# listens by itself (SPEC.md 9.8). It goes over the usual one, and back again without --test.
 # Your own Apple team goes in iPhone/Vesper.xcodeproj (Signing in Xcode).
 # Run from anywhere: ./scripts/install-phone.sh
 set -euo pipefail
@@ -11,6 +13,11 @@ cd "$(dirname "$0")/.."
 source scripts/logged-in-session.zsh
 in_logged_in_session "$PWD/scripts/install-phone.sh" "$@"
 
+SCHEME=VesperPhone
+if [[ "${1:-}" == "--test" ]]; then
+  SCHEME=VesperPhoneTest
+  shift
+fi
 if [[ -n "${1:-}" ]]; then
   PHONE="$1"
 elif [[ -f scripts/phone-target ]]; then
@@ -21,10 +28,10 @@ else
 fi
 # A fresh build number each time, or iOS can keep showing the old keyboard.
 BUILD_NUMBER="$(date +%Y%m%d%H%M)"
-APP=iPhone/build/DerivedData/Build/Products/Release-iphoneos/VesperPhone.app
+APP=iPhone/build/DerivedData/Build/Products/Release-iphoneos/$SCHEME.app
 
 echo "Building for the iPhone (the first time takes a few minutes)…"
-xcodebuild -project iPhone/Vesper.xcodeproj -scheme VesperPhone -configuration Release \
+xcodebuild -project iPhone/Vesper.xcodeproj -scheme "$SCHEME" -configuration Release \
   -destination "id=$PHONE" -derivedDataPath iPhone/build/DerivedData \
   -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" -quiet build

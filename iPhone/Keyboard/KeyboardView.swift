@@ -101,7 +101,7 @@ private struct TopBar: View {
             if talker.canUndo, talker.letters {
                 barButton("arrow.uturn.backward", label: "Undo the last dictation") { talker.undo() }
             }
-            if KeyboardLink.canTurnOff(in: talker.state) {
+            if KeyboardLink.canTurnOff(in: talker.appState) {
                 barButton("mic.slash", label: "Turn the microphone off") { talker.turnMicOff() }
             }
             if talker.showsCommand {
@@ -135,6 +135,7 @@ private struct TopBar: View {
     private var statusLine: String {
         switch talker.state {
         case .needsFullAccess: "Vesper needs Full Access: open the Vesper app and follow Setting up."
+        case .needsApp where talker.earIsGettingReady: "Getting ready to listen here. Keep this keyboard open for a few minutes, just this once."
         case .needsApp: "Tap the mic to turn Vesper on"
         case .ready(nil): "Tap the mic to talk"
         case .ready(_?): "The speech model is getting ready. Open Vesper and keep it on screen until it says Ready."

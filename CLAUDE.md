@@ -38,7 +38,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | try spoken edits on any text | `.build/debug/Vesper --edit "Hi Sam, lunch on Monday? No, start again. Hi Sam, lunch on Friday?"` or `--edit-file lines.txt` (what Vesper would ask, and the text after a yes) |
 | try the on-device AI | `.build/debug/Vesper --rewrite "make this friendlier" "Send me the report."` or `--fix "Monday, no wait, I mean Tuesday."` |
 | install and run | `./scripts/install.sh` (build, wrap as Vesper.app, sign, put in /Applications and open; or on another Mac named in scripts/install-target) |
-| install on an iPhone | `./scripts/install-phone.sh` (build, sign, install, open; the phone's id in scripts/phone-target; phone unlocked, plugged in or on the same Wi-Fi) |
+| install on an iPhone | `./scripts/install-phone.sh` (build, sign, install, open; the phone's id in scripts/phone-target; phone unlocked, plugged in or on the same Wi-Fi); `--test` first for the build whose keyboard listens by itself (SPEC.md 9.8) |
 | make a release | `./scripts/release.sh` (Developer ID, notarised disk image, GitHub release); `--check` makes the disk image only |
 | send the iPhone app to Apple | `./scripts/release-phone.sh` (signed for the App Store, uploaded for TestFlight); `--check` signs without uploading |
 | make the App Store pictures | `./scripts/app-store-pictures.sh` (in the iPhone simulator: the app's screens and the keyboard dictating into Messages; into build/app-store-pictures) |
@@ -80,6 +80,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Autocorrect.swift        iPhone keyboard: the word most likely meant by a mistyped one
   TypingWords.swift        iPhone keyboard: reading and searching its word list
   SwipeTyping.swift        iPhone keyboard: the word most likely meant by a swipe across the letters
+  KeyboardEar.swift        iPhone, a test: the keyboard listening by itself, its crash guard and its settings
   KeyTyping.swift          iPhone keyboard: what each key, or a swipe, deletes and types; suggestions
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
@@ -106,9 +107,9 @@ Sources/Vesper/            The app: wires the logic to the Mac
   Microphones.swift        The Mac's microphones (Core Audio) and whether the lid is shut
   Log.swift                The app's log: Fn timings and what Vesper did, never words or typed keys
 iPhone/                    The iPhone app and keyboard
-  Vesper.xcodeproj         Two targets: VesperPhone (the app) and VesperKeyboard
+  Vesper.xcodeproj         VesperPhone (the app) and VesperKeyboard; VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
   App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen
-  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit) and SuggestionBar; words.txt, its word list (made by scripts/make-word-list.py)
+  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit) and SuggestionBar; KeyboardEar (the test only); words.txt, its word list (made by scripts/make-word-list.py)
   Shared/                  The shared folder and Bell (nudges between app and keyboard)
   Config/                  Info.plist and entitlements for each target
   Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh

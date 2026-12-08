@@ -1,7 +1,7 @@
 import Foundation
 
 /// One line of the word list: when `heard` turns up in a transcript, write `written`.
-public struct WordEntry: Equatable, Sendable {
+public struct WordEntry: Codable, Equatable, Sendable {
     public let heard: String
     public let written: String
 

@@ -89,6 +89,8 @@ final class KeyboardViewController: UIInputViewController {
 @Observable
 final class KeyboardTalker {
     private(set) var state = KeyboardState.needsApp
+    /// What the app is doing: the same, unless the keyboard is listening by itself (SPEC.md 9.8).
+    private(set) var appState = KeyboardState.needsApp
     private(set) var note: String?
     private(set) var levels = LevelHistory()
     /// Casual style (SPEC.md 4.7): kept between uses.
@@ -145,15 +147,33 @@ final class KeyboardTalker {
     /// The screen stays on while listening or writing (SPEC.md 9.4), only with the keyboard on screen.
     @ObservationIgnored private let screen: ScreenKeeper
     @ObservationIgnored private var onScreen = false
+    #if KEYBOARD_MIC
+    @ObservationIgnored private let ear = KeyboardEarModel()
+    #endif
 
     init(keyboard: KeyboardViewController) {
         self.keyboard = keyboard
         screen = ScreenKeeper(keyboard: keyboard)
+        #if KEYBOARD_MIC
+        ear.trace = { [weak self] in self?.trace($0) }
+        ear.changed = { [weak self] in self?.refresh() }
+        ear.heardLevel = { [weak self] in self?.levels.add($0) }
+        ear.failed = { [weak self] in self?.show($0) }
+        ear.wrote = { [weak self] in self?.typeOwn($0) }
+        #endif
     }
 
     var showsGlobe: Bool { keyboard?.needsInputModeSwitchKey ?? false }
+    /// The speech model is loading in the keyboard, for minutes the first time (SPEC.md 9.8).
+    var earIsGettingReady: Bool {
+        #if KEYBOARD_MIC
+        ear.phase == .gettingReady
+        #else
+        false
+        #endif
+    }
     /// ✨ for Command Mode (SPEC.md 9.7).
-    var showsCommand: Bool { KeyboardLink.showsCommand(in: state, ai: aiOn) }
+    var showsCommand: Bool { KeyboardLink.showsCommand(in: appState, ai: aiOn) }
     private var aiOn = false
     /// The recording being made or written is a Command Mode instruction.
     private(set) var isCommand = false
@@ -175,10 +195,16 @@ final class KeyboardTalker {
         poll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        #if KEYBOARD_MIC
+        if let keyboard { ear.appeared(in: keyboard.view, fullAccess: keyboard.hasFullAccess) }
+        #endif
         refresh()
     }
 
     func disappeared() {
+        #if KEYBOARD_MIC
+        ear.disappeared()
+        #endif
         poll?.invalidate()
         poll = nil
         letGoOfKeys()
@@ -195,16 +221,24 @@ final class KeyboardTalker {
         let fullAccess = keyboard?.hasFullAccess ?? false
         status = fullAccess ? Shared.store?.status() : nil
         // Only set when changed, so the keyboard isn't redrawn every second for nothing.
-        let newState = KeyboardLink.state(of: status, now: .now, fullAccess: fullAccess)
+        let newAppState = KeyboardLink.state(of: status, now: .now, fullAccess: fullAccess)
+        if appState != newAppState { appState = newAppState }
+        #if KEYBOARD_MIC
+        let newState = KeyboardEar.state(app: appState, ear: ear.phase)
+        #else
+        let newState = appState
+        #endif
         if state != newState { state = newState }
         if aiOn != (status?.ai ?? false) { aiOn.toggle() }
-        if isCommand != (status?.command ?? false) { isCommand.toggle() }
+        // Not while the keyboard is listening by itself: that's the app's last word, not this one.
+        let newCommand = state == appState && status?.command ?? false
+        if isCommand != newCommand { isCommand = newCommand }
         if state == .listening {
-            if let level = status?.level { levels.add(level) }
+            if appState == .listening, let level = status?.level { levels.add(level) }
         } else if levels != LevelHistory() {
             levels.clear()
         }
-        if let change = screen.keepOn(ScreenAwake.inKeyboard(state, onScreen: onScreen)) { trace(change) }
+        if let change = screen.keepOn(ScreenAwake.inKeyboard(state, onScreen: onScreen) || (earIsGettingReady && onScreen)) { trace(change) }
 
         typeLive()
 
@@ -236,16 +270,7 @@ final class KeyboardTalker {
             show("Part of it was typed as you spoke. The whole dictation is in Recent in the Vesper app.")
             trace("finished text not typed: another keyboard typed part of it")
         case .type(let text, let pressEnter):
-            let proxy = keyboard?.textDocumentProxy
-            let typed = Tidy.forInsertion(text, after: proxy?.documentContextBeforeInput, pressEnter: pressEnter)
-            proxy?.insertText(typed)
-            if pressEnter {
-                proxy?.insertText("\n")
-                lastTyped.typed("")
-            } else {
-                lastTyped.typed(typed)
-            }
-            trace("typed \(text.count) characters\(pressEnter ? ", then Return" : "")")
+            type(dictation: text, pressEnter: pressEnter)
         case .replace(let text):
             // Only over the text that was selected: if the cursor moved meanwhile,
             // the answer would land in the wrong place.
@@ -264,8 +289,43 @@ final class KeyboardTalker {
         }
     }
 
+    private func type(dictation text: String, pressEnter: Bool) {
+        let proxy = keyboard?.textDocumentProxy
+        let typed = Tidy.forInsertion(text, after: proxy?.documentContextBeforeInput, pressEnter: pressEnter)
+        proxy?.insertText(typed)
+        if pressEnter {
+            proxy?.insertText("\n")
+            lastTyped.typed("")
+        } else {
+            lastTyped.typed(typed)
+        }
+        trace("typed \(text.count) characters\(pressEnter ? ", then Return" : "")")
+    }
+
+    #if KEYBOARD_MIC
+    /// A dictation the keyboard heard and wrote by itself (SPEC.md 9.8).
+    private func typeOwn(_ dictation: Dictation) {
+        guard !dictation.text.isEmpty || dictation.pressEnter else { return show("Didn't catch that.") }
+        typing.forget()
+        stopTyping()
+        type(dictation: dictation.text, pressEnter: dictation.pressEnter)
+        updateShift()
+    }
+    #endif
+
     func talk() {
         refresh()
+        #if KEYBOARD_MIC
+        if KeyboardEar.takesTap(app: appState, ear: ear.phase) {
+            tapFeel.impactOccurred()
+            if ear.phase == .listening {
+                ear.finish()
+            } else {
+                ear.start(casual: casual, before: keyboard?.textDocumentProxy.documentContextBeforeInput.map { String($0.suffix(300)) })
+            }
+            return
+        }
+        #endif
         switch KeyboardLink.tap(in: state) {
         case .openApp:
             trace("opening the app")
@@ -317,6 +377,9 @@ final class KeyboardTalker {
 
     func cancel() {
         tapFeel.impactOccurred()
+        #if KEYBOARD_MIC
+        if ear.phase == .listening { return ear.cancel() }
+        #endif
         send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .cancel))
     }
 

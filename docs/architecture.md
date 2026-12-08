@@ -302,6 +302,16 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 - **Why not skip the AI when the text looks fine**: there's no safe way to tell. It changed about half of the dictations, and the ones that needed it looked no different to the rules.
 - On the Mac mini, `Vesper --ahead` went from 2.82 to 0.91 seconds on one recording and from 2.74 to 0.70 on another with a self-correction. The Mac app doesn't use it yet.
 
+## iPhone: listening in the keyboard, a test (8 Dec 2026)
+
+iOS refuses a keyboard the microphone, so the first dictation of a session jumps to the Vesper app and back (SPEC.md 9.3). Other keyboards have found a way round it, so there's a test of it (SPEC.md 9.8).
+
+- **The microphone is a web page's.** The keyboard shows a page of its own, 2 points wide and all but invisible, and iOS lets that page use the microphone if the app has been allowed it. The page is a string in `iPhone/Keyboard/KeyboardEar.swift`, never goes online, and hands the sound to Swift.
+- **The speech model runs in the keyboard.** A keyboard can't read the app's files, so the app puts a copy of the model in the shared folder: a clone, which takes no more space. A keyboard may use far less memory than an app (about 177 MB has been measured); the model runs on the Neural Engine, so most of it isn't counted. On a Mac, Ultra peaked at 64 to 66 MB. Whether it fits on an iPhone, and how long it takes to get ready there, is what the test is for. If it doesn't, FluidAudio's 110M model is known to (its issue 1179).
+- **A crash guard.** iOS closes a keyboard that uses too much memory without telling it. `KeyboardEarNote` is written before the model is used and crossed out afterwards, so the keyboard can tell, and stops trying after two.
+- **Its own targets, VesperPhoneTest and VesperKeyboardTest**, with the same bundle ids, so it installs over the ordinary app and keeps its settings. Linking the speech code made the ordinary keyboard four times bigger even unused, and this way the test can't reach the App Store by mistake. Everything is behind `KEYBOARD_MIC`; RulesTests checks that only the test targets have it.
+- **Before it could be released**: Apple hasn't been seen to refuse an app for it, but it could, and could close the way round in any iOS update. Today's way would have to stay as the fallback. Music probably stops while it listens.
+
 ## Listening out for word list words: tried, not kept (17 Nov 2026)
 
 FluidAudio can check the recording for the word list's words with a second, smaller model (Parakeet CTC 110M, about 100 MB) and swap them in. Tried with FluidAudio's safer setting. On a one-minute clip it turned "MAMA" into "Vesper" but also "ums" into "Vesper", gave an ordinary word a capital, and added 2.2 seconds (0.3 to 0.5 s on short clips). The word list's fixes afterwards do the first without the others, so it was taken out.

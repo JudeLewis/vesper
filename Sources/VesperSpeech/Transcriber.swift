@@ -7,7 +7,10 @@ import VesperCore
 /// The model downloads once (about 600 MB for Ultra) into Application Support/FluidAudio
 /// (in ~/Library on the Mac, in the app's own folder on the iPhone), then loads from there.
 public actor Transcriber {
-    public init() {}
+    /// Where the models are, if not in the usual place. They're never downloaded there.
+    private let folder: URL?
+
+    public init(folder: URL? = nil) { self.folder = folder }
 
     private var loaded: (model: SpeechModel, task: Task<AsrManager, Error>)?
 
@@ -74,8 +77,13 @@ public actor Transcriber {
 
     private func manager(for model: SpeechModel) async throws -> AsrManager {
         if loaded?.model != model {
-            let task = Task {
-                let models = try await AsrModels.downloadAndLoad(version: model.version)
+            // Loading from a folder is one long step, so it's kept off this actor.
+            let task = Task.detached { [folder] in
+                let models = if let folder {
+                    try AsrModels.loadLocal(from: model.folder(in: folder), version: model.version)
+                } else {
+                    try await AsrModels.downloadAndLoad(version: model.version)
+                }
                 let manager = AsrManager(config: .default)
                 try await manager.loadModels(models)
                 return manager

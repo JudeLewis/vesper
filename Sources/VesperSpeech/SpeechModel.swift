@@ -35,6 +35,35 @@ public enum SpeechModel: String, CaseIterable, Sendable {
         try? FileManager.default.removeItem(at: AsrModels.defaultCacheDirectory(for: version))
     }
 
+    /// FluidAudio looks for a model in a folder with its own name.
+    func folder(in folder: URL) -> URL {
+        folder.appending(path: AsrModels.defaultCacheDirectory(for: version).lastPathComponent, directoryHint: .isDirectory)
+    }
+
+    /// Whether `copyDownload` has put this model in `folder`.
+    public func isCopied(to folder: URL) -> Bool { AsrModels.modelsExist(at: self.folder(in: folder), version: version) }
+
+    /// Puts a copy of the downloaded model in `folder`, if it isn't there, in place of any other.
+    /// It takes up no more space: both are the same file until one changes.
+    public func copyDownload(to folder: URL) throws {
+        guard !isCopied(to: folder) else { return }
+        let files = FileManager.default
+        let copy = self.folder(in: folder)
+        let half = folder.appending(path: "half", directoryHint: .isDirectory)
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? files.removeItem(at: half)
+        try files.copyItem(at: AsrModels.defaultCacheDirectory(for: version), to: half)
+        // The old one stays until the new one is all there.
+        for old in try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where old.lastPathComponent != "half" {
+            try files.removeItem(at: old)
+        }
+        try files.moveItem(at: half, to: copy)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var excluded = folder
+        try? excluded.setResourceValues(values)
+    }
+
     /// Whether this model is already on this device, so choosing it needs no download.
     public var isDownloaded: Bool {
         AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: version), version: version)

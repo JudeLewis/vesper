@@ -61,6 +61,9 @@ struct ContentView: View {
                     Toggle("Type as I speak (keyboard; turns AI tidy-up off)", isOn: $vesper.typeAsISpeak)
                     Toggle("Fix \u{201C}no wait, I mean\u{201D} (Apple Intelligence)", isOn: $vesper.fixCorrections)
                     Toggle("Whisper mode (for speaking quietly)", isOn: $vesper.whisper)
+                    #if KEYBOARD_MIC
+                    Toggle("Listen in the keyboard, without opening Vesper (a test)", isOn: $vesper.earOn)
+                    #endif
                     NavigationLink("Word list and snippets") {
                         WordsView(model: vesper.words)
                             .navigationTitle("Word list and snippets")

@@ -372,7 +372,7 @@ Added for 0.2 (1 Dec 2026), so a new copy explains itself instead of macOS askin
 
 ## 9. On iPhone
 
-Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, which types the text into any app. iOS doesn't let a keyboard use the microphone, so the keyboard asks the app to. The speech model, tidying, UK or US English and word list rules are the same as on the Mac (3, 4.1 to 4.3), and long dictations are tidied while you talk (4.11). Going out through TestFlight and then the App Store (10.2); until then, installed from a Mac with your own Apple developer account (README, "Building it yourself").
+Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, which types the text into any app. iOS doesn't let a keyboard use the microphone, so the keyboard asks the app to (9.8 is a test of doing without). The speech model, tidying, UK or US English and word list rules are the same as on the Mac (3, 4.1 to 4.3), and long dictations are tidied while you talk (4.11). Going out through TestFlight and then the App Store (10.2); until then, installed from a Mac with your own Apple developer account (README, "Building it yourself").
 
 ### 9.1 The Vesper app
 
@@ -447,6 +447,18 @@ The app and the keyboard each keep a list of their last 200 events with times ("
 - The selected text is what iOS shares with the keyboard; some apps share none, and then it's treated as nothing selected (the answer is typed over the real selection, and Undo can't bring it back).
 - The app is usually in the background while this happens. iOS limits how much a background app may ask Apple Intelligence; if it says no, the keyboard says "Apple Intelligence is busy. Try again in a moment." (On 3 Nov 2026 it answered in the background every time it was tried.)
 - Answers go into Recent in the app, like dictations.
+
+### 9.8 Listening in the keyboard (a test)
+
+Only in a test build (`./scripts/install-phone.sh --test`), never in the one that goes to the App Store or TestFlight, as Apple could take against it. It tries doing without the jump to the Vesper app.
+
+- With no session on, the mic says nothing about starting: tap it and the keyboard itself listens, then turns the speech into text and types it. ✕, ✓, the bars, casual style, the word list, snippets, the AI tidy-up and the "no wait" fix are as usual. No Type as I speak or Command Mode.
+- With a session on (9.3), the app listens as usual.
+- The speech model has to get ready in the keyboard too, once after each install. Until then the mic opens the app, and the bar says to keep the keyboard open for a few minutes.
+- The microphone is on only between tapping the mic and ✓ or ✕, and iOS shows the orange dot. Nothing is sent online.
+- A recording is 3 minutes at most. If the keyboard closes while listening, the recording is thrown away; if it closes while writing, the text is in Recent if it was finished in time. Everything written goes in Recent the next time the app is opened.
+- If anything goes wrong, the mic goes back to opening the app, until iOS next closes the keyboard. iOS closes a keyboard that uses too much memory; after two of those without a dictation that worked, it stays off until the next install.
+- "Listen in the keyboard, without opening Vesper (a test)" in the app turns it off. On to start with.
 
 ## 10. Getting Vesper
 

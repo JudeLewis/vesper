@@ -9,7 +9,7 @@ Live work only. Finished items move to archive/.
 - [ ] Open-source release as Vesper (decided 30 Nov 2026: MIT, the maker's story on the front page, not the Mac App Store). Part 1 was done on 30 Nov 2026 (archive/2026-11-30-vesper.md) and the first download, 0.1, on 1 Dec 2026 (archive/2026-12-01-first-release.md). The README clip was added the same day. Part 2 (FluidAudio's showcase list, awesome lists, AlternativeTo, OpenAlternative, r/macapps, Show HN; Homebrew later) waits until the README and the download have had a final check.
 - [ ] iPhone: five ideas from the Wispr Flow study (docs/rivals.md), all picked on 7 Dec 2026, in this order:
   - [ ] A faster finish (archive/2026-12-07-iphone-smoother.md): check the times on a real iPhone.
-  - [ ] Listening in the keyboard, with no jump to the app: a test only, kept out of the App Store version.
+  - [ ] Listening in the keyboard, with no jump to the app: the test is built (SPEC.md 9.8), kept out of the App Store version. Left: try it on a real iPhone, and decide.
   - [ ] A proper first run: one thing on each screen, set-up steps that tick themselves, and practice.
   - [ ] A full-size listening view, with sounds and a Dynamic Island.
   - [ ] Statistics: words, words a minute and days in a row, kept on the device.

@@ -20,6 +20,23 @@ public struct LinkStore: Sendable {
     public func keyboardSettings() -> KeyboardSettings? { read("keyboard.json") }
     public func save(_ settings: KeyboardSettings) { write(settings, to: "keyboard.json") }
 
+    /// Listening in the keyboard (SPEC.md 9.8, a test): the app's choices, the keyboard's note of
+    /// what it was doing, and what it wrote, until the app puts that in Recent.
+    public func earSettings() -> KeyboardEarSettings? { read("ear.json") }
+    public func save(_ settings: KeyboardEarSettings) { write(settings, to: "ear.json") }
+    public func earNote() -> KeyboardEarNote? { read("ear-note.json") }
+    public func save(_ note: KeyboardEarNote) { write(note, to: "ear-note.json") }
+
+    public func addWritten(_ text: String) {
+        let old: [String] = read("written.json") ?? []
+        write(Array((old + [text]).suffix(20)), to: "written.json")
+    }
+
+    public func takeWritten() -> [String] {
+        defer { try? FileManager.default.removeItem(at: folder.appending(path: "written.json")) }
+        return read("written.json") ?? []
+    }
+
     /// Once the app has read it, the text before the cursor comes out of the shared folder
     /// (SPEC.md 4.12), unless the keyboard has already sent a newer request.
     public func forgetBefore(of id: Int) {

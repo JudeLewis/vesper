@@ -38,9 +38,9 @@ final class PhoneVesper {
     /// Autocorrect and word suggestions on the keyboard (SPEC.md 9.2).
     var autocorrect: Bool { didSet { defaults.set(autocorrect, forKey: "autocorrect"); tellKeyboard() } }
     /// "Monday, no wait, I mean Tuesday" becomes "Tuesday" (SPEC.md 4.8).
-    var fixCorrections: Bool { didSet { defaults.set(fixCorrections, forKey: "fixCorrections") } }
+    var fixCorrections: Bool { didSet { defaults.set(fixCorrections, forKey: "fixCorrections"); tellKeyboard() } }
     /// Quiet recordings made louder before the model hears them (SPEC.md 3.4).
-    var whisper: Bool { didSet { defaults.set(whisper, forKey: "whisper") } }
+    var whisper: Bool { didSet { defaults.set(whisper, forKey: "whisper"); tellKeyboard() } }
     /// The AI tidy-up (SPEC.md 4.11) or Type as I speak on the keyboard (9.4): ticking one unticks the other.
     var aiTidy: Bool {
         get { mode.aiTidy }
@@ -57,7 +57,7 @@ final class PhoneVesper {
         snippets: Snippets.decode(defaults.data(forKey: "snippets")),
         recent: { [weak self] in self?.recent.items ?? [] },
         saveWords: { [weak self] in self?.defaults.set(WordList.text(for: $0), forKey: "words"); self?.tellKeyboard() },
-        saveSnippets: { [weak self] in self?.defaults.set(Snippets.encode($0), forKey: "snippets") })
+        saveSnippets: { [weak self] in self?.defaults.set(Snippets.encode($0), forKey: "snippets"); self?.tellKeyboard() })
 
     private let defaults = UserDefaults.standard
     private let transcriber = Transcriber()
@@ -139,6 +139,9 @@ final class PhoneVesper {
         // Apple Intelligence may have been turned on or off in Settings meanwhile.
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
+                #if KEYBOARD_MIC
+                self?.takeWritten()
+                #endif
                 guard let self, self.aiAvailable != OnDeviceAI.isAvailable else { return }
                 self.aiAvailable.toggle()
                 self.publish()
@@ -151,7 +154,57 @@ final class PhoneVesper {
     private func tellKeyboard() {
         let words = WordList.parse(defaults.string(forKey: "words") ?? "").map(\.written).filter { !$0.isEmpty }
         store?.save(KeyboardSettings(british: british, autocorrect: autocorrect, words: words))
+        #if KEYBOARD_MIC
+        store?.save(KeyboardEarSettings(
+            on: earOn, model: earModel?.rawValue, words: WordList.parse(defaults.string(forKey: "words") ?? ""),
+            snippets: Snippets.decode(defaults.data(forKey: "snippets")), british: british, aiTidy: aiTidy,
+            fixCorrections: fixCorrections, whisper: whisper))
+        #endif
     }
+
+    #if KEYBOARD_MIC
+    // MARK: Listening in the keyboard (SPEC.md 9.8, a test)
+
+    var earOn = UserDefaults.standard.object(forKey: "ear") as? Bool ?? true {
+        didSet { defaults.set(earOn, forKey: "ear"); tellKeyboard() }
+    }
+    /// The speech model whose files the keyboard can read.
+    @ObservationIgnored private lazy var earModel: SpeechModel? = {
+        guard let folder = earFolder, let name = store?.earSettings()?.model, let model = SpeechModel(rawValue: name) else { return nil }
+        return model.isCopied(to: folder) ? model : nil
+    }()
+    private var earFolder: URL? { store?.folder.appending(path: "Models", directoryHint: .isDirectory) }
+
+    /// A copy of the speech model for the keyboard, which can't read the app's own files.
+    private func shareModel() {
+        guard let folder = earFolder else { return }
+        let model = model
+        Task {
+            let began = ContinuousClock.now
+            do {
+                try await Task.detached { try model.copyDownload(to: folder) }.value
+                guard model == self.model else { return }
+                earModel = model
+                tellKeyboard()
+                trace("model shared with the keyboard in \(seconds(.now - began))")
+            } catch {
+                // The old copy may be gone too.
+                if earModel?.isCopied(to: folder) == false { earModel = nil }
+                tellKeyboard()
+                trace("model not shared with the keyboard: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// What the keyboard wrote by itself goes in Recent.
+    private func takeWritten() {
+        let written = store?.takeWritten() ?? []
+        guard let last = written.last else { return }
+        store?.saveLast(last)
+        for text in written { recent.add(text) }
+        defaults.set(recent.items, forKey: "recent")
+    }
+    #endif
 
     // MARK: The model
 
@@ -199,6 +252,9 @@ final class PhoneVesper {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
+        #if KEYBOARD_MIC
+        shareModel()
+        #endif
     }
 
     // MARK: Sessions
@@ -335,6 +391,7 @@ final class PhoneVesper {
     private func saveMode() {
         defaults.set(mode.aiTidy, forKey: "aiTidy")
         defaults.set(mode.typeAsISpeak, forKey: "typeAsISpeak")
+        tellKeyboard()
     }
 
     private func answerKeyboard() {

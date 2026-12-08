@@ -81,4 +81,37 @@ struct RulesTests {
             }
         }
     }
+
+    /// Listening in the keyboard (SPEC.md 9.8) is a test. Apple could refuse an app that has it, so
+    /// none of it may be in the build that goes to the App Store.
+    @Test func theKeyboardOnlyListensInTheTestBuild() throws {
+        // An Xcode project is a property list. Only the test targets may turn it on.
+        let data = try Data(contentsOf: Self.root.appending(path: "iPhone/Vesper.xcodeproj/project.pbxproj"))
+        let project = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let objects = try #require(project["objects"] as? [String: [String: Any]])
+        let targets = objects.values.filter { $0["isa"] as? String == "PBXNativeTarget" }
+        #expect(targets.count >= 4)
+        for target in targets {
+            let name = try #require(target["name"] as? String)
+            let list = objects[target["buildConfigurationList"] as? String ?? ""]
+            let ids = try #require(list?["buildConfigurations"] as? [String])
+            for id in ids {
+                let settings = "\(try #require(objects[id]?["buildSettings"]))"
+                #expect(settings.contains("KEYBOARD_MIC") == name.hasSuffix("Test"), "\(name)")
+                if name == "VesperKeyboard" {
+                    #expect(!settings.contains("NSMicrophoneUsageDescription"), "the ordinary keyboard asks for the microphone")
+                }
+            }
+        }
+        let projectSettings = objects.values.filter { $0["isa"] as? String == "PBXProject" }
+            .compactMap { objects[$0["buildConfigurationList"] as? String ?? ""]?["buildConfigurations"] as? [String] }.joined()
+        #expect(!projectSettings.contains { "\(objects[$0] ?? [:])".contains("KEYBOARD_MIC") })
+
+        let ear = Self.read(Self.root.appending(path: "iPhone/Keyboard/KeyboardEar.swift")).trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(ear.hasPrefix("#if KEYBOARD_MIC") && ear.hasSuffix("#endif"))
+        for script in ["scripts/release-phone.sh", "scripts/app-store-pictures.sh"] {
+            #expect(!Self.read(Self.root.appending(path: script)).contains("VesperPhoneTest"), "\(script)")
+        }
+        #expect(Self.read(Self.root.appending(path: "scripts/release-phone.sh")).contains("-scheme VesperPhone -configuration Release"))
+    }
 }
