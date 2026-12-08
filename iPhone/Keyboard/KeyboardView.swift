@@ -1,21 +1,33 @@
 import VesperCore
 import SwiftUI
 
-/// The keyboard's look, after Wispr Flow's (SPEC.md 9.2): a bar along the top
-/// with the mic (or ✕, moving bars and ✓ while listening), and below it a
-/// letters page like Apple's, or numbers and punctuation with "again".
+/// The keyboard's look (SPEC.md 9.2): a bar along the top with the mic, and below it a letters
+/// page like Apple's, or numbers and punctuation with "again". While you talk, the dusk sky.
 struct KeyboardView: View {
     let talker: KeyboardTalker
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 0) {
-            TopBar(talker: talker)
-                .frame(height: Self.barHeight)
-                .padding(.horizontal, 8)
-            Keys(talker: talker)
-                .frame(height: KeyboardLayout.height)
+        let screen = Listening.screen(in: talker.state)
+        ZStack {
+            // One or the other: keys that are only hidden can still be found by VoiceOver.
+            if let screen {
+                ListeningView(talker: talker, isWriting: screen == .writing)
+                    // Out of the mic button, which the tick replaces.
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.85, anchor: .topTrailing).combined(with: .opacity))
+            } else {
+                VStack(spacing: 0) {
+                    TopBar(talker: talker)
+                        .frame(height: Self.barHeight)
+                        .padding(.horizontal, 8)
+                    Keys(talker: talker)
+                        .frame(height: KeyboardLayout.height)
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .transition(.opacity)
+            }
         }
-        .frame(maxHeight: .infinity, alignment: .top)
+        .animation(.easeOut(duration: 0.2), value: screen != nil)
     }
 
     private static let barHeight: CGFloat = 56
@@ -47,22 +59,13 @@ private struct TopBar: View {
 
     var body: some View {
         switch talker.state {
-        case .listening:
-            HStack(spacing: 12) {
-                roundButton("xmark", colour: Color(.systemGray3), label: "Throw away") { talker.cancel() }
-                if talker.isCommand {
-                    Label("Say what to do", systemImage: "sparkles")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.tint)
-                        .fixedSize()
-                }
-                Bars(levels: talker.levels.levels)
-                roundButton("checkmark", colour: .accentColor, label: "Finish") { talker.talk() }
-            }
-        case .writing:
+        case .writing(_?):
             HStack(spacing: 10) {
                 ProgressView()
-                Text(talker.note ?? (talker.isCommand ? "Thinking" : writingLine)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                Text(talker.note ?? "Writing once the speech model is ready. Open Vesper and keep it on screen.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
                 Spacer()
             }
             .padding(.leading, 6)
@@ -143,11 +146,6 @@ private struct TopBar: View {
         }
     }
 
-    private var writingLine: String {
-        if case .writing(_?) = talker.state { return "Writing once the speech model is ready. Open Vesper and keep it on screen." }
-        return "Writing"
-    }
-
     private var micButton: some View {
         Button { talker.talk() } label: {
             HStack(spacing: 6) {
@@ -162,35 +160,5 @@ private struct TopBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(talker.state == .needsApp ? "Turn Vesper on" : "Talk")
-    }
-
-    private func roundButton(_ symbol: String, colour: Color, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.headline.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(colour, in: .circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-}
-
-/// The moving bars while listening, like the pill on the Mac.
-private struct Bars: View {
-    let levels: [Float]
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
-                Capsule()
-                    .fill(Color.red)
-                    .frame(width: 4, height: 4 + CGFloat(level) * 30)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.easeOut(duration: 0.1), value: levels)
-        .accessibilityLabel("Listening")
     }
 }

@@ -92,7 +92,10 @@ final class KeyboardTalker {
     /// What the app is doing: the same, unless the keyboard is listening by itself (SPEC.md 9.8).
     private(set) var appState = KeyboardState.needsApp
     private(set) var note: String?
-    private(set) var levels = LevelHistory()
+    /// How loud the voice is, 0 to 1, for the starlings.
+    private(set) var level: Float = 0
+    /// The last few words said (SPEC.md 9.2).
+    private(set) var heard: String?
     /// Casual style (SPEC.md 4.7): kept between uses.
     var casual = UserDefaults.standard.bool(forKey: "casual") {
         didSet {
@@ -125,6 +128,10 @@ final class KeyboardTalker {
     /// What was selected when ✨ was tapped, so Undo can put it back.
     @ObservationIgnored private var commandSelection: String?
     @ObservationIgnored private let tapFeel = UIImpactFeedbackGenerator(style: .light)
+    /// As the finished words land.
+    @ObservationIgnored private let landedFeel = UIImpactFeedbackGenerator(style: .soft)
+    /// What the keyboard has shown since it came up: nothing yet, so no sound for what it finds.
+    @ObservationIgnored private var shown: KeyboardState?
     @ObservationIgnored private var poll: Timer?
     @ObservationIgnored private var repeatDelete: Timer?
     @ObservationIgnored private var noteTimer: Timer?
@@ -157,7 +164,8 @@ final class KeyboardTalker {
         #if KEYBOARD_MIC
         ear.trace = { [weak self] in self?.trace($0) }
         ear.changed = { [weak self] in self?.refresh() }
-        ear.heardLevel = { [weak self] in self?.levels.add($0) }
+        ear.heardLevel = { [weak self] in self?.level = min(1, max(0, $0)) }
+        ear.heardWords = { [weak self] in self?.heard = $0 }
         ear.failed = { [weak self] in self?.show($0) }
         ear.wrote = { [weak self] in self?.typeOwn($0) }
         #endif
@@ -180,6 +188,7 @@ final class KeyboardTalker {
 
     func appeared() {
         onScreen = true
+        shown = nil
         letters = true
         tapFeel.prepare()
         updateShift()
@@ -232,15 +241,18 @@ final class KeyboardTalker {
         let newState = appState
         #endif
         if state != newState { state = newState }
+        if onScreen { showedState() }
         if aiOn != (status?.ai ?? false) { aiOn.toggle() }
         // Not while the keyboard is listening by itself: that's the app's last word, not this one.
         let newCommand = state == appState && status?.command ?? false
         if isCommand != newCommand { isCommand = newCommand }
-        if state == .listening {
-            if appState == .listening, let level = status?.level { levels.add(level) }
-        } else if levels != LevelHistory() {
-            levels.clear()
+        if Listening.screen(in: state) == nil {
+            if heard != nil { heard = nil }
+        } else if state == appState, heard != status?.heard {
+            heard = status?.heard
         }
+        let newLevel: Float = if state != .listening { 0 } else if appState == .listening { min(1, max(0, status?.level ?? 0)) } else { level }
+        if level != newLevel { level = newLevel }
         if let change = screen.keepOn(ScreenAwake.inKeyboard(state, onScreen: onScreen) || (earIsGettingReady && onScreen)) { trace(change) }
 
         typeLive()
@@ -264,6 +276,7 @@ final class KeyboardTalker {
                 trace("live typing stopped part way")
             } else {
                 if pressEnter { proxy?.insertText("\n") }
+                landedFeel.impactOccurred()
                 lastTyped.typed(pressEnter ? "" : target)
                 trace("typed \(text.count) characters as you spoke\(pressEnter ? ", then Return" : "")")
             }
@@ -283,6 +296,7 @@ final class KeyboardTalker {
                 break
             }
             proxy.insertText(text)
+            landedFeel.impactOccurred()
             lastTyped.typed(text, replacing: commandSelection)
             trace("typed \(text.count) characters over the selection")
         case .note(let message):
@@ -292,10 +306,22 @@ final class KeyboardTalker {
         }
     }
 
+    /// The sound as listening starts and stops (SPEC.md 9.2).
+    private func showedState() {
+        guard shown != state else { return }
+        if Listening.screen(in: state) != nil {
+            letGoOfKeys()
+            landedFeel.prepare()
+        }
+        if let sound = Listening.sound(from: shown, to: state), status?.sounds == true { Sounds.play(sound) }
+        shown = state
+    }
+
     private func type(dictation text: String, pressEnter: Bool) {
         let proxy = keyboard?.textDocumentProxy
         let typed = Tidy.forInsertion(text, after: proxy?.documentContextBeforeInput, pressEnter: pressEnter)
         proxy?.insertText(typed)
+        landedFeel.impactOccurred()
         if pressEnter {
             proxy?.insertText("\n")
             lastTyped.typed("")

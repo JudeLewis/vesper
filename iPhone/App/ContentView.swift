@@ -57,6 +57,7 @@ struct ContentView: View {
                         Text("UK").tag(true)
                         Text("US").tag(false)
                     }
+                    Toggle("Sounds", isOn: $vesper.sounds)
                     Toggle("Autocorrect (keyboard)", isOn: $vesper.autocorrect)
                     Toggle("AI tidy-up (Apple Intelligence)", isOn: $vesper.aiTidy)
                     Toggle("Type as I speak (keyboard; turns AI tidy-up off)", isOn: $vesper.typeAsISpeak)

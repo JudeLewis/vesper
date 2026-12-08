@@ -10,6 +10,9 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<!-- The Dynamic Island while the microphone is on. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<!-- murmur://start, which the keyboard opens to start a session. -->
 	<key>CFBundleURLTypes</key>
 	<array>

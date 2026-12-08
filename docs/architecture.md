@@ -295,7 +295,7 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 ## iPhone: a faster finish (7 Dec 2026)
 
 - On an iPhone 16 a dictation of up to 4 seconds was typed 0.15 to 0.7 seconds after the tick, but one of 11 seconds or more took 1.5 to 3. Nearly all of that was Apple's model, which writes at a fixed speed (0.5 to 0.8 seconds for every 20 to 30 words) and answers one question at a time, so asking about several pieces at once gains nothing. The time had to be found while the person is still talking.
-- **ReadAhead** (VesperSpeech) reads the recording so far, from 5 seconds in and then every 2 seconds or four times as long as a reading took. It stops once a reading takes over a second, so the last one seldom waits. Each reading goes through `Tidy.dictation` as usual, with **TidyAhead** (VesperCore) as its `fix` and `tidy` steps, and the result is thrown away: all that's kept is the answers.
+- **ReadAhead** (VesperSpeech) reads the recording so far, from 5 seconds in and then every 2 seconds (1.5 from the keyboard, which shows the words; below) or four times as long as a reading took. It stops asking once a reading takes over a second, so the last one seldom waits. Each reading goes through `Tidy.dictation` as usual, with **TidyAhead** (VesperCore) as its `fix` and `tidy` steps, and the result is thrown away: all that's kept is the answers.
 - **Pieces** (TidyPieces): whole sentences, at least 18 words, never splitting brackets or quotes. Saying more only changes the last piece, so an answer about an earlier one stays good. A piece is asked about once two readings agree on it, as the speech model changes its mind about the newest words. Answers are kept by the exact words asked about, so one can never be used for words that turned out differently.
 - **At the end** the whole recording is read once more, as before, and the same steps run with a time limit. Pieces already answered cost nothing.
 - **Why not smaller pieces, or guessing at each pause**: iOS limits how often an app in the background may ask, without saying how often. iOS 27 also has new error types (`LanguageModelError` and others, instead of `GenerationError`); not knowing them, Vesper traced that limit as a plain failure.
@@ -310,6 +310,14 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 - **One text box** for the switch and all the practice, so the keyboard stays up between screens.
 - **The email practice says "new paragraph"**, as laying out emails by itself (SPEC.md 4.9) needs to know the app in front, which iOS doesn't tell a keyboard.
 - **The flock** (VesperCore) is where each bird is at a moment, and FlockVoice smooths how loud the voice is; FlockView draws it.
+
+## iPhone: the listening view, sounds and Dynamic Island (8 Dec 2026)
+
+- **Why**: while you talked, the keyboard looked almost the same as while you typed, with keys that did nothing useful and a thin row of bars. Wispr Flow's takes over the whole keyboard and shows it's hearing you (docs/rivals.md). The idea is the same; the sky, the starlings and the sounds are Vesper's own.
+- **ListeningView** takes the keys' place rather than covering them, as covered keys could still be found by VoiceOver. `Listening` (VesperCore) decides when. It shares the first run's Dusk and FlockView.
+- **The words as you talk** come from the readings ReadAhead already makes, through `show`: every 1.5 seconds, or four times as long as a reading took. Once a recording is over 15 seconds and reading it all takes over a second, only the last 15 are kept and read, for showing. The AI works alongside, so the words don't wait for it. They go to the keyboard in `PhoneStatus.heard`, as `live` does, and only the last 80 characters.
+- **Sounds** are system sounds, which the iPhone's silent switch is meant to quieten, and the start one plays in the keyboard, not the app, as the app is in the background. iOS quietens a phone's taps and system sounds while something records, so the app's audio session asks it not to (`setAllowHapticsAndSystemSoundsDuringRecording`). The microphone hears them, which the speech model ignores; but in Whisper mode the quiet voice is made louder to match the loudest thing heard, so there are none. `scripts/make-sounds.py` made them.
+- **The Dynamic Island** is a Live Activity: the app says what to show (IslandGlance, from VesperCore; `Island.swift`) and the widget, VesperIsland, draws it. It has no words in it, as anyone can see a Lock Screen. Its buttons run in the app (LiveActivityIntent), whose `IslandButtons` says what they do. iOS only lets one start with the app on screen, which is where sessions start.
 
 ## iPhone: listening in the keyboard, a test (8 Dec 2026)
 

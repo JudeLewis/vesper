@@ -16,13 +16,18 @@ public final class ReadAhead {
     /// At least this long between readings, and four times as long as a reading takes, so the
     /// phone isn't kept busy and the last reading seldom has to wait for one of these.
     static let pause: Double = 2
-    /// A recording that takes longer than this to read isn't read again until it ends.
+    /// A recording that takes longer than this to read isn't read whole again until it ends.
     static let longestReading: Double = 1
+    /// When the words are shown as you talk (SPEC.md 9.2): the first reading, and the pause between
+    /// them, are this long. Once the whole takes too long to read, only its last part is.
+    static let wordsPause: Double = 1.5
+    static let lastPart: Double = 15
 
     private let ahead: TidyAhead
     private let write: Write
     private var loop: Task<Void, Never>?
     private var reading: Task<String?, Never>?
+    private var tidying: Task<Void, Never>?
 
     /// `fix` and `tidy` say which of the AI's two steps are on.
     public init(
@@ -51,31 +56,52 @@ public final class ReadAhead {
     }
 
     /// Starts reading along. `heard` gives the sound after the first so many samples, and `read`
-    /// turns a recording into text.
+    /// turns a recording into text. `asks` is whether the AI has anything to do, and `show` gets
+    /// what's been heard each time, perhaps only the end of it.
     public func start(
-        sampleRate: Double, heard: @escaping @MainActor (Int) -> [Float], read: @escaping @MainActor ([Float]) async -> String?
+        sampleRate: Double, asks: Bool = true, heard: @escaping @MainActor (Int) -> [Float],
+        read: @escaping @MainActor ([Float]) async -> String?, show: (@MainActor (String) -> Void)? = nil
     ) {
-        loop?.cancel()
+        stop()
         let (ahead, write) = (ahead, write)
+        let pause = show == nil ? Self.pause : Self.wordsPause
         loop = Task {
             var samples: [Float] = []
-            var wait = Self.firstReading
+            var count = 0
+            let lastPart = Int(Self.lastPart * sampleRate)
+            var wait = show == nil ? Self.firstReading : Self.wordsPause
+            var tooLong = false
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(wait))
                 guard !Task.isCancelled else { return }
-                let new = heard(samples.count)
-                wait = Self.pause
+                let new = heard(count)
+                wait = pause
                 guard !new.isEmpty, sampleRate > 0 else { continue }
+                count += new.count
                 samples += new
+                if tooLong { samples.removeFirst(max(0, samples.count - lastPart)) }
                 let started = ContinuousClock.now
                 let soFar = samples
                 let reading = Task { await read(soFar) }
                 self.reading = reading
                 guard let raw = await reading.value, !Task.isCancelled else { continue }
                 let took = (ContinuousClock.now - started) / .seconds(1)
-                _ = await write(raw, { await ahead.fixSoFar($0) }, { await ahead.tidySoFar($0); return nil })
-                guard took < Self.longestReading else { return }
-                wait = max(Self.pause, took * 4)
+                show?(raw)
+                // Nothing is ready to tidy before then. One at a time, but the words don't wait for it.
+                if asks, !tooLong, self.tidying == nil, Double(count) >= Self.firstReading * sampleRate {
+                    let tidying = Task {
+                        _ = await write(raw, { await ahead.fixSoFar($0) }, { await ahead.tidySoFar($0); return nil })
+                        if !Task.isCancelled { self.tidying = nil }
+                    }
+                    self.tidying = tidying
+                    if show == nil { await tidying.value }
+                }
+                if took >= Self.longestReading {
+                    guard show != nil else { return }
+                    // Not for a slow one early on, while the phone is still warming up.
+                    if count > lastPart { tooLong = true }
+                }
+                wait = max(pause, took * 4)
             }
         }
     }
@@ -84,6 +110,8 @@ public final class ReadAhead {
     public func stop() {
         loop?.cancel()
         loop = nil
+        tidying?.cancel()
+        tidying = nil
     }
 
     /// Waits for a reading under way, so the last one doesn't share the speech model with it.

@@ -17,7 +17,7 @@ struct Dusk: View {
     }
 }
 
-/// The logo's starlings, moving with a voice (SPEC.md 9.5).
+/// The logo's starlings, moving with a voice (SPEC.md 9.2).
 struct FlockView: View {
     /// How loud the voice is now, 0 to 1.
     var level: Float

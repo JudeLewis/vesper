@@ -35,12 +35,14 @@ final class PhoneVesper {
     private(set) var recent: RecentList
     var tidy: Bool { didSet { defaults.set(tidy, forKey: "tidy"); loadModel() } }
     var british: Bool { didSet { defaults.set(british, forKey: "british"); tellKeyboard() } }
+    /// As listening starts and stops (SPEC.md 9.2).
+    var sounds: Bool { didSet { defaults.set(sounds, forKey: "sounds"); publish() } }
     /// Autocorrect and word suggestions on the keyboard (SPEC.md 9.2).
     var autocorrect: Bool { didSet { defaults.set(autocorrect, forKey: "autocorrect"); tellKeyboard() } }
     /// "Monday, no wait, I mean Tuesday" becomes "Tuesday" (SPEC.md 4.8).
     var fixCorrections: Bool { didSet { defaults.set(fixCorrections, forKey: "fixCorrections"); tellKeyboard() } }
     /// Quiet recordings made louder before the model hears them (SPEC.md 3.4).
-    var whisper: Bool { didSet { defaults.set(whisper, forKey: "whisper"); tellKeyboard() } }
+    var whisper: Bool { didSet { defaults.set(whisper, forKey: "whisper"); tellKeyboard(); publish() } }
     /// The AI tidy-up (SPEC.md 4.11) or Type as I speak on the keyboard (9.4): ticking one unticks the other.
     var aiTidy: Bool {
         get { mode.aiTidy }
@@ -63,6 +65,9 @@ final class PhoneVesper {
     private let transcriber = Transcriber()
     private let mic = SessionMic()
     private let store = Shared.store
+    @ObservationIgnored private let island = Island()
+    /// When the recording being made began.
+    @ObservationIgnored private var recordingSince: Date?
     private var flow = DictationFlow() { didSet { keepScreenOn() } }
     private var session = PhoneSession()
     /// The recording being made: the keyboard's start request, or 0 for the app's own.
@@ -82,6 +87,8 @@ final class PhoneVesper {
     /// Type as I speak (SPEC.md 9.4): the words heard so far, and the reading every second.
     private var live = LiveTranscript()
     private var liveText: LiveText?
+    /// The last few words said, for the keyboard to show while it listens (SPEC.md 9.2).
+    @ObservationIgnored private var heardWords: String?
     @ObservationIgnored private var liveLoop: Task<Void, Never>?
     /// A faster finish (SPEC.md 4.11): the AI's part done while you're still talking.
     @ObservationIgnored private var ahead: (reader: ReadAhead, model: SpeechModel)?
@@ -118,16 +125,28 @@ final class PhoneVesper {
         defaults.register(defaults: [
             // UK or US English (SPEC.md 4.1): from the phone's region until chosen.
             "tidy": true, "british": English.britishByDefault(region: Locale.current.region?.identifier), "fixCorrections": true, "whisper": false, "words": WordList.template,
-            "aiTidy": true, "typeAsISpeak": false, "autocorrect": true,
+            "aiTidy": true, "typeAsISpeak": false, "autocorrect": true, "sounds": true,
         ])
         mode = WritingMode(aiTidy: defaults.bool(forKey: "aiTidy"), typeAsISpeak: defaults.bool(forKey: "typeAsISpeak"))
         tidy = defaults.bool(forKey: "tidy")
         british = defaults.bool(forKey: "british")
         autocorrect = defaults.bool(forKey: "autocorrect")
+        sounds = defaults.bool(forKey: "sounds")
         fixCorrections = defaults.bool(forKey: "fixCorrections")
         whisper = defaults.bool(forKey: "whisper")
         recent = RecentList(items: defaults.stringArray(forKey: "recent") ?? [])
         if let last = recent.items.first { store?.saveLast(last) }
+
+        IslandButtons.turnOff = { [weak self] in
+            // It may have started listening as the button was pressed.
+            guard let self, self.flow.phase == .idle else { return }
+            self.endSession("turned off in the Dynamic Island")
+        }
+        IslandButtons.finish = { [weak self] in
+            guard let self, self.flow.handle(.stop) == .stopAndTranscribe else { return }
+            self.trace("finished in the Dynamic Island")
+            self.stopAndWrite()
+        }
 
         trace("app opened")
         tellKeyboard()
@@ -160,6 +179,10 @@ final class PhoneVesper {
         }
         loadModel()
     }
+
+    /// Not in Whisper mode: someone whispering wants quiet, and the sound, heard by the microphone,
+    /// would be far louder than the voice and stop it being made loud enough.
+    private var makesSounds: Bool { sounds && !whisper && !practisingWhisper }
 
     /// What the keyboard needs for autocorrect (SPEC.md 9.2). It reads this when it opens.
     private func tellKeyboard() {
@@ -302,6 +325,8 @@ final class PhoneVesper {
         let audio = AVAudioSession.sharedInstance()
         // Music keeps playing, through the speaker or AirPods as before; the iPhone's own microphone listens.
         try audio.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
+        // Without this, iOS keeps the whole phone's taps and sounds quiet while the microphone is on.
+        try? audio.setAllowHapticsAndSystemSoundsDuringRecording(true)
         try audio.setActive(true)
         try mic.start()
     }
@@ -441,6 +466,7 @@ final class PhoneVesper {
     private func startRecording(id: Int, casual: Bool, command: Bool, selection: String?, before: String? = nil) {
         mic.beginCapture()
         recording = id
+        recordingSince = .now
         isWhispering = whisper || practisingWhisper
         self.casual = casual
         self.command = command
@@ -452,23 +478,26 @@ final class PhoneVesper {
         let live = typeAsISpeak && !command && id != 0
         if live { startLive(id: id) }
         stopAhead()
+        heardWords = nil
         if !live, !command { startAhead() }
         result = nil
         note = nil
         session.used(at: .now)
         longestRecording?.invalidate()
-        longestRecording = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: false) { [weak self] _ in
+        longestRecording = Timer.scheduledTimer(withTimeInterval: PhoneSession.longestRecording, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.flow.handle(.stop) == .stopAndTranscribe else { return }
                 self.trace("15 minute limit")
                 self.stopAndWrite()
             }
         }
-        // The keyboard's moving bars, ten times a second.
+        // The keyboard's starlings, ten times a second.
         levelTimer?.invalidate()
         levelTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.publish() }
         }
+        // The keyboard plays its own.
+        if id == 0, makesSounds { Sounds.play(.start) }
         trace(command ? "listening for a command\(self.selection.map { " about \($0.count) selected characters" } ?? "")" : "listening")
         publish()
     }
@@ -513,16 +542,24 @@ final class PhoneVesper {
         let (rate, model) = (mic.sampleRate, model)
         let reader = newAhead()
         ahead = (reader, model)
-        guard aiAvailable, aiTidy || fixCorrections else { return }
+        let asks = aiAvailable && (aiTidy || fixCorrections)
+        // The app's own Talk button doesn't show the words.
+        let id = recording
+        guard asks || id != 0 else { return }
+        let show: @MainActor (String) -> Void = { [weak self] raw in
+            guard let self, self.flow.phase == .recording, self.recording == id else { return }
+            self.heardWords = Listening.lastWords(of: self.written(raw).text)
+        }
         reader.start(
-            sampleRate: rate,
+            sampleRate: rate, asks: asks,
             heard: { [weak self] from in self?.mic.heard(from: from) ?? [] },
             // Not unless the model is there: the dictation would wait for it twice. Nor with one that's
             // since been changed, which would load it again in place of the new one.
             read: { [weak self] samples in
                 guard let self, self.preparing == nil, self.modelProblem == nil, self.model == model else { return nil }
                 return try? await self.read(samples, sampleRate: rate, model: model)
-            })
+            },
+            show: id == 0 ? nil : show)
     }
 
     private func newAhead() -> ReadAhead {
@@ -558,10 +595,12 @@ final class PhoneVesper {
     }
 
     /// The live words as they'd be written: tidied by the fixed rules, without the AI.
-    private func shapeLive() -> Dictation {
+    private func shapeLive() -> Dictation { written(live.text) }
+
+    private func written(_ raw: String) -> Dictation {
         let words = self.words.rows.compactMap(\.entry)
         return Tidy.dictation(
-            model.withoutFillers(live.text), words: words, snippets: self.words.snippets, british: british, casual: casual, before: before)
+            model.withoutFillers(raw), words: words, snippets: self.words.snippets, british: british, casual: casual, before: before)
     }
 
     /// Call after `flow` has moved to transcribing.
@@ -582,6 +621,7 @@ final class PhoneVesper {
         let liveLoop = self.liveLoop
         self.liveLoop = nil
         liveLoop?.cancel()
+        if id == 0, makesSounds { Sounds.play(.stop) }
         trace("writing \(samples.count / max(1, Int(sampleRate))) seconds")
         publish()
         // If the session ends now (a phone call), iOS would pause the app
@@ -704,6 +744,7 @@ final class PhoneVesper {
     // MARK: Telling the keyboard
 
     private func publish(ring: Bool = true) {
+        island.show(IslandGlance(session: session, phase: flow.phase, since: recordingSince))
         guard let store else { return }
         var status = PhoneStatus()
         status.session = sessionOn
@@ -716,6 +757,8 @@ final class PhoneVesper {
         status.command = command && flow.phase != .idle ? true : nil
         status.ai = aiAvailable
         status.live = flow.phase != .idle ? liveText : nil
+        status.heard = flow.phase != .idle ? heardWords : nil
+        status.sounds = makesSounds
         store.save(status)
         if ring { Bell.ring(Bell.toKeyboard) }
     }

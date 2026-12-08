@@ -80,7 +80,7 @@ public struct PhoneStatus: Codable, Equatable, Sendable {
     /// quiet, iOS has closed the app and the keyboard must open it again.
     public var heartbeat = Date.distantPast
     public var result: PhoneResult?
-    /// How loud the microphone is while listening, 0 to about 1, for the keyboard's bars.
+    /// How loud the microphone is while listening, 0 to about 1, for the keyboard's starlings.
     public var level: Float?
     /// The recording being made or written is a Command Mode instruction.
     public var command: Bool?
@@ -88,6 +88,10 @@ public struct PhoneStatus: Codable, Equatable, Sendable {
     public var ai: Bool?
     /// Type as I speak (SPEC.md 9.4): the words so far of the recording being made, tidied.
     public var live: LiveText?
+    /// The last few words said, for the keyboard to show while it listens (SPEC.md 9.2).
+    public var heard: String?
+    /// Whether the keyboard makes its sounds (SPEC.md 9.2).
+    public var sounds: Bool?
 
     public init() {}
 }
@@ -185,7 +189,7 @@ public enum ScreenAwake {
         gettingReady || phase != .idle
     }
 
-    /// The keyboard (9.4): while it's on screen showing the bars or "Writing". Not once it's
+    /// The keyboard (9.4): while it's on screen showing "Listening" or "Writing". Not once it's
     /// closed, though the app goes on listening and ringing it.
     public static func inKeyboard(_ state: KeyboardState, onScreen: Bool) -> Bool {
         guard onScreen else { return false }
@@ -340,27 +344,12 @@ public struct LastTyped: Equatable, Sendable {
     }
 }
 
-/// The keyboard's moving bars: the last few loudness readings, newest last.
-public struct LevelHistory: Equatable, Sendable {
-    public static let bars = 16
-    public private(set) var levels = [Float](repeating: 0, count: bars)
-
-    public init() {}
-
-    public mutating func add(_ level: Float) {
-        levels.removeFirst()
-        levels.append(min(1, max(0, level)))
-    }
-
-    public mutating func clear() {
-        levels = [Float](repeating: 0, count: Self.bars)
-    }
-}
-
 /// A keyboard session: the microphone stays on so Talk works without opening
 /// the app each time. It ends after 10 minutes without a dictation.
 public struct PhoneSession: Equatable, Sendable {
     public static let idleLimit: TimeInterval = 10 * 60
+    /// A recording stops by itself after this long.
+    public static let longestRecording: TimeInterval = 15 * 60
 
     public private(set) var lastUsed: Date?
 

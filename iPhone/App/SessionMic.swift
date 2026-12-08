@@ -24,7 +24,7 @@ final class SessionMic {
 
     var isRunning: Bool { engine.isRunning }
 
-    /// Loudness while capturing, 0 to about 1, for the keyboard's bars.
+    /// Loudness while capturing, 0 to about 1, for the keyboard's starlings.
     var level: Float { captured.withLock { $0.level } }
 
     /// Also used to restart after iOS changes the microphone (AirPods in or out).

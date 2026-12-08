@@ -15,7 +15,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 - Swift 6.2 and Swift Package Manager for the Mac app, with no Xcode project. Everything is plain text files.
 - Apple's FoundationModels (Apple Intelligence, on the Mac, free and offline) for the AI tidy-up, Command Mode and fixing self-corrections.
 - AppKit for the menu bar, the event tap and the floating pill; SwiftUI inside the pill and the word list window.
-- iPhone: an app and a keyboard extension in SwiftUI and UIKit, built from iPhone/Vesper.xcodeproj (written by hand; its folders App, Keyboard and Shared are picked up automatically, so new files need no project edits). It uses VesperCore and VesperSpeech from the Swift package.
+- iPhone: an app and a keyboard extension in SwiftUI and UIKit, built from iPhone/Vesper.xcodeproj (written by hand; its folders App, Keyboard, Shared, Island and Activity are picked up automatically, so new files need no project edits). It uses VesperCore and VesperSpeech from the Swift package.
 - FluidAudio (github.com/FluidInference/FluidAudio) for speech to text, with `traits: []` so only its speech-to-text part is built.
 - Sparkle (pinned to 2.10.1) for the Mac app's automatic updates; make-app.sh puts it in Contents/Frameworks, and its tools are in .build/artifacts/sparkle/Sparkle/bin.
 - Swift Testing for unit tests (`import Testing`, `@Test`, `#expect`).
@@ -76,6 +76,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   SetUp.swift              The Mac's set-up window: each step's state and button, and when it opens
   FirstRun.swift           iPhone: the first run's screens, and which comes next
   Flock.swift              iPhone: the logo's starlings, moving with your voice
+  Listening.swift          iPhone: the keyboard's listening view and sounds, and what the Dynamic Island shows
   PhoneLink.swift          iPhone: what the keyboard shows, sends and types; the letters page's shift and capitals; the 10 minute session
   KeyboardLayout.swift     iPhone keyboard: where each key is, and what fingers on them press
   SmartKeys.swift          iPhone keyboard: which letter a touch meant, by what's likely next
@@ -109,17 +110,18 @@ Sources/Vesper/            The app: wires the logic to the Mac
   Microphones.swift        The Mac's microphones (Core Audio) and whether the lid is shut
   Log.swift                The app's log: Fn timings and what Vesper did, never words or typed keys
 iPhone/                    The iPhone app and keyboard
-  Vesper.xcodeproj         VesperPhone (the app) and VesperKeyboard; VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
-  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen (ContentView), the first run (FirstRunModel, FirstRunView)
-  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit) and SuggestionBar; KeyboardEar (the test only); words.txt, its word list (made by scripts/make-word-list.py)
-  Shared/                  The shared folder, Bell (nudges between app and keyboard) and FlockView (the starlings, and the dusk colours)
+  Vesper.xcodeproj         VesperPhone (the app), VesperKeyboard and VesperIsland (the Dynamic Island); VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
+  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen (ContentView), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
+  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit), SuggestionBar and ListeningView; KeyboardEar (the test only); words.txt, its word list (made by scripts/make-word-list.py)
+  Shared/                  The shared folder, Bell (nudges between app and keyboard), FlockView (the starlings, and the dusk colours) and Sounds
+  Activity/, Island/       The Dynamic Island and Lock Screen: what's shared by app and widget, and the widget
   Config/                  Info.plist and entitlements for each target
   Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh
 Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests checks project rules
 Resources/Info.plist       Name Vesper, bundle id com.judelewis.murmur; menu bar only; microphone reason
 Resources/Vesper.entitlements  Microphone and Contacts under the hardened runtime, for releases
 Resources/Logo/vesper.svg  The logo (starlings at dusk); scripts/make-icons.sh turns it into both app icons
-scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-word-list.py; logged-in-session.zsh (signing over SSH)
+scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-sounds.py, make-word-list.py; logged-in-session.zsh (signing over SSH)
 docs/architecture.md       How a dictation works step by step, where things live, and why
 docs/rivals.md             What other dictation apps do; a monthly check adds to it
 docs/app-store.md          The iPhone app's App Store and TestFlight text, and the notes for Apple's review

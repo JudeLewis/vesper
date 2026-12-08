@@ -19,6 +19,7 @@ final class KeyboardEarModel {
     @ObservationIgnored var failed: (String) -> Void = { _ in }
     @ObservationIgnored var changed: () -> Void = {}
     @ObservationIgnored var heardLevel: (Float) -> Void = { _ in }
+    @ObservationIgnored var heardWords: (String) -> Void = { _ in }
     @ObservationIgnored var trace: (String) -> Void = { _ in }
 
     /// One for as long as iOS keeps the keyboard running, though it's opened many times.
@@ -119,18 +120,22 @@ final class KeyboardEarModel {
                     fix: fix, tidy: tidy)
             })
         self.ahead = ahead
-        if OnDeviceAI.isAvailable, settings.aiTidy || settings.fixCorrections {
-            ahead.start(
-                sampleRate: sampleRate,
-                heard: { [weak self] from in
-                    guard let self, from < self.samples.count else { return [] }
-                    return Array(self.samples[from...])
-                },
-                read: { [weak self] samples in
-                    guard let self, Self.loading == nil, Self.transcriber != nil else { return nil }
-                    return try? await self.read(samples)
-                })
-        }
+        ahead.start(
+            sampleRate: sampleRate, asks: OnDeviceAI.isAvailable && (settings.aiTidy || settings.fixCorrections),
+            heard: { [weak self] from in
+                guard let self, from < self.samples.count else { return [] }
+                return Array(self.samples[from...])
+            },
+            read: { [weak self] samples in
+                guard let self, Self.loading == nil, Self.transcriber != nil else { return nil }
+                return try? await self.read(samples)
+            },
+            show: { [weak self] raw in
+                guard let self, self.turn == turn, self.phase == .listening else { return }
+                let dictation = Tidy.dictation(
+                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, casual: casual, before: before)
+                self.heardWords(Listening.lastWords(of: dictation.text))
+            })
     }
 
     func finish() {

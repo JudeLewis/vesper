@@ -380,7 +380,7 @@ Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, wh
   - A status line: "Getting ready…" while the speech model downloads and gets ready (no number and never "downloading", as on the Mac, 7.5), "Ready", or "Ready. Keyboard on: it turns off 10 minutes after your last dictation." with a "Turn off now" button. Both of the last start with "Ready", as the card and the keyboard say to wait until the app says Ready.
   - A big Talk button: tap to start, tap to stop. The text shows underneath and is copied, ready to paste anywhere. If no keyboard session was on, the microphone goes off again once the text is written.
   - Recent: the last 10 dictations. Tap one to copy it.
-  - Tidy speech (drops um and er), on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). English: UK or US, from the phone's region to start with (4.1). Autocorrect (keyboard), on to start with (9.2). AI tidy-up (Apple Intelligence), on to start with (4.11), and Type as I speak (keyboard; turns AI tidy-up off), off to start with (9.4): ticking one unticks the other. Fix “no wait, I mean” (Apple Intelligence), on to start with (4.8), and Whisper mode (for speaking quietly), off to start with (3.4).
+  - Tidy speech (drops um and er), on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). English: UK or US, from the phone's region to start with (4.1). Sounds, on to start with (9.2). Autocorrect (keyboard), on to start with (9.2). AI tidy-up (Apple Intelligence), on to start with (4.11), and Type as I speak (keyboard; turns AI tidy-up off), off to start with (9.4): ticking one unticks the other. Fix “no wait, I mean” (Apple Intelligence), on to start with (4.8), and Whisper mode (for speaking quietly), off to start with (3.4).
   - Word list and snippets: the same screen as the Mac's window (4.2 and 4.5). Changes work from the next dictation.
   - Setting up the keyboard: "Show me, step by step" (the first run again, 9.5), the same steps in words, and a button that opens Vesper's page in Settings.
 - The first time it opens, the speech model downloads (Ultra, about 600 MB, best on Wi-Fi; Bark 3.0 Clean before 7 Dec 2026, which is removed once Ultra is ready, and used until then if Ultra can't be downloaded), then gets ready for the iPhone's chip. That takes one to a few minutes, and again after every update, because iOS throws away the prepared copy when the app is reinstalled. After that it is ready in under a second each time the app opens.
@@ -389,7 +389,7 @@ Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, wh
 ### 9.2 The Vesper keyboard
 
 - Switch to it with 🌐 in any app. Tap 🌐 again to go back to Apple's keyboard.
-- Laid out like Wispr Flow's keyboard. Along the top, a bar: the "Aa" casual switch on the left (4.7), a status line, a grey "turn mic off" button (a crossed-out mic, only while a session is on and nothing is being said or written), a ✨ button for Command Mode (9.7; only when Apple Intelligence is on and a dictation could start), and a blue mic button on the right. Straight after a dictation, while it can still be taken back out, an undo button joins them (9.4). Below, two pages of keys, both the same height (added 1 Dec 2026, so a slip can be put right without changing keyboard):
+- Along the top, a bar: the "Aa" casual switch on the left (4.7), a status line, a grey "turn mic off" button (a crossed-out mic, only while a session is on and nothing is being said or written), a ✨ button for Command Mode (9.7; only when Apple Intelligence is on and a dictation could start), and a blue mic button on the right. Straight after a dictation, while it can still be taken back out, an undo button joins them (9.4). Below, two pages of keys, both the same height (added 1 Dec 2026, so a slip can be put right without changing keyboard):
   - **Letters**, shown each time the keyboard opens: q to p, a to l, then shift, z to m and delete (hold to repeat); then 123, a wide space bar, a full stop and return. Shift gives one capital; two quick taps (within 0.35 seconds) turn on caps lock, until shift is tapped again. A capital comes by itself at the start of a text box, after a new line, and after . ? or ! and a space, unless the text box asks otherwise (none in email and web address boxes; every word in name boxes). The letters on the keys show as capitals when the next one will be.
   - **123**, like the iPhone's own number keys: 1 to 0; - / : ; ( ) £ & @ "; undo, . , ? ! ' and delete; then ABC (back to the letters), "again", space and return. Space or ' goes back to the letters by itself.
   - A 🌐 key is added on iPhones that don't show their own below the keyboard. Keys give a light tap you can feel. What's typed on the keys is never kept or traced: only the word being typed, the last correction and the last swiped word (with what else it could have been) are held, in memory, until the keyboard closes.
@@ -401,10 +401,16 @@ Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, wh
 - The top bar:
   - No session: "Tap the mic to turn Vesper on", and the mic button says Start.
   - Ready: "Tap the mic to talk". While the model is still getting ready: "The speech model is getting ready. Open Vesper and keep it on screen until it says Ready." Talking still works; the text comes once the model is ready.
-  - Listening: ✕ on the left to throw the recording away, red bars that move with your voice, and ✓ on the right to finish.
-  - Writing: a spinner and "Writing", or "Writing once the speech model is ready. Open Vesper and keep it on screen."
+  - Writing, if the speech model is still getting ready: a spinner and "Writing once the speech model is ready. Open Vesper and keep it on screen."
   - For a few seconds after a dictation: "Didn't catch that." or what went wrong. After tapping "Aa": what casual style does.
   - Without Full Access: "Vesper needs Full Access: open the Vesper app and follow Setting up."
+- **Listening** (8 Dec 2026). While you talk, the bar and keys give way to the logo's dusk sky, the same size, so nothing on screen moves:
+  - Its starlings follow your voice: the louder you are, the more they spread out.
+  - ✕ at the top left throws the recording away, ✓ at the top right finishes, and "Listening" is between them ("Say what to do" in Command Mode).
+  - At the bottom, the last few words you said, a second or two behind; until then, "Tap the tick when you've finished". They're only to look at: nothing is typed until you finish, and the finished text can differ. None in Command Mode, or with Type as I speak, which types them.
+  - While it's written out, the starlings settle and it says "Writing" (or "Thinking"). Then the keys come back.
+  - With Reduce Motion on in iOS, the starlings only spread and settle, and the change is a fade.
+- **Sounds** (8 Dec 2026): two soft notes going up as it starts listening, and down as you finish. None when a recording is thrown away, or in Whisper mode (3.4), where they would drown out the voice. "Sounds" in the app turns them off. Your finished words land with a tap you can feel.
 
 ### 9.3 Keyboard sessions
 
@@ -415,6 +421,7 @@ Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, wh
 - If the microphone stops without warning, the app starts it again within 2 seconds, or ends the session so the keyboard knows.
 - iOS can close the app in the background (more likely in Low Power Mode). The keyboard notices within 6 seconds and goes back to "Tap the mic to turn Vesper on".
 - Music and podcasts keep playing during a session, so they can end up in a dictation.
+- **The Dynamic Island and Lock Screen** (8 Dec 2026) show a session while it's on: a few of the starlings with a microphone, or how long it's been listening. Press and hold the island, or look at the Lock Screen, for when the microphone goes off by itself and a button: turn it off, or ✓ to finish while it's listening. Never any words. If iOS closes the app, it says "Vesper is off". They can be turned off in Settings, Vesper, Live Activities.
 
 ### 9.4 Talking from the keyboard
 
@@ -424,9 +431,9 @@ Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, wh
 - Snippets, "new line", "new paragraph" and casual style work as on the Mac (4.5 to 4.7). "Press enter" at the end types a Return after the text, which sends in apps where Return sends; that dictation can't be undone.
 - A space goes after the text, and before it too if it would otherwise join the word or punctuation in front. No space after an opening bracket or quote, @, # or /.
 - Only the keyboard that started a dictation types it, once. If the keyboard closes before the text is ready, the text isn't typed anywhere; it's in Recent in the app.
-- If the keyboard closes while listening, Vesper keeps listening. The next time the keyboard opens it shows the moving bars; tap ✓ and the text is typed there.
+- If the keyboard closes while listening, Vesper keeps listening. The next time the keyboard opens it shows Listening; tap ✓ and the text is typed there.
 - A recording stops by itself after 15 minutes and is written out as usual.
-- The screen stays on while the keyboard shows the bars or "Writing" (added 1 Dec 2026), as you don't touch it while you talk and Auto-Lock would turn it off mid-sentence. iOS gives keyboards no proper way to do this, so the keyboard tries two: the idle timer, through the app object (as for opening the app), and a tiny silent video, too small and faint to see, as playing video keeps the screen on. It's silent and mixes with other sound, so music and the microphone carry on. The trace says which started. On an iPhone 16 (iOS 27) both started and the screen stayed on through a minute's dictation with Auto-Lock at 30 seconds (1 Dec 2026); it stayed on with an iPhone 15 (iOS 26) too. If the screen does turn off, Vesper keeps listening: unlock, and tap ✓.
+- The screen stays on while the keyboard shows "Listening" or "Writing" (added 1 Dec 2026), as you don't touch it while you talk and Auto-Lock would turn it off mid-sentence. iOS gives keyboards no proper way to do this, so the keyboard tries two: the idle timer, through the app object (as for opening the app), and a tiny silent video, too small and faint to see, as playing video keeps the screen on. It's silent and mixes with other sound, so music and the microphone carry on. The trace says which started. On an iPhone 16 (iOS 27) both started and the screen stayed on through a minute's dictation with Auto-Lock at 30 seconds (1 Dec 2026); it stayed on with an iPhone 15 (iOS 26) too. If the screen does turn off, Vesper keeps listening: unlock, and tap ✓.
 - **Type as I speak** (added 18 Nov 2026, off to start with, in the app's Settings): the keyboard types your words while you talk, a second or two behind, as on the Mac (2.9). The app reads the whole recording again about once a second and the keyboard types new words and corrects the last few. When you tap ✓, the keyboard makes what it typed match the finished text. If you move the cursor or type while it's going, it stops typing for that dictation, leaves what's there, and says the whole dictation is in Recent in the app. Not for the app's own Talk button or Command Mode. It needs the whole dictation for the AI tidy-up, so ticking it unticks AI tidy-up, and the "no wait, I mean" fix is off while it's on, as on the Mac. If the keyboard is closed and opened again while you talk, the new one doesn't type live; at ✓ it says the whole dictation is in Recent in the app, rather than type it on top of the part already typed. Whisper mode works with it.
 
 ### 9.5 Setting up on iPhone
@@ -465,7 +472,7 @@ The app and the keyboard each keep a list of their last 200 events with times ("
 
 Only in a test build (`./scripts/install-phone.sh --test`), never in the one that goes to the App Store or TestFlight, as Apple could take against it. It tries doing without the jump to the Vesper app.
 
-- With no session on, the mic says nothing about starting: tap it and the keyboard itself listens, then turns the speech into text and types it. ✕, ✓, the bars, casual style, the word list, snippets, the AI tidy-up and the "no wait" fix are as usual. No Type as I speak or Command Mode.
+- With no session on, the mic says nothing about starting: tap it and the keyboard itself listens, then turns the speech into text and types it. ✕, ✓, the listening view, casual style, the word list, snippets, the AI tidy-up and the "no wait" fix are as usual. No Type as I speak or Command Mode.
 - With a session on (9.3), the app listens as usual.
 - The speech model has to get ready in the keyboard too, once after each install. Until then the mic opens the app, and the bar says to keep the keyboard open for a few minutes.
 - The microphone is on only between tapping the mic and ✓ or ✕, and iOS shows the orange dot. Nothing is sent online.

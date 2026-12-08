@@ -269,7 +269,7 @@ struct DuckingTests {
     }
 }
 
-@Suite("9.4 Talking from the keyboard: undo, bars and Return")
+@Suite("9.4 Talking from the keyboard: undo and Return")
 struct KeyboardExtrasTests {
     @Test func undoTakesTheLastDictationBackOut() {
         var last = LastTyped()
@@ -291,15 +291,6 @@ struct KeyboardExtrasTests {
         last.typed("Hello there. ")
         #expect(last.undo(before: "Hello there. And more") == nil)
         #expect(last.undo(before: nil) == nil)
-    }
-
-    @Test func barsKeepTheLatestLevels() {
-        var history = LevelHistory()
-        for level in [0.1, 0.5, 2.0] as [Float] { history.add(level) }
-        #expect(history.levels.count == LevelHistory.bars)
-        #expect(history.levels.suffix(3) == [0.1, 0.5, 1.0])
-        history.clear()
-        #expect(history.levels.allSatisfy { $0 == 0 })
     }
 
     @Test func pressEnterIsPassedOn() {

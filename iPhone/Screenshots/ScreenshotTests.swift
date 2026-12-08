@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Takes the App Store pictures in the iPhone simulator (docs/app-store.md, Screenshots).
@@ -16,8 +17,29 @@ final class ScreenshotTests: XCTestCase {
         guard let folder = ProcessInfo.processInfo.environment["SHOTS"] else {
             return XCTFail("No folder for the pictures: run scripts/app-store-pictures.sh")
         }
-        let data = XCUIScreen.main.screenshot().pngRepresentation
-        XCTAssertNoThrow(try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")))
+        let data = withoutNumber(XCUIScreen.main.screenshot().image).pngData()
+        XCTAssertNoThrow(try data?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")))
+    }
+
+    /// The simulator's Messages heads the conversation with the made-up contact's number. Their
+    /// name goes there instead, as on a real iPhone.
+    private func withoutNumber(_ picture: UIImage) -> UIImage {
+        let title = messages.buttons["ConversationTitle"]
+        guard messages.state == .runningForeground, title.exists else { return picture }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = picture.scale
+        format.opaque = true // the App Store refuses pictures with see-through parts
+        format.preferredRange = .standard
+        return UIGraphicsImageRenderer(size: picture.size, format: format).image { _ in
+            picture.draw(at: .zero)
+            let pill = title.frame.insetBy(dx: 3, dy: 3)
+            UIColor.white.setFill()
+            UIBezierPath(roundedRect: pill, cornerRadius: pill.height / 2).fill()
+            let name = NSAttributedString(
+                string: "Sam Taylor", attributes: [.font: UIFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: UIColor.black])
+            let size = name.size()
+            name.draw(at: CGPoint(x: pill.midX - size.width / 2, y: pill.midY - size.height / 2))
+        }
     }
 
     /// Waits for an element's value, such as a switch turning on.
@@ -119,7 +141,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertFalse((field.value as? String ?? "").contains("table"), "Last run's words are still in the message")
         talk.tap()
         XCTAssertTrue(messages.buttons["Finish"].waitForExistence(timeout: 10), messages.debugDescription)
-        sleep(17) // the 16 bars fill up, one a second
+        sleep(5) // a few words, and the starlings spread out
         save("1-listening")
 
         messages.buttons["Finish"].tap()

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The logo's starlings, moving as you talk (SPEC.md 9.5): where each bird is, and how
+/// The logo's starlings, moving as you talk (SPEC.md 9.2): where each bird is, and how
 /// the flock follows your voice. Places are 0 to 1 across and down.
 public struct Flock: Sendable {
     public struct Bird: Equatable, Sendable {

@@ -115,7 +115,7 @@ struct FirstRunTests {
     }
 }
 
-@Suite("9.5 Setting up on iPhone: the flock")
+@Suite("9.2 The Vesper keyboard: the flock")
 struct FlockTests {
     @Test func theSameBirdsEachTime() {
         #expect(Flock(count: 50).birds == Flock(count: 50).birds)

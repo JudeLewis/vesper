@@ -95,7 +95,7 @@ import json, math, os, sys, time
 folder = sys.argv[1]
 text = "Running about ten minutes late, sorry! Grab us a table by the window and I'll be there by 7:30."
 status = {"session": True, "phase": "idle", "recording": 0, "ai": True}
-last, finish_at = 0, None
+last, finish_at, began = 0, None, 0
 parent = os.getppid()
 while os.getppid() == parent:  # stops if the script is gone
     try:
@@ -107,6 +107,7 @@ while os.getppid() == parent:  # stops if the script is gone
         last = request["id"]
         if request["kind"] == "start":
             status.update(phase="recording", recording=last)
+            began = time.time()
         elif request["kind"] == "stop":
             status.update(phase="transcribing")
             finish_at = time.time() + 1
@@ -116,6 +117,8 @@ while os.getppid() == parent:  # stops if the script is gone
     now = time.time()
     status["heartbeat"] = now - 978307200  # seconds since 2001, as Swift's JSONEncoder writes dates
     status["level"] = 0.45 + 0.35 * math.sin(now * 2.3) * math.sin(now * 0.7) if status["phase"] == "recording" else None
+    said = " ".join(text.split()[: int((now - began) * 3)][-12:])
+    status["heard"] = said or None if status["phase"] != "idle" else None
     temp = os.path.join(folder, "status.tmp")
     with open(temp, "w") as f:
         json.dump({k: v for k, v in status.items() if v is not None}, f)
