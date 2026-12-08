@@ -382,7 +382,7 @@ Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, wh
   - Recent: the last 10 dictations. Tap one to copy it.
   - Tidy speech (drops um and er), on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). English: UK or US, from the phone's region to start with (4.1). Autocorrect (keyboard), on to start with (9.2). AI tidy-up (Apple Intelligence), on to start with (4.11), and Type as I speak (keyboard; turns AI tidy-up off), off to start with (9.4): ticking one unticks the other. Fix “no wait, I mean” (Apple Intelligence), on to start with (4.8), and Whisper mode (for speaking quietly), off to start with (3.4).
   - Word list and snippets: the same screen as the Mac's window (4.2 and 4.5). Changes work from the next dictation.
-  - Setting up the keyboard: the steps in 9.5, with a button that opens Vesper's page in Settings.
+  - Setting up the keyboard: "Show me, step by step" (the first run again, 9.5), the same steps in words, and a button that opens Vesper's page in Settings.
 - The first time it opens, the speech model downloads (Ultra, about 600 MB, best on Wi-Fi; Bark 3.0 Clean before 7 Dec 2026, which is removed once Ultra is ready, and used until then if Ultra can't be downloaded), then gets ready for the iPhone's chip. That takes one to a few minutes, and again after every update, because iOS throws away the prepared copy when the app is reinstalled. After that it is ready in under a second each time the app opens.
 - While it gets ready, a "Getting Vesper ready" card at the top shows a spinner and a timer, says "The first time, and after each update, this takes a few minutes. Keep this screen open; it stays awake by itself.", and (when the keyboard opened the app) to tap ◀ once it says Ready. The screen stays awake by itself until then, and while the app's own Talk button is listening or writing (1 Dec 2026).
 
@@ -430,6 +430,19 @@ Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, wh
 - **Type as I speak** (added 18 Nov 2026, off to start with, in the app's Settings): the keyboard types your words while you talk, a second or two behind, as on the Mac (2.9). The app reads the whole recording again about once a second and the keyboard types new words and corrects the last few. When you tap ✓, the keyboard makes what it typed match the finished text. If you move the cursor or type while it's going, it stops typing for that dictation, leaves what's there, and says the whole dictation is in Recent in the app. Not for the app's own Talk button or Command Mode. It needs the whole dictation for the AI tidy-up, so ticking it unticks AI tidy-up, and the "no wait, I mean" fix is off while it's on, as on the Mac. If the keyboard is closed and opened again while you talk, the new one doesn't type live; at ✓ it says the whole dictation is in Recent in the app, rather than type it on top of the part already typed. Whisper mode works with it.
 
 ### 9.5 Setting up on iPhone
+
+The **first run** (8 Dec 2026) fills the screen the first time Vesper opens, in the logo's dusk colours with its starlings moving. One thing on each screen, a line along the top for how far you've got, a way back, and Skip:
+
+- **Welcome**: "Say it, and it's typed", and Get started.
+- **Microphone** and **keyboard**: a button that asks iOS, or opens Vesper's page in Settings. Each ticks itself once it's done and the next screen comes. Either is left out if it's done already. The speech model gets ready meanwhile, and a line at the bottom says so.
+- **Nearly there**: only if the speech model still isn't ready, with a timer. If it can't be downloaded, it says so, with Try again.
+- **Switch to Vesper**: a text box with the keyboard up, and how to choose Vesper with 🌐. It ticks itself when the keyboard comes up with Full Access. The microphone session (9.3) starts here, so the mic listens straight away.
+- **Practice**: a message, an email (saying "new paragraph") and a whisper (with Whisper mode on, just for that screen, and a switch to keep it on). Each shows a sentence to say. "Next" comes once there's anything in the box; what it says isn't checked.
+- **You're all set**: how to dictate anywhere. If the microphone or keyboard was skipped there's no practice, and it says where to carry on.
+
+Closing the app midway carries on from the same screen (from "Switch to Vesper", if it was in the practice). If the keyboard in another app opens Vesper, the first run gets out of the way until the app next starts. People who had Vesper before it existed don't get it; "Show me, step by step" in the app runs it again.
+
+By hand, or for a build of your own:
 
 1. Install from a Mac with `./scripts/install-phone.sh`, with the iPhone plugged in or on the same Wi-Fi. For another iPhone, pass its id: `./scripts/install-phone.sh <id>`. The first time, that phone taps Trust for the Mac and turns on Developer Mode (Settings, Privacy & Security), and the install adds it to the Apple team. An iPhone without Apple Intelligence (an iPhone 15, say) dictates as usual, without the AI tidy-up, Command Mode or the "no wait" fix. (First done for an iPhone 15 on 1 Dec 2026.)
 2. Open Vesper, allow the microphone, and wait for "Ready".

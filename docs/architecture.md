@@ -302,6 +302,15 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 - **Why not skip the AI when the text looks fine**: there's no safe way to tell. It changed about half of the dictations, and the ones that needed it looked no different to the rules.
 - On the Mac mini, `Vesper --ahead` went from 2.82 to 0.91 seconds on one recording and from 2.74 to 0.70 on another with a self-correction. The Mac app doesn't use it yet.
 
+## iPhone: the first run (8 Dec 2026)
+
+- **Why**: setting up was five lines of text at the bottom of a settings page, and the first try at dictating was in someone's real messages. Wispr Flow's first run (docs/rivals.md) shows one thing at a time and then lets you practise. The idea is the same; the look and words are Vesper's own.
+- **FirstRun** (VesperCore) decides which screen comes next from what's true now (FirstRunFacts), so set-up that's already done is never asked for. FirstRunModel looks once a second, as iOS doesn't say when something changes in Settings.
+- **Whether the keyboard is on** comes from iOS's own list of keyboards (`AppleKeyboards` in the app's defaults, which other keyboard apps also read). **Full Access** can't be asked about from the app, so the keyboard writes the time it opened in the shared folder, which it can only do with Full Access.
+- **One text box** for the switch and all the practice, so the keyboard stays up between screens.
+- **The email practice says "new paragraph"**, as laying out emails by itself (SPEC.md 4.9) needs to know the app in front, which iOS doesn't tell a keyboard.
+- **The flock** (VesperCore) is where each bird is at a moment, and FlockVoice smooths how loud the voice is; FlockView draws it.
+
 ## iPhone: listening in the keyboard, a test (8 Dec 2026)
 
 iOS refuses a keyboard the microphone, so the first dictation of a session jumps to the Vesper app and back (SPEC.md 9.3). Other keyboards have found a way round it, so there's a test of it (SPEC.md 9.8).

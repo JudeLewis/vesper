@@ -21,6 +21,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Swipe typing on the keyboard: slide a finger through a word's letters and lift. Other words it could have been show above the keys, and one delete takes it out.
 - A smoother keyboard: keys respond faster and no longer stutter in quick typing.
 - Parakeet Ultra, the Mac's speech model, on the iPhone too: fewer mistakes, for a 600 MB download.
+- A first run, one thing on each screen: the microphone, the keyboard (each ticks itself when it's done), then practice with a message, an email and a whisper. "Show me, step by step" in the app runs it again.
 - Long dictations finish sooner: the AI tidy-up works on each sentence while you're still talking, so there's only the last to wait for.
 - The screen stays on while you dictate.
 - The app and keyboard work on iPhones without Apple Intelligence (no AI tidy-up there).

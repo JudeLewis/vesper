@@ -74,6 +74,8 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   LiveTyping.swift         Type as I speak: which words to show, corrections, and what to delete and type
   Context.swift            Emails laid out as emails, "scratch that", and quieter voices left out
   SetUp.swift              The Mac's set-up window: each step's state and button, and when it opens
+  FirstRun.swift           iPhone: the first run's screens, and which comes next
+  Flock.swift              iPhone: the logo's starlings, moving with your voice
   PhoneLink.swift          iPhone: what the keyboard shows, sends and types; the letters page's shift and capitals; the 10 minute session
   KeyboardLayout.swift     iPhone keyboard: where each key is, and what fingers on them press
   SmartKeys.swift          iPhone keyboard: which letter a touch meant, by what's likely next
@@ -108,9 +110,9 @@ Sources/Vesper/            The app: wires the logic to the Mac
   Log.swift                The app's log: Fn timings and what Vesper did, never words or typed keys
 iPhone/                    The iPhone app and keyboard
   Vesper.xcodeproj         VesperPhone (the app) and VesperKeyboard; VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
-  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen
+  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen (ContentView), the first run (FirstRunModel, FirstRunView)
   Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit) and SuggestionBar; KeyboardEar (the test only); words.txt, its word list (made by scripts/make-word-list.py)
-  Shared/                  The shared folder and Bell (nudges between app and keyboard)
+  Shared/                  The shared folder, Bell (nudges between app and keyboard) and FlockView (the starlings, and the dusk colours)
   Config/                  Info.plist and entitlements for each target
   Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh
 Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests checks project rules

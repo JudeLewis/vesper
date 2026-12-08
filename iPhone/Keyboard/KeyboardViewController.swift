@@ -195,6 +195,9 @@ final class KeyboardTalker {
         poll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        // For the app's first run (SPEC.md 9.5), which looks every second. No ring: a newly started
+        // app would take the last request for a new one.
+        if keyboard?.hasFullAccess == true { Shared.store?.saveKeyboardOpened(at: .now) }
         #if KEYBOARD_MIC
         if let keyboard { ear.appeared(in: keyboard.view, fullAccess: keyboard.hasFullAccess) }
         #endif

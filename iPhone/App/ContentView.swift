@@ -6,6 +6,7 @@ import UIKit
 /// The Vesper app's one screen (SPEC.md 9.1).
 struct ContentView: View {
     @Bindable var vesper: PhoneVesper
+    let firstRun: FirstRunModel
 
     var body: some View {
         NavigationStack {
@@ -72,6 +73,7 @@ struct ContentView: View {
                 }
 
                 Section("Setting up the keyboard") {
+                    Button("Show me, step by step") { firstRun.start() }
                     Text("1. Tap Open Settings below.\n2. Tap Keyboards.\n3. Turn on Vesper, then Allow Full Access.\n4. In any app, tap 🌐 under the keyboard to switch to Vesper.")
                     Text("Full Access lets the keyboard and this app share a few small files. Vesper's keyboard sends nothing online.")
                         .font(.footnote)

@@ -10,7 +10,6 @@ Live work only. Finished items move to archive/.
 - [ ] iPhone: five ideas from the Wispr Flow study (docs/rivals.md), all picked on 7 Dec 2026, in this order:
   - [ ] A faster finish (archive/2026-12-07-iphone-smoother.md): check the times on a real iPhone.
   - [ ] Listening in the keyboard, with no jump to the app: the test is built (SPEC.md 9.8), kept out of the App Store version. Left: try it on a real iPhone, and decide.
-  - [ ] A proper first run: one thing on each screen, set-up steps that tick themselves, and practice.
   - [ ] A full-size listening view, with sounds and a Dynamic Island.
   - [ ] Statistics: words, words a minute and days in a row, kept on the device.
 - [ ] The Qwen backup (idea 8): only if Apple's model keeps dropping out.

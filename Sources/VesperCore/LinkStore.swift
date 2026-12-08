@@ -20,6 +20,11 @@ public struct LinkStore: Sendable {
     public func keyboardSettings() -> KeyboardSettings? { read("keyboard.json") }
     public func save(_ settings: KeyboardSettings) { write(settings, to: "keyboard.json") }
 
+    /// When the keyboard last came up with Full Access, as without it it can't write this
+    /// (SPEC.md 9.5).
+    public func keyboardOpened() -> Date? { read("opened.json") }
+    public func saveKeyboardOpened(at date: Date) { write(date, to: "opened.json") }
+
     /// Listening in the keyboard (SPEC.md 9.8, a test): the app's choices, the keyboard's note of
     /// what it was doing, and what it wrote, until the app puts that in Recent.
     public func earSettings() -> KeyboardEarSettings? { read("ear.json") }

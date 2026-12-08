@@ -97,7 +97,18 @@ final class PhoneVesper {
     /// Ultra couldn't be downloaded after an update, so the model from before it is used for now.
     @ObservationIgnored private var usingOldModel = false
 
+    /// Vesper had been opened before this version, or before the first run was finished.
+    @ObservationIgnored let usedBefore: Bool
+    /// The first run's whisper (SPEC.md 9.5), whatever the setting.
+    @ObservationIgnored var practisingWhisper = false
+    /// Whisper mode, for the recording being made.
+    @ObservationIgnored private var isWhispering = false
+    /// When the keyboard last came up.
+    var keyboardOpened: Date? { store?.keyboardOpened() }
+
     init() {
+        let saved = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) } ?? [:]
+        usedBefore = ["british", "recent", "words"].contains { saved[$0] != nil }
         // Saved the first time the app opens (SPEC.md 4.1): a copy from before the English
         // choice existed keeps UK English, and a new one goes by the region.
         if defaults.object(forKey: "british") == nil, let id = Bundle.main.bundleIdentifier {
@@ -315,12 +326,13 @@ final class PhoneVesper {
     }
 
     /// The keyboard opened murmur://start.
-    func openedByKeyboard() {
+    func openedByKeyboard(fromElsewhere: Bool) {
         trace("opened by keyboard")
         Task {
             if await startSession() {
                 endAfterDictation = false
-                openedFromKeyboard = true
+                // In Vesper's own practice box there's nowhere to go back to.
+                openedFromKeyboard = fromElsewhere
             }
         }
     }
@@ -429,6 +441,7 @@ final class PhoneVesper {
     private func startRecording(id: Int, casual: Bool, command: Bool, selection: String?, before: String? = nil) {
         mic.beginCapture()
         recording = id
+        isWhispering = whisper || practisingWhisper
         self.casual = casual
         self.command = command
         self.selection = command ? selection : nil
@@ -487,7 +500,7 @@ final class PhoneVesper {
     /// The words in a recording so far, with the Whisper boost if it's on (SPEC.md 3.4). Loudness
     /// isn't used on the phone, so the boost needn't be taken off again.
     private func readLive(_ samples: [Float], sampleRate: Double) async -> [HeardWord]? {
-        let whisper = whisper
+        let whisper = isWhispering
         let audio = whisper ? await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain) }.value : samples
         return try? await transcriber.words(audio, sampleRate: sampleRate, model: model)
     }
@@ -534,7 +547,7 @@ final class PhoneVesper {
     /// A recording as text, with the Whisper boost if it's on (SPEC.md 3.4). Off the main thread:
     /// a long recording is millions of samples.
     private func read(_ samples: [Float], sampleRate: Double, model: SpeechModel) async throws -> String {
-        let audio = whisper ? await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain) }.value : samples
+        let audio = isWhispering ? await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain) }.value : samples
         return try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model)
     }
 
