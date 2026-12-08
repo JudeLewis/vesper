@@ -26,6 +26,7 @@ else
   echo "Put your iPhone's id in scripts/phone-target first, or give it: ./scripts/install-phone.sh <id>. To find it: xcrun devicectl list devices"
   exit 1
 fi
+source scripts/apple-key.zsh
 # A fresh build number each time, or iOS can keep showing the old keyboard.
 BUILD_NUMBER="$(date +%Y%m%d%H%M)"
 APP=iPhone/build/DerivedData/Build/Products/Release-iphoneos/$SCHEME.app
@@ -33,7 +34,7 @@ APP=iPhone/build/DerivedData/Build/Products/Release-iphoneos/$SCHEME.app
 echo "Building for the iPhone (the first time takes a few minutes)…"
 xcodebuild -project iPhone/Vesper.xcodeproj -scheme "$SCHEME" -configuration Release \
   -destination "id=$PHONE" -derivedDataPath iPhone/build/DerivedData \
-  -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration "${AUTH[@]}" \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" -quiet build
 
 echo "Installing on the iPhone…"

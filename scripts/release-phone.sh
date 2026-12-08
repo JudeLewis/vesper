@@ -31,16 +31,7 @@ if ! $CHECK; then
   fi
 fi
 
-AUTH=()
-if [[ -f scripts/appstore-key ]]; then
-  source scripts/appstore-key
-  KEY_FILE="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
-  if [[ ! -f "$KEY_FILE" ]]; then
-    echo "scripts/appstore-key names key $KEY_ID, but $KEY_FILE isn't there."
-    exit 1
-  fi
-  AUTH=(-authenticationKeyPath "$KEY_FILE" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
-fi
+source scripts/apple-key.zsh
 
 # Every upload needs a higher build number than the last; the time does that.
 BUILD_NUMBER="$(date +%Y%m%d%H%M)"

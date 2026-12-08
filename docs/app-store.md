@@ -65,7 +65,7 @@ There's a free Mac app too, at github.com/JudeLewis/vesper.
 - **Beta app description:** the promotional text above, then "Please report problems at github.com/JudeLewis/vesper/issues."
 - **What to test:** "Dictating from the Vesper keyboard in your usual apps, and typing on its keys. Tell us about anything it writes wrong, and anything that's confusing to set up."
 - **Feedback email:** set in App Store Connect (it is shown to testers).
-- **Public link:** one external group, "Public", with the public link on and no tester limit beyond Apple's 10,000. Builds last 90 days, so a new one goes up at least every 80 days.
+- **Public link:** one external group, "Public", with the public link off (8 Dec 2026: the App Store is simpler). If it's turned on, no tester limit beyond Apple's 10,000. Builds last 90 days, so a new one goes up at least every 80 days.
 
 ## Notes for Apple's review
 
