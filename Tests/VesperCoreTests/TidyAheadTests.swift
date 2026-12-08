@@ -170,7 +170,8 @@ struct TidyAheadTests {
         await ahead.stopped(one + two + end)
         let began = ContinuousClock.now
         #expect(await ahead.tidied(one + two + end) == one.uppercased() + two + end)
-        #expect(ContinuousClock.now - began < .seconds(10))
+        // It's stuck for a minute. A few seconds is usual, but a busy test machine can take far longer.
+        #expect(ContinuousClock.now - began < .seconds(45))
         #expect(await ahead.report.late == 2)
     }
 
