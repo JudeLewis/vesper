@@ -185,6 +185,19 @@ enum Settings {
         set { defaults.set(newValue.items, forKey: "recent") }
     }
 
+    /// How much has been dictated (SPEC.md 6.4), or nil if what's saved can't be read.
+    static var stats: Stats? {
+        guard let saved = defaults.data(forKey: "stats") else { return Stats() }
+        return try? JSONDecoder().decode(Stats.self, from: saved)
+    }
+
+    /// Better to miss one than to start again from nothing.
+    static func count(_ said: String, seconds: Double) {
+        guard var stats else { return }
+        stats.add(said, seconds: seconds, at: .now)
+        defaults.set(try? JSONEncoder().encode(stats), forKey: "stats")
+    }
+
     /// ~/Library/Application Support/Vesper. Vesper was called Murmur until 30 Nov 2026: the
     /// old folder (word list, snippets' file, recordings) moves across the first time. If it
     /// can't be moved, the old folder is used, so the word list is never lost.

@@ -8,6 +8,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - A set-up window the first time Vesper opens: what it needs and why (the microphone, Accessibility, the 🌐 key setting and the speech model), one button for each, a tick as each is done, and a box to try a first dictation. macOS's questions now come only when you click Allow.
 - Automatic updates, with Sparkle: about once a day Vesper checks GitHub for a new version, which then waits at the top of the menu and installs with one click. "Check for updates…" in the menu; the daily check can be turned off in Settings.
 - One "⚠️ Finish setting up Vesper…" line in the menu, which opens the set-up window, instead of a line for each thing left.
+- Statistics in the menu: how many words you've dictated, how fast you talk and how many days in a row. Only the numbers are kept, on the Mac.
 - Spoken edits: say "delete all that, let's start again", "take out that last bit" or "change Monday to Tuesday" while dictating, in your own words. Vesper asks before changing anything: tap Fn for yes, Escape for no. On to start with; in Settings.
 - "One point one" is written as 1.1 and "two point five percent" as 2.5%, by Vesper's own rules (no Apple Intelligence needed).
 - A time never keeps a money sign: "to three thirty", with "pounds" later in the sentence, is no longer "£3:30".
@@ -25,6 +26,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - A listening view: while you talk, the keyboard becomes the logo's dusk sky, with starlings that move with your voice and the last few words you said.
 - Soft sounds as it starts and stops listening ("Sounds" in the app turns them off), and a tap you can feel as your words land.
 - The Dynamic Island and Lock Screen show when Vesper's microphone is on and how long it's been listening, with a button to finish or turn it off.
+- Statistics in the app: how many words you've dictated, how fast you talk and how many days in a row. Only the numbers are kept, on the iPhone.
 - Long dictations finish sooner: the AI tidy-up works on each sentence while you're still talking, so there's only the last to wait for.
 - The screen stays on while you dictate.
 - The app and keyboard work on iPhones without Apple Intelligence (no AI tidy-up there).

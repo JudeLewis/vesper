@@ -319,6 +319,12 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 - **Sounds** are system sounds, which the iPhone's silent switch is meant to quieten, and the start one plays in the keyboard, not the app, as the app is in the background. iOS quietens a phone's taps and system sounds while something records, so the app's audio session asks it not to (`setAllowHapticsAndSystemSoundsDuringRecording`). The microphone hears them, which the speech model ignores; but in Whisper mode the quiet voice is made louder to match the loudest thing heard, so there are none. `scripts/make-sounds.py` made them.
 - **The Dynamic Island** is a Live Activity: the app says what to show (IslandGlance, from VesperCore; `Island.swift`) and the widget, VesperIsland, draws it. It has no words in it, as anyone can see a Lock Screen. Its buttons run in the app (LiveActivityIntent), whose `IslandButtons` says what they do. iOS only lets one start with the app on screen, which is where sessions start.
 
+## Statistics (8 Dec 2026)
+
+- **Stats** (VesperCore) is a handful of numbers, added to as each dictation finishes. The words said are counted, not the ones typed, so a long snippet doesn't look like fast talking. A day is a number in the time zone you're in, so the clocks changing doesn't break a run, nor does flying, unless it's east over the date line.
+- On the Mac it's in the app's settings. On the iPhone it's `stats.json` in the shared folder, as the test keyboard (below) counts too, and that can go on for weeks without the app being opened. If the file is there but can't be read, nothing is counted, rather than starting again from nothing.
+- Not shared between devices: that needs iCloud, and so an account, for a number.
+
 ## iPhone: listening in the keyboard, a test (8 Dec 2026)
 
 iOS refuses a keyboard the microphone, so the first dictation of a session jumps to the Vesper app and back (SPEC.md 9.3). Other keyboards have found a way round it, so there's a test of it (SPEC.md 9.8).

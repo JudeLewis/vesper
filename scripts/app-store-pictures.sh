@@ -66,9 +66,13 @@ if [[ "${SAMS:-0}" == 0 ]]; then
   xcrun simctl addmedia "$SIM" "$CARD"
 fi
 
-# Sample dictations, word list and snippets, made up for the pictures.
+# Sample dictations, statistics, word list and snippets, made up for the pictures.
 APP=com.judelewis.murmur.iphone
 xcrun simctl terminate "$SIM" "$APP" 2>/dev/null || true
+GROUP="$(xcrun simctl get_app_container "$SIM" "$APP" groups | awk -F'\t' '$1 == "group.com.judelewis.murmur" {print $2}')"
+[[ -d "$GROUP" ]] || { echo "Couldn't find the app's shared folder in the simulator."; exit 1; }
+mkdir -p "$GROUP/Library/Murmur"
+echo "{\"words\":12480,\"timedWords\":12480,\"timedSeconds\":5160,\"lastDay\":$(($(date +%s) / 86400)),\"daysInARow\":12}" > "$GROUP/Library/Murmur/stats.json"
 xcrun simctl spawn "$SIM" defaults write "$APP" recent -array \
   "Running ten minutes late, save me a seat." \
   "Can we move Thursday's call to 3pm? The morning's packed." \
@@ -86,9 +90,6 @@ picture_test test2TheApp
 # them as the app would: listening on Talk, then the finished text on Finish. The status it
 # writes is PhoneStatus; the "9.6 The phone's trace" tests check this shape still reads.
 xcrun simctl terminate "$SIM" "$APP" 2>/dev/null || true
-GROUP="$(xcrun simctl get_app_container "$SIM" "$APP" groups | awk -F'\t' '$1 == "group.com.judelewis.murmur" {print $2}')"
-[[ -d "$GROUP" ]] || { echo "Couldn't find the app's shared folder in the simulator."; exit 1; }
-mkdir -p "$GROUP/Library/Murmur"
 rm -f "$GROUP/Library/Murmur/request.json" "$GROUP/Library/Murmur/status.json"
 python3 -I - "$GROUP/Library/Murmur" <<'PYEOF' &
 import json, math, os, sys, time

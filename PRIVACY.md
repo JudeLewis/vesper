@@ -12,6 +12,7 @@ Vesper collects no data. There is no account, no analytics, no advertising and n
 
 - What you dictate goes where you are typing, and nowhere else.
 - Recent dictations, your word list and your snippets are stored on your device only.
+- Vesper counts how many words you've dictated, how fast, and how many days in a row. Only the numbers are kept, on your device only.
 - The AI tidy-up and Command Mode use Apple Intelligence's model on the device. Nothing is sent to Apple, to Vesper's developer or to anyone else.
 - On the Mac, "Learn names from Contacts" reads your contacts' names on the Mac, to add them to the word list. They stay on the Mac.
 

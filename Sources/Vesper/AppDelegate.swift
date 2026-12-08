@@ -64,6 +64,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var aiSkippedLastTime = false
     /// Whether Type as I speak's latest reading left out a quieter voice (SPEC.md 4.10).
     private var liveLeftOutQuieter = false
+    /// What was said in it, for the statistics.
+    private var liveSaid = ""
     private var learningNames = false
     /// The question on the pill about a spoken edit (SPEC.md 4.13), when it was asked and who's waiting.
     private var question: (asked: TimeInterval, waiting: CheckedContinuation<Bool, Never>)?
@@ -407,15 +409,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             [weak self] heard in
             let kept = quiet ? QuietVoices.keep(heard) : heard
             self?.liveLeftOutQuieter = kept.count < heard.count
+            let said = model.withoutFillers(kept.map(\.text).joined(separator: " "))
+            self?.liveSaid = said
             if before == nil { before = .some(self?.textBeforeCursor) }
             let before = before ?? nil
             let dictation = Tidy.dictation(
-                model.withoutFillers(kept.map(\.text).joined(separator: " ")), words: words, snippets: snippets, british: british,
+                said, words: words, snippets: snippets, british: british,
                 email: self?.dictatingEmail ?? false, style: style, before: before)
             // A space in front in the middle of a sentence, typed with the words (SPEC.md 4.12).
             return Dictation(text: Tidy.spaceInFront(of: dictation.text, after: before) + dictation.text, pressEnter: dictation.pressEnter)
         }
         liveLeftOutQuieter = false
+        liveSaid = ""
         liveTyper?.start()
     }
 
@@ -440,7 +445,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             turnMusicBackUp()
             playSound("Pop")
             pill.show(.working("Writing"))
-            Task { await finishTypingLive(live) }
+            Task { await finishTypingLive(live, seconds: seconds) }
             return
         }
         let samples = recorder.stop()
@@ -450,7 +455,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         transcribe(samples, sampleRate: recorder.sampleRate, command: isCommand)
     }
 
-    private func finishTypingLive(_ live: LiveTyper) async {
+    private func finishTypingLive(_ live: LiveTyper, seconds: Double) async {
         let dictation = await live.finish()
         flow.finished()
         updateIcon()
@@ -460,6 +465,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var recent = Settings.recent
             recent.add(text)
             Settings.recent = recent
+            Settings.count(liveSaid, seconds: live.lostTheEnd ? 0 : seconds)
         }
         if live.gaveUp {
             // Part of it is typed already, so pasting it all would double that part.
@@ -659,7 +665,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if command {
                     await runCommand(raw)
                 } else {
-                    await deliver(raw, leftOutQuieter: leftOut)
+                    await deliver(raw, seconds: Double(samples.count) / max(1, sampleRate), leftOutQuieter: leftOut)
                 }
             } catch {
                 log.error("Transcription failed: \(error.localizedDescription)")
@@ -756,7 +762,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Said on the pill whenever words were left out, so it's never a mystery (SPEC.md 4.10).
     static let leftOutNote = "Left out a quieter voice (Settings, Ignore quieter voices)."
 
-    private func deliver(_ raw: String, leftOutQuieter: Bool = false) async {
+    private func deliver(_ raw: String, seconds: Double, leftOutQuieter: Bool) async {
         let style = Settings.appStyles.style(for: dictatingInto)
         let words = Settings.words()
         let snippets = Settings.snippets
@@ -833,6 +839,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var recent = Settings.recent
         recent.add(text)
         Settings.recent = recent
+        Settings.count(raw, seconds: seconds)
 
         let inserted = Tidy.forInsertion(text, after: before, pressEnter: dictation.pressEnter)
         if Paster.paste(inserted) {
@@ -991,6 +998,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let status = NSMenuItem(title: statusLine, action: nil, keyEquivalent: "")
         status.isEnabled = false
         menu.addItem(status)
+        if let figures = Settings.stats?.figures(at: .now), !figures.isEmpty {
+            let line = NSMenuItem(title: figures.line, action: nil, keyEquivalent: "")
+            line.isEnabled = false
+            menu.addItem(line)
+        }
         if loading == .failed {
             menu.addItem(item("Try loading the speech model again", #selector(retryLoad)))
         }

@@ -33,6 +33,8 @@ final class PhoneVesper {
     var openedFromKeyboard = false
 
     private(set) var recent: RecentList
+    /// How much has been dictated (SPEC.md 6.4), as of when the app was last opened or written with.
+    private(set) var figures: [Stats.Figure] = []
     var tidy: Bool { didSet { defaults.set(tidy, forKey: "tidy"); loadModel() } }
     var british: Bool { didSet { defaults.set(british, forKey: "british"); tellKeyboard() } }
     /// As listening starts and stops (SPEC.md 9.2).
@@ -136,6 +138,7 @@ final class PhoneVesper {
         whisper = defaults.bool(forKey: "whisper")
         recent = RecentList(items: defaults.stringArray(forKey: "recent") ?? [])
         if let last = recent.items.first { store?.saveLast(last) }
+        readStats()
 
         IslandButtons.turnOff = { [weak self] in
             // It may have started listening as the button was pressed.
@@ -172,6 +175,7 @@ final class PhoneVesper {
                 #if KEYBOARD_MIC
                 self?.takeWritten()
                 #endif
+                self?.readStats()
                 guard let self, self.aiAvailable != OnDeviceAI.isAvailable else { return }
                 self.aiAvailable.toggle()
                 self.publish()
@@ -609,6 +613,7 @@ final class PhoneVesper {
         levelTimer?.invalidate()
         let samples = mic.endCapture()
         let sampleRate = mic.sampleRate
+        let spoken = Double(samples.count) / max(1, sampleRate)
         let id = recording
         let model = model
         let words = self.words.rows.compactMap(\.entry)
@@ -622,7 +627,7 @@ final class PhoneVesper {
         self.liveLoop = nil
         liveLoop?.cancel()
         if id == 0, makesSounds { Sounds.play(.stop) }
-        trace("writing \(samples.count / max(1, Int(sampleRate))) seconds")
+        trace("writing \(Int(spoken)) seconds")
         publish()
         // If the session ends now (a phone call), iOS would pause the app
         // mid-write; this asks for time to finish.
@@ -647,7 +652,7 @@ final class PhoneVesper {
                 let shown = !(liveText?.text.isEmpty ?? true)
                 liveText = nil
                 let problem = final == nil ? (dictation.text.isEmpty ? "Couldn't turn that into text." : "Couldn't write the last few words.") : nil
-                finish(PhoneResult(id: id, text: dictation.text, problem: problem, pressEnter: dictation.pressEnter, typedLive: shown))
+                finish(PhoneResult(id: id, text: dictation.text, problem: problem, pressEnter: dictation.pressEnter, typedLive: shown), said: model.withoutFillers(live.text), seconds: final == nil ? 0 : spoken)
                 UIApplication.shared.endBackgroundTask(background)
                 return
             }
@@ -670,7 +675,7 @@ final class PhoneVesper {
                 let began = ContinuousClock.now
                 let (dictation, report) = await ahead.finish(raw)
                 traceAI(report, took: ContinuousClock.now - began)
-                finish(PhoneResult(id: id, text: dictation.text, pressEnter: dictation.pressEnter))
+                finish(PhoneResult(id: id, text: dictation.text, pressEnter: dictation.pressEnter), said: model.withoutFillers(raw), seconds: spoken)
             }
             UIApplication.shared.endBackgroundTask(background)
         }
@@ -707,7 +712,8 @@ final class PhoneVesper {
         UIApplication.shared.applicationState == .active ? "app on screen" : "app in the background"
     }
 
-    private func finish(_ finished: PhoneResult) {
+    /// `said` is what was dictated, for the statistics; nothing for Command Mode.
+    private func finish(_ finished: PhoneResult, said: String = "", seconds: Double = 0) {
         flow.finished()
         command = false
         selection = nil
@@ -717,6 +723,8 @@ final class PhoneVesper {
             recent.add(finished.text)
             defaults.set(recent.items, forKey: "recent")
             store?.saveLast(finished.text)
+            store?.count(said, seconds: seconds, at: .now)
+            readStats()
         }
         if finished.id == 0 {
             if finished.text.isEmpty && finished.pressEnter == true {
@@ -735,6 +743,8 @@ final class PhoneVesper {
         publish()
         if endAfterDictation { endSession("the app's dictation is done") }
     }
+
+    private func readStats() { figures = store?.stats().figures(at: .now) ?? [] }
 
     func copy(_ text: String) {
         UIPasteboard.general.string = text

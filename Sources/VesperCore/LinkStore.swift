@@ -57,6 +57,17 @@ public struct LinkStore: Sendable {
         try? text.write(to: folder.appending(path: "last.txt"), atomically: true, encoding: .utf8)
     }
 
+    /// How much has been dictated (SPEC.md 6.4), counted by whichever of the app and keyboard heard it.
+    public func stats() -> Stats { read("stats.json") ?? Stats() }
+    public func count(_ said: String, seconds: Double, at now: Date) {
+        let old: Stats? = read("stats.json")
+        // There, but it couldn't be read: better to miss one than to start again from nothing.
+        guard old != nil || !FileManager.default.fileExists(atPath: folder.appending(path: "stats.json").path) else { return }
+        var stats = old ?? Stats()
+        stats.add(said, seconds: seconds, at: now)
+        write(stats, to: "stats.json")
+    }
+
     /// Adds a line to trace-<who>.txt, keeping the last `Trace.limit` lines.
     public func trace(_ event: String, from who: String, at date: Date = .now) {
         let url = folder.appending(path: "trace-\(who).txt")

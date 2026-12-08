@@ -323,7 +323,7 @@ The last 20 dictations are kept, newest first; the menu shows 10. Clicking one c
 
 ### 6.3 What's in the menu
 
-1. A status line ("Ready. Double-tap or hold Fn to talk."), then "Install Vesper 0.3…" when a new version is waiting (10.1)
+1. A status line ("Ready. Double-tap or hold Fn to talk."), how much you've dictated (6.4), then "Install Vesper 0.3…" when a new version is waiting (10.1)
 2. Start or Stop dictation
 3. "⚠️ Finish setting up Vesper…", only while something needs you; it opens the set-up window (7.5)
 4. Recent (click one to copy it), Paste last dictation again (⌃⌘V), Word list and snippets…
@@ -331,6 +331,16 @@ The last 20 dictations are kept, newest first; the menu shows 10. Clicking one c
 6. Microphone (3.3)
 7. Settings: AI tidy-up (Apple Intelligence), Type as I speak (turns AI tidy-up off), Lay out emails, Ignore quieter voices (people nearby), Speech model (Tidy, Ultra or Word for word, 3.1), English (UK or US, 4.1), Fix “no wait, I mean” (Apple Intelligence), Spoken edits, like “delete that, start again” (asks first) (4.13), Whisper mode (for speaking quietly), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (the speech model and English as lists with one ticked)
 8. Check for updates… (10.1), then Quit Vesper
+
+### 6.4 Statistics
+
+Added 8 Dec 2026, on the Mac (a grey line near the top of the menu) and the iPhone (a card in the app):
+
+- **Words**: every word you've dictated, as you said it (a snippet counts as the words that call it up). Command Mode isn't counted, nor a dictation thrown away.
+- **Words a minute**: how fast you talk, on average, once 50 words have been timed. Dictations of fewer than 5 words, or that work out slower than 30 words a minute (the microphone was left on) or faster than 400, are left out of it.
+- **Days in a row** with a dictation, once there are two. Today needn't have had one yet. A run that's over isn't shown, and nothing ever reminds you to keep one going.
+
+Only those numbers are kept, on the device, never the words. The Mac and the iPhone each count their own, from the first version that could. There's nothing to turn on or off.
 
 ## 7. Setting up
 
@@ -366,7 +376,7 @@ Added for 0.2 (1 Dec 2026), so a new copy explains itself instead of macOS askin
 - Audio stays in memory and is never sent anywhere. It's only saved to disk if you tick "Keep recordings for testing" (3.5): then the last 20, for 7 days, on the Mac.
 - To spot corrections (4.2) and to undo (2.11), Vesper reads the text box a dictation went into, once. Nothing from it is saved or logged.
 - The internet is used only to download the speech models and, about once a day, to check GitHub for a newer version of Vesper (10.1). That check sends nothing about you: GitHub sees a download request saying which version of Vesper asked, as with any download. It can be turned off in Settings.
-- Recent dictations are kept in Vesper's settings on this Mac only.
+- Recent dictations are kept in Vesper's settings on this Mac only. So are the statistics (6.4), which are only numbers.
 - Vesper's log (in the Mac's system log) holds Fn timings, modifier key codes and what Vesper did, such as "Wrote 84 characters". Never the words, and never ordinary typed keys.
 - On iPhone the same holds: audio stays in memory, and the internet is only used to download the model. The last dictation's text is kept in the app and keyboard's shared folder until the next one, so the keyboard can type it (and type it again). Command Mode's selected text goes through that folder too, and only Apple Intelligence on the phone sees it. Recent dictations and the word list stay in the app on the phone.
 
@@ -379,6 +389,7 @@ Two parts: the Vesper app, which listens and writes, and the Vesper keyboard, wh
 - One screen, from the top:
   - A status line: "Getting ready…" while the speech model downloads and gets ready (no number and never "downloading", as on the Mac, 7.5), "Ready", or "Ready. Keyboard on: it turns off 10 minutes after your last dictation." with a "Turn off now" button. Both of the last start with "Ready", as the card and the keyboard say to wait until the app says Ready.
   - A big Talk button: tap to start, tap to stop. The text shows underneath and is copied, ready to paste anywhere. If no keyboard session was on, the microphone goes off again once the text is written.
+  - Once there's been a dictation, a dusk-coloured card with how much you've dictated (6.4).
   - Recent: the last 10 dictations. Tap one to copy it.
   - Tidy speech (drops um and er), on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). English: UK or US, from the phone's region to start with (4.1). Sounds, on to start with (9.2). Autocorrect (keyboard), on to start with (9.2). AI tidy-up (Apple Intelligence), on to start with (4.11), and Type as I speak (keyboard; turns AI tidy-up off), off to start with (9.4): ticking one unticks the other. Fix “no wait, I mean” (Apple Intelligence), on to start with (4.8), and Whisper mode (for speaking quietly), off to start with (3.4).
   - Word list and snippets: the same screen as the Mac's window (4.2 and 4.5). Changes work from the next dictation.

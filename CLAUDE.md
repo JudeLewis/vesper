@@ -73,6 +73,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Styles.swift             Writing styles for each app: Normal, Casual, Very casual, As said
   LiveTyping.swift         Type as I speak: which words to show, corrections, and what to delete and type
   Context.swift            Emails laid out as emails, "scratch that", and quieter voices left out
+  Stats.swift              Words dictated, words a minute and days in a row: only numbers
   SetUp.swift              The Mac's set-up window: each step's state and button, and when it opens
   FirstRun.swift           iPhone: the first run's screens, and which comes next
   Flock.swift              iPhone: the logo's starlings, moving with your voice

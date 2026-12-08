@@ -41,6 +41,11 @@ struct ContentView: View {
                     }
                 }
 
+                if !vesper.figures.isEmpty {
+                    Section { StatsCard(figures: vesper.figures) }
+                        .listRowBackground(Dusk(glowsAt: 1.6))
+                }
+
                 if !vesper.recent.items.isEmpty {
                     Section("Recent (tap to copy)") {
                         ForEach(Array(vesper.recent.items.prefix(10).enumerated()), id: \.offset) { _, text in
@@ -119,6 +124,30 @@ struct ContentView: View {
         .buttonStyle(.plain)
         .disabled(vesper.phase == .transcribing)
         .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+    }
+}
+
+/// How much has been dictated on this iPhone (SPEC.md 6.4).
+private struct StatsCard: View {
+    let figures: [Stats.Figure]
+
+    var body: some View {
+        // Side by side, or one under another if the letters are too big.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 8) { ForEach(figures) { tile($0).frame(maxWidth: .infinity) } }
+            VStack(alignment: .leading, spacing: 10) { ForEach(figures) { tile($0) } }
+        }
+        .foregroundStyle(.white)
+        .padding(.vertical, 8)
+    }
+
+    private func tile(_ figure: Stats.Figure) -> some View {
+        VStack(spacing: 2) {
+            Text(figure.value).font(.title2.weight(.bold).monospacedDigit())
+            Text(figure.label).font(.footnote)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 }
 

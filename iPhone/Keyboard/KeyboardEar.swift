@@ -164,6 +164,8 @@ final class KeyboardEarModel {
             if !dictation.text.isEmpty {
                 Shared.store?.saveLast(dictation.text)
                 Shared.store?.addWritten(dictation.text)
+                let model = SpeechModel(rawValue: settings?.model ?? "") ?? .ultra
+                Shared.store?.count(model.withoutFillers(raw), seconds: spoken, at: .now)
             }
             guard turn == self.turn else { return trace("ear: written after the keyboard closed, so only in Recent") }
             Self.note.worked()
