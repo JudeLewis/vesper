@@ -1,24 +1,22 @@
 import SwiftUI
 import VesperCore
 
-/// In place of the keys while you talk (SPEC.md 9.2): the logo's dusk sky, its starlings
-/// following your voice, and the last few words heard.
+/// In place of the keys while you talk (SPEC.md 9.2): a sunset sky, the Milky Way rolling with
+/// your voice, and the last few words heard.
 struct ListeningView: View {
     let talker: KeyboardTalker
     let isWriting: Bool
 
     var body: some View {
         ZStack {
-            Dusk()
+            Dusk.sky
             Sky(talker: talker, isWriting: isWriting)
-                .padding(.top, 34)
-                .padding(.bottom, 44)
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    button("xmark", label: "Throw away", colour: .white, background: .white.opacity(0.18)) { talker.cancel() }
+                    button("xmark", label: "Throw away", colour: .white, background: Color.white.opacity(0.18)) { talker.cancel() }
                     Title(talker: talker, isWriting: isWriting)
                         .frame(maxWidth: .infinity)
-                    button("checkmark", label: "Finish", colour: Dusk.night, background: .white) { talker.talk() }
+                    button("checkmark", label: "Finish", colour: Dusk.night, background: Dusk.coral) { talker.talk() }
                 }
                 Spacer()
                 HStack(alignment: .bottom, spacing: 0) {
@@ -31,9 +29,8 @@ struct ListeningView: View {
             }
             .padding(10)
         }
-        .clipShape(.rect(cornerRadius: 26))
-        .padding(.horizontal, 5)
-        .padding(.vertical, 3)
+        .clipShape(.rect(cornerRadius: 24))
+        .padding(5)
     }
 
     /// On iPhones that don't show their own below the keyboard.
@@ -48,13 +45,14 @@ struct ListeningView: View {
         .accessibilityLabel("Next keyboard")
     }
 
-    private func button(_ symbol: String, label: String, colour: Color, background: Color, action: @escaping () -> Void) -> some View {
+    private func button(_ symbol: String, label: String, colour: Color, background: some ShapeStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.headline.weight(.bold))
                 .foregroundStyle(colour)
-                .frame(width: 62, height: 46)
-                .background(background, in: .capsule)
+                .frame(width: 44, height: 44)
+                .background(background, in: .circle)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -74,7 +72,7 @@ private struct Title: View {
             if talker.isCommand { Image(systemName: "sparkles") }
             Text(words).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
         }
-        .font(.headline)
+        .font(.system(size: 17, weight: .semibold))
         .foregroundStyle(.white)
     }
 
@@ -90,7 +88,7 @@ private struct Sky: View {
     let talker: KeyboardTalker
     let isWriting: Bool
 
-    var body: some View { FlockView(level: isWriting ? 0.12 : talker.level, count: 130) }
+    var body: some View { MilkyWayView(moves: isWriting ? .breathing : .voice(talker.level)) }
 }
 
 private struct Words: View {

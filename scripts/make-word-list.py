@@ -88,6 +88,8 @@ short_names = set("""abe amy ann ben dan eli eva ian jim joe jon ken kim len leo
 
 # Everyday words SCOWL's everyday lists leave out, and roughly how often they're used per million.
 extras = {
+    # Books and example sentences hardly say hello.
+    200: "hello hi hey thanks yeah okay lol haha mum",
     60: "ok okay yeah tv",
     25: "hi hey hiya yep yup nope thanks cheers gonna wanna gotta kinda lol haha bye hello wow oh ah aw mum mummy app apps email emails wifi online website google iphone",
     8: """sam dan sorta dunno lemme gimme hahaha hahahaha omg omw idk tbh ngl imo btw brb ttyl thx pls plz ty np fyi asap eta rn tmrw hmm hmmm umm

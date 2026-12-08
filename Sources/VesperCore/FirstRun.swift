@@ -121,7 +121,7 @@ public enum FirstRun {
         case .keyboard: "Full Access lets the keyboard and this app share a few small files. The keyboard sends nothing online."
         case .gettingReady: "Vesper is getting ready to understand you. The first time, it takes a few minutes. Keep this screen open; it stays awake by itself."
         case .switching: "Hold 🌐 at the bottom of the keyboard, then choose Vesper."
-        case .message: "Tap the blue mic, say this, then tap the tick."
+        case .message: "Tap the round mic, say this, then tap the tick."
         case .email: "Say the gaps between paragraphs out loud."
         case .whisper: "You can keep it down. Say this under your breath."
         case .done where facts.canDictate: "In any app, hold 🌐 and choose Vesper. Tap the mic, talk, then tap the tick."

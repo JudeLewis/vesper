@@ -7,9 +7,9 @@ public enum KeyKind: Hashable, Sendable {
     case letter(String)
     /// A number, a full stop or another mark, typed as it is.
     case character(String)
-    case shift, delete, space, newLine, globe, undo, again
-    /// Changes page: to the letters, or to numbers and punctuation.
-    case page(letters: Bool)
+    case shift, delete, space, newLine, globe
+    /// Changes page.
+    case page(KeyboardPage)
 
     /// Acts when the finger touches it. The rest act when it lifts, so a letter can be put
     /// right first by sliding to another.
@@ -29,6 +29,9 @@ public enum KeyKind: Hashable, Sendable {
     }
 }
 
+/// What's below the keyboard's bar: the iPhone's own three pages of keys, and emoji.
+public enum KeyboardPage: Hashable, Sendable { case letters, numbers, symbols, emoji }
+
 /// Where a key is: the part that answers a touch, and the part that's drawn. Touch areas
 /// meet with no gaps between them.
 public struct KeyPlace: Identifiable, Equatable, Sendable {
@@ -38,82 +41,94 @@ public struct KeyPlace: Identifiable, Equatable, Sendable {
     public var id: KeyKind { kind }
 }
 
-/// The keyboard's two pages of keys (SPEC.md 9.2).
+/// Where the keys are on each page (SPEC.md 9.2): the same places and sizes as the iPhone's own,
+/// measured on iOS 26.
 public struct KeyboardLayout: Equatable, Sendable {
     public let keys: [KeyPlace]
+    /// From one letter to the next.
     public let keyWidth: CGFloat
+    public let height: CGFloat
 
-    /// Rows of 42 point keys with 10 points between them.
-    public static let rowHeight: CGFloat = 52
-    public static let height = rowHeight * 4
+    /// Between a key and the next, and down the sides.
+    static let gap: CGFloat = 6, margin: CGFloat = 6.5
+
+    /// The iPhone is on its side.
+    public static func isWide(_ width: CGFloat) -> Bool { width >= 500 }
+    /// A row of keys and the space under it: bigger on big iPhones, smaller on their sides.
+    public static func rowHeight(width: CGFloat) -> CGFloat { isWide(width) ? 42 : width >= 425 ? 56 : 54 }
+    public static func height(width: CGFloat) -> CGFloat { rowHeight(width: width) * 4 }
+    /// The bar above the keys. Not as tall as the iPhone's own (51), as iOS 26 leaves 17 above every
+    /// other keyboard, which would make this one stand taller.
+    public static func barHeight(width: CGFloat) -> CGFloat { isWide(width) ? 38 : 42 }
 
     private static let letterRows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
-    private static let symbolRows = [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-                                     ["-", "/", ":", ";", "(", ")", "£", "&", "@", "\""]]
 
-    public static func letters(width: CGFloat, globe: Bool) -> KeyboardLayout {
-        let key = width / 10
-        var keys: [KeyPlace] = []
-        for (column, letter) in letterRows[0].enumerated() {
-            keys.append(place(.letter(String(letter)), row: 0, from: CGFloat(column) * key, to: CGFloat(column + 1) * key))
-        }
-        for (column, letter) in letterRows[1].enumerated() {
-            // Half a key in, with a and l reaching out to the edges.
-            let from = (CGFloat(column) + 0.5) * key
-            keys.append(place(.letter(String(letter)), row: 1, from: letter == "a" ? 0 : from, to: letter == "l" ? width : from + key,
-                              faceFrom: from, faceTo: from + key))
-        }
-        // Shift and delete are drawn a little apart from z and m; the space between belongs to the letters.
-        let side = key * 1.32
-        keys.append(place(.shift, row: 2, from: 0, to: side, faceFrom: 0, faceTo: key * 1.25 + 6))
-        for (column, letter) in letterRows[2].enumerated() {
-            let from = (CGFloat(column) + 1.5) * key
-            keys.append(place(.letter(String(letter)), row: 2, from: letter == "z" ? side : from, to: letter == "m" ? width - side : from + key,
-                              faceFrom: from, faceTo: from + key))
-        }
-        keys.append(place(.delete, row: 2, from: width - side, to: width, faceFrom: width - key * 1.25 - 6, faceTo: width))
-        keys += bottomRow([(.page(letters: false), 52)] + (globe ? [(.globe, 46)] : []), [(.character("."), 40), (.newLine, 84)], width: width)
-        return KeyboardLayout(keys: keys, keyWidth: key)
+    private static func marks(_ page: KeyboardPage, british: Bool) -> [[String]] {
+        let rows = page == .numbers ? ["1234567890", british ? "-/:;()£&@\"" : "-/:;()$&@\""]
+            : ["[]{}#%^*+=", british ? "_\\|~<>€$¥•" : "_\\|~<>€£¥•"]
+        return rows.map { $0.map(String.init) }
     }
 
-    public static func symbols(width: CGFloat, globe: Bool) -> KeyboardLayout {
-        let key = width / 10
+    /// `globe` is for iPhones that don't show their own below the keyboard.
+    public init(_ page: KeyboardPage, width: CGFloat, globe: Bool, british: Bool = true) {
+        // As the keyboard opens, it has no width yet.
+        let width = max(width, 200)
+        let key = (width - 2 * Self.margin + Self.gap) / 10
+        let row = Self.rowHeight(width: width)
         var keys: [KeyPlace] = []
-        for (row, marks) in symbolRows.enumerated() {
-            for (column, mark) in marks.enumerated() {
-                keys.append(place(.character(mark), row: row, from: CGFloat(column) * key, to: CGFloat(column + 1) * key))
+
+        /// Keys in a row, each so many letters wide, from so many letters in. The first and last
+        /// answer touches out to `reach`.
+        func add(_ kinds: [(KeyKind, CGFloat)], row number: Int, from: CGFloat, reach: ClosedRange<CGFloat>) {
+            var x = from
+            for (place, (kind, wide)) in kinds.enumerated() {
+                let left = Self.margin + x * key, right = left + wide * key
+                let touchLeft = place == 0 ? reach.lowerBound : left - Self.gap / 2
+                let touchRight = place == kinds.count - 1 ? reach.upperBound : right - Self.gap / 2
+                keys.append(KeyPlace(
+                    kind: kind,
+                    touch: CGRect(x: touchLeft, y: CGFloat(number) * row, width: touchRight - touchLeft, height: row),
+                    face: CGRect(x: left, y: CGFloat(number) * row + Self.drop(row), width: max(0, wide * key - Self.gap), height: row - 2 * Self.drop(row))))
+                x += wide
             }
         }
-        keys.append(place(.undo, row: 2, from: 0, to: 58))
-        let marks = [".", ",", "?", "!", "'"]
-        let wide = (width - 116) / CGFloat(marks.count)
-        for (column, mark) in marks.enumerated() {
-            keys.append(place(.character(mark), row: 2, from: 58 + CGFloat(column) * wide, to: 58 + CGFloat(column + 1) * wide))
+        func one(_ characters: [KeyKind]) -> [(KeyKind, CGFloat)] { characters.map { ($0, 1) } }
+
+        // Shift and delete are drawn a little apart from the keys between them; most of the space
+        // between belongs to those.
+        let side = 1.5 - 9 / key
+        let edge = Self.margin + side * key
+        func third(_ left: KeyKind, _ middle: [(KeyKind, CGFloat)]) {
+            add([(left, side)], row: 2, from: 0, reach: 0...edge)
+            add(middle, row: 2, from: 1.5, reach: edge...(width - edge))
+            add([(.delete, side)], row: 2, from: 10 - side, reach: (width - edge)...width)
         }
-        keys.append(place(.delete, row: 2, from: width - 58, to: width))
-        keys += bottomRow([(.page(letters: true), 52)] + (globe ? [(.globe, 46)] : []) + [(.again, 86)], [(.newLine, 84)], width: width)
-        return KeyboardLayout(keys: keys, keyWidth: key)
+
+        switch page {
+        case .letters:
+            let letters = Self.letterRows.map { $0.map { KeyKind.letter(String($0)) } }
+            add(one(letters[0]), row: 0, from: 0, reach: 0...width)
+            add(one(letters[1]), row: 1, from: 0.5, reach: 0...width)
+            third(.shift, one(letters[2]))
+        case .numbers, .symbols:
+            for (number, marks) in Self.marks(page, british: british).enumerated() {
+                add(one(marks.map { .character($0) }), row: number, from: 0, reach: 0...width)
+            }
+            third(.page(page == .numbers ? .symbols : .numbers), [".", ",", "?", "!", "'"].map { (.character($0), 1.4) })
+        case .emoji:
+            break
+        }
+        if page != .emoji {
+            let left: [(KeyKind, CGFloat)] = [(.page(page == .letters ? .numbers : .letters), 1.25)] + (globe ? [(.globe, 1.25)] : []) + [(.page(.emoji), 1.25)]
+            add(left + [(.space, globe ? 3.75 : 5), (.newLine, 2.5)], row: 3, from: 0, reach: 0...width)
+        }
+        self.keys = keys
+        keyWidth = key
+        height = row * 4
     }
 
-    /// Keys of a set width each side, and the space bar taking all the room between them.
-    private static func bottomRow(_ left: [(KeyKind, CGFloat)], _ right: [(KeyKind, CGFloat)], width: CGFloat) -> [KeyPlace] {
-        var keys: [KeyPlace] = []
-        var x: CGFloat = 0
-        let space = width - (left + right).reduce(0) { $0 + $1.1 }
-        for (kind, wide) in left + [(.space, space)] + right {
-            keys.append(place(kind, row: 3, from: x, to: x + wide))
-            x += wide
-        }
-        return keys
-    }
-
-    private static func place(_ kind: KeyKind, row: Int, from: CGFloat, to: CGFloat, faceFrom: CGFloat? = nil, faceTo: CGFloat? = nil) -> KeyPlace {
-        let y = CGFloat(row) * rowHeight
-        let left = faceFrom ?? from, right = faceTo ?? to
-        return KeyPlace(kind: kind,
-                        touch: CGRect(x: from, y: y, width: to - from, height: rowHeight),
-                        face: CGRect(x: left + 3, y: y + 5, width: right - left - 6, height: rowHeight - 10))
-    }
+    /// Half the space between rows.
+    private static func drop(_ row: CGFloat) -> CGFloat { row >= 50 ? 5.5 : 3.5 }
 
     public func key(_ kind: KeyKind) -> KeyPlace? { keys.first { $0.kind == kind } }
 

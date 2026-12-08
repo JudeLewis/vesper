@@ -98,7 +98,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--live"), index + 1 < Comma
 
 // AI tidy-up test mode (SPEC.md 4.11): each line of a file, or one text, as if the
 // speech model had just written it, through what the app does with the menu's settings
-// (no casual style or email layout, which depend on the app in front), with timings.
+// (no tone or email layout, which depend on the app in front), with timings.
 //   Vesper --tidy "so i was thinking we could go to the park what do you think"
 //   Vesper --tidy-file dictations.txt
 // A line "text before the cursor || dictation" tries it mid-sentence (SPEC.md 4.12).

@@ -159,7 +159,7 @@ enum Settings {
         set { defaults.set(newValue, forKey: "duckedVolume") }
     }
 
-    /// The writing style for each app, by bundle id (SPEC.md 4.7). Messages and WhatsApp start casual.
+    /// The tone for each app, by bundle id (SPEC.md 4.7). Messages and WhatsApp start relaxed.
     static var appStyles: AppStyles {
         get {
             AppStyles(saved: defaults.dictionary(forKey: "appStyles") as? [String: String],

@@ -16,7 +16,7 @@ public struct LetterPlaces: Equatable, Sendable {
         }
         self.middles = middles
         keyWidth = layout.keyWidth
-        rowHeight = KeyboardLayout.rowHeight
+        rowHeight = layout.height / 4
     }
 
     /// How unlikely a finger aiming for a letter is to land here: fingers usually land within

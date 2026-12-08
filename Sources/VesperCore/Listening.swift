@@ -1,7 +1,7 @@
 import Foundation
 
-/// The iPhone keyboard while you talk (SPEC.md 9.2): the keys give way to the logo's dusk sky,
-/// with its starlings following your voice.
+/// The iPhone keyboard while you talk (SPEC.md 9.2): the keys give way to a dusk sky, with the
+/// Milky Way rolling along with your voice.
 public enum Listening {
     public enum Screen: Equatable, Sendable { case listening, writing }
 

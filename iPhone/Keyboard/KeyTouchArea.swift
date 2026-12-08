@@ -8,11 +8,12 @@ struct KeyTouchArea: UIViewRepresentable {
     let talker: KeyboardTalker
     let layout: KeyboardLayout
     let shift: LetterKeys.Shift
+    let returnKey: UIReturnKeyType
 
     func makeUIView(context: Context) -> KeysView { KeysView(talker: talker) }
 
     func updateUIView(_ view: KeysView, context: Context) {
-        view.show(layout, shift: shift)
+        view.show(layout, shift: shift, returnKey: returnKey)
         talker.placed(layout)
     }
 
@@ -24,6 +25,7 @@ final class KeysView: UIView {
     private let talker: KeyboardTalker
     private var layout: KeyboardLayout?
     private var shift: LetterKeys.Shift?
+    private var returnKey: UIReturnKeyType?
     /// Made once each, then kept for when the page comes back.
     private var faces: [KeyKind: KeyFace] = [:]
     private var pressed: Set<KeyKind> = []
@@ -57,9 +59,9 @@ final class KeysView: UIView {
 
     // MARK: Drawing
 
-    /// Where the keys go, and whether the letters are capitals.
-    func show(_ layout: KeyboardLayout, shift: LetterKeys.Shift) {
-        guard layout != self.layout || shift != self.shift else { return }
+    /// Where the keys go, whether the letters are capitals, and what return does.
+    func show(_ layout: KeyboardLayout, shift: LetterKeys.Shift, returnKey: UIReturnKeyType) {
+        guard layout != self.layout || shift != self.shift || returnKey != self.returnKey else { return }
         UIView.performWithoutAnimation {
             if layout != self.layout {
                 self.layout = layout
@@ -76,7 +78,11 @@ final class KeysView: UIView {
                 accessibilityElements = layout.keys.compactMap { faces[$0.kind] }
             }
             self.shift = shift
-            for face in faces.values { face.shift = shift }
+            self.returnKey = returnKey
+            for face in faces.values {
+                face.shift = shift
+                face.returnKey = returnKey
+            }
             layoutIfNeeded()
         }
     }
@@ -91,7 +97,7 @@ final class KeysView: UIView {
         if raised != self.raised {
             self.raised = raised
             if let raised, let key = layout?.key(raised), let face = faces[raised] {
-                popUp.show(face.letter, above: key.face, in: bounds.width)
+                popUp.show(face.letter, above: key.face, in: bounds.width, room: KeyboardLayout.barHeight(width: bounds.width))
             } else {
                 popUp.hide(quickly: !points.isEmpty)
             }
@@ -164,14 +170,33 @@ final class KeysView: UIView {
     func letGo() { talker.letGoOfKeys() }
 }
 
+/// The iPhone's own keyboard colours, measured on iOS 26: every key the same.
+enum KeyColours {
+    static let key = both(day: 0xFFFFFF, night: 0x3D3D3E)
+    static let pressed = both(day: 0xD4D6DA, night: 0x5E5E60)
+    static let popUp = both(day: 0xFFFFFF, night: 0x5B5B5D)
+    static let divider = both(day: 0xD0D2D6, night: 0x48484A)
+
+    private static func both(day: UInt32, night: UInt32) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? colour(night) : colour(day) }
+    }
+
+    private static func colour(_ hex: UInt32) -> UIColor {
+        UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+}
+
 /// One key.
 private final class KeyFace: UIView {
+    static let corner: CGFloat = 8.5
+
     let kind: KeyKind
     private let act: (KeyKind) -> Void
     private let label = UILabel()
     private let symbol = UIImageView()
 
     var shift = LetterKeys.Shift.off { didSet { if shift != oldValue { update() } } }
+    var returnKey = UIReturnKeyType.default { didSet { if returnKey != oldValue, kind == .newLine { update() } } }
 
     /// Shows at once; fades a little as the finger lifts, so a quick tap can still be seen.
     var isPressed = false {
@@ -190,14 +215,10 @@ private final class KeyFace: UIView {
         self.kind = kind
         self.act = act
         super.init(frame: .zero)
-        layer.cornerRadius = 6
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.3
-        layer.shadowRadius = 0
-        layer.shadowOffset = CGSize(width: 0, height: 1)
+        layer.cornerRadius = Self.corner
+        layer.cornerCurve = .continuous
         label.textAlignment = .center
         label.textColor = .label
-        symbol.tintColor = .label
         symbol.contentMode = .center
         addSubview(label)
         addSubview(symbol)
@@ -213,7 +234,6 @@ private final class KeyFace: UIView {
         super.layoutSubviews()
         label.frame = bounds
         symbol.frame = bounds
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: 6).cgPath
     }
 
     override func accessibilityActivate() -> Bool {
@@ -221,18 +241,12 @@ private final class KeyFace: UIView {
         return true
     }
 
-    /// Letters, marks and space look like paper; the rest are darker.
-    private var isSpecial: Bool {
-        switch kind {
-        case .letter, .character, .space: false
-        case .shift: shift == .off
-        default: true
-        }
-    }
+    /// Go, Send, Search and the like are blue, as on the iPhone's own keyboard.
+    private var isBlue: Bool { kind == .newLine && Self.action(returnKey) != nil }
 
     private var colour: UIColor {
-        if isPressed { return .systemGray3 }
-        return isSpecial ? .systemGray4.withAlphaComponent(0.9) : .systemBackground.withAlphaComponent(0.95)
+        if isPressed { return KeyColours.pressed }
+        return isBlue ? .systemBlue : KeyColours.key
     }
 
     /// The letter or mark, as it's shown above the finger.
@@ -240,29 +254,44 @@ private final class KeyFace: UIView {
 
     private func update() {
         backgroundColor = colour
-        let size: CGFloat = isSpecial ? 16 : 21
+        symbol.tintColor = isBlue ? .white : .label
         switch kind {
-        case .letter(let letter): show(shift == .off ? letter : letter.uppercased(), size)
-        case .character(let mark): show(mark, size)
+        case .letter(let letter): show(shift == .off ? letter : letter.uppercased(), 22)
+        case .character(let mark): show(mark, 22)
         case .shift:
             let name = shift == .off ? "shift" : shift == .once ? "shift.fill" : "capslock.fill"
-            show(symbol: name, size, as: shift == .locked ? "Caps lock on" : shift == .once ? "Shift on" : "Shift")
-        case .delete: show(symbol: "delete.left", size, as: "Delete")
-        case .space: show("space", 16)
-        case .newLine: show("return", size)
-        case .globe: show(symbol: "globe", size, as: "Next keyboard")
-        case .undo: show(symbol: "arrow.uturn.backward", size, as: "Undo the last dictation")
-        case .again:
-            let text = NSMutableAttributedString()
-            if let image = UIImage(systemName: "arrow.clockwise", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15))?.withTintColor(.label) {
-                text.append(NSAttributedString(attachment: NSTextAttachment(image: image)))
-            }
-            text.append(NSAttributedString(string: " again", attributes: [.font: UIFont.systemFont(ofSize: 15), .foregroundColor: UIColor.label]))
-            label.attributedText = text
-            accessibilityLabel = "Type the last dictation again"
-        case .page(let letters):
-            show(letters ? "ABC" : "123", size)
-            accessibilityLabel = letters ? "Letters" : "Numbers and punctuation"
+            show(symbol: name, as: shift == .locked ? "Caps lock on" : shift == .once ? "Shift on" : "Shift")
+        case .delete: show(symbol: "delete.left", as: "Delete")
+        case .space: accessibilityLabel = "space"
+        case .newLine:
+            let action = Self.action(returnKey)
+            show(symbol: action?.symbol ?? "return", as: action?.name ?? "return")
+        case .globe: show(symbol: "globe", as: "Next keyboard")
+        case .page(.letters):
+            show("ABC", 16)
+            accessibilityLabel = "Letters"
+        case .page(.numbers):
+            show("123", 16)
+            accessibilityLabel = "Numbers and punctuation"
+        case .page(.symbols):
+            show("#+=", 16)
+            accessibilityLabel = "More symbols"
+        case .page(.emoji): show(symbol: "face.smiling", as: "Emoji")
+        }
+    }
+
+    /// What return does in this text box, if it's more than a new line.
+    private static func action(_ key: UIReturnKeyType) -> (symbol: String, name: String)? {
+        switch key {
+        case .go: ("arrow.right", "Go")
+        case .google, .search, .yahoo: ("magnifyingglass", "Search")
+        case .join: ("arrow.right", "Join")
+        case .next: ("arrow.right", "Next")
+        case .route: ("arrow.right", "Route")
+        case .send: ("arrow.up", "Send")
+        case .done: ("checkmark", "Done")
+        case .continue: ("arrow.right", "Continue")
+        default: nil
         }
     }
 
@@ -272,26 +301,27 @@ private final class KeyFace: UIView {
         accessibilityLabel = text
     }
 
-    private func show(symbol name: String, _ size: CGFloat, as spoken: String) {
-        symbol.image = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: size))
+    private func show(symbol name: String, as spoken: String) {
+        symbol.image = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18))
         accessibilityLabel = spoken
     }
 }
 
-/// The letter being pressed, above the finger that covers it.
+/// The letter being pressed, above the finger that covers it: a balloon growing out of the key.
 private final class KeyPopUp: UIView {
     private let label = UILabel()
+    private let balloon = CAShapeLayer()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        backgroundColor = .tertiarySystemBackground
-        layer.cornerRadius = 10
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.3
-        layer.shadowRadius = 4
-        layer.shadowOffset = CGSize(width: 0, height: 1)
-        label.font = .systemFont(ofSize: 32)
+        balloon.actions = ["path": NSNull(), "fillColor": NSNull(), "shadowPath": NSNull()]
+        balloon.shadowColor = UIColor.black.cgColor
+        balloon.shadowOpacity = 0.22
+        balloon.shadowRadius = 6
+        balloon.shadowOffset = CGSize(width: 0, height: 2)
+        layer.addSublayer(balloon)
+        label.font = .systemFont(ofSize: 33)
         label.textColor = .label
         label.textAlignment = .center
         addSubview(label)
@@ -300,17 +330,40 @@ private final class KeyPopUp: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func show(_ letter: String, above key: CGRect, in width: CGFloat) {
-        let wide = key.width + 22
-        let x = min(max(key.midX, wide / 2 + 2), width - wide / 2 - 2)
+    /// `room` is how far above the keys it can go.
+    func show(_ letter: String, above key: CGRect, in width: CGFloat, room: CGFloat) {
+        let wide = key.width + 24, lift = min(54, key.minY + room - 1), neck: CGFloat = 9
+        let x = min(max(key.midX - wide / 2, 1), width - wide - 1)
+        let frame = CGRect(x: x, y: key.minY - lift, width: wide, height: lift + key.height)
+        let head = CGRect(x: 0, y: 0, width: wide, height: lift - neck)
+        let stem = key.offsetBy(dx: -frame.minX, dy: -frame.minY)
         UIView.performWithoutAnimation {
             layer.removeAllAnimations()
             alpha = 1
             label.text = letter
-            frame = CGRect(x: x - wide / 2, y: key.minY - 54, width: wide, height: 50)
-            label.frame = bounds
-            layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: 10).cgPath
+            self.frame = frame
+            label.frame = head
+            // The top row's has less room.
+            label.font = .systemFont(ofSize: min(33, head.height - 8))
+            let path = Self.path(head: head, stem: stem)
+            balloon.path = path
+            balloon.shadowPath = path
+            balloon.fillColor = KeyColours.popUp.resolvedColor(with: traitCollection).cgColor
         }
+    }
+
+    /// The head, the key, and a curve joining them.
+    private static func path(head: CGRect, stem: CGRect) -> CGPath {
+        let round: CGFloat = 13, middle = (head.maxY + stem.minY) / 2, low = stem.minY + KeyFace.corner
+        let path = UIBezierPath(roundedRect: head, cornerRadius: round)
+        path.append(UIBezierPath(roundedRect: stem, cornerRadius: KeyFace.corner))
+        // The same way round as the two above, so where they overlap is filled.
+        path.move(to: CGPoint(x: head.maxX, y: head.maxY - round))
+        path.addCurve(to: CGPoint(x: stem.maxX, y: low), controlPoint1: CGPoint(x: head.maxX, y: middle), controlPoint2: CGPoint(x: stem.maxX, y: middle))
+        path.addLine(to: CGPoint(x: stem.minX, y: low))
+        path.addCurve(to: CGPoint(x: head.minX, y: head.maxY - round), controlPoint1: CGPoint(x: stem.minX, y: middle), controlPoint2: CGPoint(x: head.minX, y: middle))
+        path.close()
+        return path.cgPath
     }
 
     /// It stays a moment after a quick tap, so it doesn't flicker.

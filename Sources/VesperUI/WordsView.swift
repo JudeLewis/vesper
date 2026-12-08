@@ -1,7 +1,8 @@
 import VesperCore
 import SwiftUI
 
-/// The word list and snippets (SPEC.md 4.2 and 4.5), for the Mac window and the iPhone app.
+/// The word list and snippets (SPEC.md 4.2 and 4.5), for the Mac window. The iPhone has its own page
+/// for them, with the same forms.
 public struct WordsView: View {
     @Bindable var model: WordsModel
     @State private var tab = Tab.words
@@ -32,15 +33,7 @@ public struct WordsView: View {
             case .snippets: snippetList
             }
         }
-        .sheet(item: $editingWord) { row in
-            WordForm(row: row, isNew: !model.rows.contains { $0.id == row.id }, save: model.save, delete: model.delete)
-        }
-        .sheet(item: $editingSnippet) { snippet in
-            SnippetForm(snippet: snippet, isNew: !model.snippets.contains { $0.id == snippet.id }, save: model.save, delete: model.delete)
-        }
-        .sheet(isPresented: $fixing) {
-            FixFromRecent(recent: model.recent(), add: model.add)
-        }
+        .wordForms(model, word: $editingWord, snippet: $editingSnippet, fixing: $fixing)
     }
 
     @ViewBuilder private var words: some View {
@@ -106,11 +99,11 @@ struct WordForm: View {
         FormSheet(title: isNew ? "Add a word" : "Change a word", canSave: row.entry != nil, isNew: isNew,
                   save: { save(row) }, delete: { delete(row) }) {
             Section {
-                TextField("Write it as", text: $row.written, prompt: Text("Wispr Flow"))
+                TextField("Write it as", text: $row.written, prompt: Text("Siobhan"))
                     .plainTyping()
             } header: { Text("Write it as") }
             Section {
-                TextField("When it hears", text: $row.heard, prompt: Text("wisper flow (optional)"))
+                TextField("When it hears", text: $row.heard, prompt: Text("shiv on (optional)"))
                     .plainTyping()
             } header: { Text("When it hears") } footer: {
                 Text("Leave this empty to just fix the spelling and capitals. To remove a word, leave Write it as empty and put the word here.")
@@ -167,7 +160,7 @@ struct FixFromRecent: View {
                                      : "\u{201C}\(entry.heard)\u{201D} becomes \u{201C}\(entry.written)\u{201D}")
                             }
                         }
-                    } header: { Text("Add to the word list") }
+                    } header: { Text("Add these") }
                 } else if original != nil {
                     Section {
                         TextEditor(text: $edited).frame(minHeight: 140).plainTyping()
@@ -248,6 +241,19 @@ struct FormSheet<Content: View>: View {
 }
 
 extension View {
+    /// The sheets for adding and changing words and snippets, and for a fix from a recent dictation.
+    public func wordForms(_ model: WordsModel, word: Binding<WordRow?>, snippet: Binding<Snippet?>, fixing: Binding<Bool>) -> some View {
+        sheet(item: word) { row in
+            WordForm(row: row, isNew: !model.rows.contains { $0.id == row.id }, save: model.save, delete: model.delete)
+        }
+        .sheet(item: snippet) { snippet in
+            SnippetForm(snippet: snippet, isNew: !model.snippets.contains { $0.id == snippet.id }, save: model.save, delete: model.delete)
+        }
+        .sheet(isPresented: fixing) {
+            FixFromRecent(recent: model.recent(), add: model.add)
+        }
+    }
+
     /// Names and email addresses: no autocorrect or automatic capitals on iPhone.
     func plainTyping() -> some View {
         #if os(iOS)

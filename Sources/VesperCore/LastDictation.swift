@@ -45,12 +45,13 @@ public struct LastDictation: Equatable, Sendable {
 
     /// The dictation as it stands in the box now (`field` is the box's whole text), found by its
     /// words, if it's still mostly there. Used to spot corrections; nil if it's gone, or
-    /// changed so much it was rewritten rather than corrected.
-    public func asItStands(in field: String) -> String? {
+    /// changed so much it was rewritten rather than corrected. `oneIsEnough` allows one word of even
+    /// a short dictation to have changed.
+    public func asItStands(in field: String, oneIsEnough: Bool = false) -> String? {
         let said = Self.tokens(words)
         let all = field.split(whereSeparator: \.isWhitespace).map(String.init)
         let plain = all.map(Self.plain)
-        guard said.count >= 3, !plain.isEmpty else { return nil }
+        guard said.count >= (oneIsEnough ? 2 : 3), !plain.isEmpty else { return nil }
         var best: (score: Int, start: Int, length: Int)?
         for start in plain.indices {
             // Only start where one of the first few words is, to keep it quick.
@@ -63,13 +64,13 @@ public struct LastDictation: Equatable, Sendable {
             }
         }
         // Three quarters of the words still there and in order.
-        guard let best, best.score * 4 >= said.count * 3 else { return nil }
+        guard let best, best.score * 4 >= said.count * 3 || (oneIsEnough && best.score >= said.count - 1) else { return nil }
         return all[best.start..<(best.start + best.length)].joined(separator: " ")
     }
 
     /// Word list fixes from what you changed in the dictation, if you only changed a word or two.
-    public func corrections(in field: String) -> [WordEntry] {
-        guard let now = asItStands(in: field), Self.tokens(now) != Self.tokens(words) else { return [] }
+    public func corrections(in field: String, oneIsEnough: Bool = false) -> [WordEntry] {
+        guard let now = asItStands(in: field, oneIsEnough: oneIsEnough), Self.tokens(now) != Self.tokens(words) else { return [] }
         let found = WordFix.suggest(original: words, edited: now)
         // More than two changes looks like rewriting, not fixing misheard words.
         guard (1...2).contains(found.count) else { return [] }

@@ -40,11 +40,17 @@ public struct KeyTyping: Sendable {
         public var places: LetterPlaces
         /// Asks the iPhone's own spelling checker whether something is a real word.
         public var isReal: (String) -> Bool
+        public var nextWords: NextWords?
+        /// Where the text box wants capitals.
+        public var capitals: LetterKeys.Capitals
 
-        public init(autocorrect: Autocorrect, places: LetterPlaces, isReal: @escaping (String) -> Bool = { _ in false }) {
+        public init(autocorrect: Autocorrect, places: LetterPlaces, isReal: @escaping (String) -> Bool = { _ in false },
+                    nextWords: NextWords? = nil, capitals: LetterKeys.Capitals = .sentences) {
             self.autocorrect = autocorrect
             self.places = places
             self.isReal = isReal
+            self.nextWords = nextWords
+            self.capitals = capitals
         }
     }
 
@@ -62,6 +68,8 @@ public struct KeyTyping: Sendable {
     private var corrected: (typed: String, became: String)?
     /// Words put back or chosen as typed, so they aren't corrected again.
     private var kept: Set<String> = []
+    /// The last of those, until it's been asked for: it may belong in the dictionary (SPEC.md 4.2).
+    private var lastKept: String?
     /// A suggestion that was picked, with the space added after it by itself.
     private var spaceAdded: String?
     private var lastSpace: Date?
@@ -189,7 +197,7 @@ public struct KeyTyping: Sendable {
     public mutating func delete(before: String?) -> LiveEdit {
         if let corrected, before?.hasSuffix(corrected.became) == true {
             forget()
-            kept.insert(corrected.typed.lowercased())
+            keep(corrected.typed)
             return Self.change(corrected.became, to: corrected.typed)
         }
         if let swiped, isAfterSwipe(before) {
@@ -207,11 +215,24 @@ public struct KeyTyping: Sendable {
         return LiveEdit(delete: 1, type: "")
     }
 
+    private mutating func keep(_ word: String) {
+        kept.insert(word.lowercased())
+        lastKept = word
+    }
+
+    /// A word that's just been put back or chosen as typed, once.
+    public mutating func takeKept() -> String? {
+        defer { lastKept = nil }
+        return lastKept
+    }
+
     // MARK: Suggestions
 
     /// Up to three words for the bar above the keys.
     public func suggestions(before: String?, after: String?, help: Help?) -> [Suggestion] {
         if let swiped, isAfterSwipe(before) { return swiped.others.prefix(3).map { Suggestion(text: $0, kind: .word) } }
+        // An empty box says nil.
+        if let help, Self.word(before: before ?? "").isEmpty { return next(before: before ?? "", after: after, help: help) }
         guard let help, let before, let (word, reading) = reading(before: before, after: after, help: help),
               TypingWords.letters(word) != nil, word.dropFirst().allSatisfy(\.isLowercase) else { return [] }
         let capital = word.first?.isUppercase == true
@@ -227,9 +248,17 @@ public struct KeyTyping: Sendable {
         return list
     }
 
+    /// Between words, the likeliest next.
+    private func next(before: String, after: String?, help: Help) -> [Suggestion] {
+        if let after = after?.first, after.isLetter || after.isNumber { return [] }
+        let found = help.nextWords?.words(after: before, british: help.autocorrect.british) ?? []
+        let capital = LetterKeys.wantsCapital(before: before, capitals: help.capitals)
+        return found.map { Suggestion(text: help.capitals == .all ? $0.uppercased() : capital ? Autocorrect.capitalised($0) : $0, kind: .word) }
+    }
+
     /// A suggestion was tapped: it takes the word's place, with a space after it.
     public mutating func pick(_ suggestion: Suggestion, before: String?, after: String?) -> LiveEdit {
-        guard let before else { return LiveEdit(delete: 0, type: "") }
+        let before = before ?? ""
         if let old = swiped, isAfterSwipe(before) {
             forget()
             swiped = (old.lead, suggestion.text, old.trail, [old.word] + old.others.filter { $0 != suggestion.text })
@@ -238,7 +267,7 @@ public struct KeyTyping: Sendable {
         }
         let word = Self.word(before: before)
         forget()
-        if suggestion.kind == .asTyped { kept.insert(word.lowercased()) }
+        if suggestion.kind == .asTyped { keep(word) }
         let space = Self.space(before: after)
         spaceAdded = space.isEmpty ? nil : suggestion.text + space
         return Self.change(word, to: suggestion.text + space)
@@ -254,5 +283,20 @@ public struct KeyTyping: Sendable {
     static func change(_ old: String, to new: String) -> LiveEdit {
         let same = zip(old, new).prefix { $0 == $1 }.count
         return LiveEdit(delete: old.count - same, type: String(new.dropFirst(same)))
+    }
+}
+
+/// What's in one of the three places above the keys (SPEC.md 9.2).
+public enum BarChoice: Equatable, Sendable {
+    case word(Suggestion)
+    /// Take the last dictation back out.
+    case undo
+
+    /// Always three, so words keep their places. Straight after a dictation, undo comes first.
+    /// One word by itself goes in the middle.
+    public static func places(_ suggestions: [Suggestion], canUndo: Bool) -> [BarChoice?] {
+        var choices: [BarChoice?] = (canUndo ? [.undo] : []) + suggestions.prefix(canUndo ? 2 : 3).map { .word($0) }
+        if choices.count == 1, !canUndo { choices.insert(nil, at: 0) }
+        return choices + Array(repeating: nil, count: 3 - choices.count)
     }
 }

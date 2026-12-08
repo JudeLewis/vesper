@@ -10,7 +10,7 @@ private let words: TypingWords = {
 }()
 
 /// An iPhone 16's keys.
-private let layout = KeyboardLayout.letters(width: 393, globe: false)
+private let layout = KeyboardLayout(.letters, width: 393, globe: false)
 private let places = LetterPlaces(layout)
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -23,9 +23,9 @@ private func middle(_ letter: String) -> CGPoint {
 struct KeyboardLayoutTests {
     @Test(arguments: [320.0, 375, 393, 440, 852], [true, false])
     func everyTouchHasOneKey(width: Double, globe: Bool) {
-        for layout in [KeyboardLayout.letters(width: width, globe: globe), .symbols(width: width, globe: globe)] {
+        for layout in [KeyboardPage.letters, .numbers, .symbols].map({ KeyboardLayout($0, width: width, globe: globe) }) {
             for x in stride(from: 0.5, to: width, by: 3) {
-                for y in stride(from: 0.5, to: Double(KeyboardLayout.height), by: 3) {
+                for y in stride(from: 0.5, to: Double(layout.height), by: 3) {
                     #expect(layout.keys.filter { $0.touch.contains(CGPoint(x: x, y: y)) }.count == 1, "at \(x), \(y)")
                 }
             }
@@ -33,9 +33,40 @@ struct KeyboardLayoutTests {
         }
     }
 
-    @Test func theSpaceBarIsWide() {
-        #expect(layout.key(.space)!.touch.width > 200)
-        #expect(layout.key(.undo) == nil, "undo has gone to the bar along the top")
+    /// Measured on an iPhone 17 Pro Max's own keyboard.
+    @Test func theKeysAreTheSizeOfTheIPhonesOwn() {
+        let big = KeyboardLayout(.letters, width: 440, globe: false)
+        func near(_ kind: KeyKind, _ width: CGFloat) { #expect(abs(big.key(kind)!.face.width - width) < 1, "\(kind)") }
+        near(.letter("q"), 37.3)
+        near(.shift, 50)
+        near(.page(.numbers), 48)
+        near(.page(.emoji), 48)
+        near(.space, 210)
+        near(.newLine, 102)
+        #expect(big.key(.letter("q"))!.face.height == 45)
+        #expect(layout.key(.character(".")) == nil, "nor has the iPhone's own")
+    }
+
+    @Test func thePagesLeadToEachOther() {
+        func pages(_ page: KeyboardPage) -> [KeyboardPage] {
+            KeyboardLayout(page, width: 393, globe: false).keys.compactMap { if case .page(let page) = $0.kind { page } else { nil } }
+        }
+        #expect(pages(.letters) == [.numbers, .emoji])
+        #expect(pages(.numbers) == [.symbols, .letters, .emoji])
+        #expect(pages(.symbols) == [.numbers, .letters, .emoji])
+    }
+
+    @Test func poundsOrDollarsByTheEnglish() {
+        #expect(KeyboardLayout(.numbers, width: 393, globe: false, british: true).key(.character("\u{A3}")) != nil)
+        #expect(KeyboardLayout(.numbers, width: 393, globe: false, british: false).key(.character("$")) != nil)
+        #expect(KeyboardLayout(.symbols, width: 393, globe: false, british: true).key(.character("$")) != nil)
+    }
+
+    /// The keyboard has no width yet the first time it's drawn.
+    @Test(arguments: [0.0, 1, 10, 50, 199]) func noWidthYet(width: Double) {
+        for page in [KeyboardPage.letters, .numbers, .symbols, .emoji] {
+            for key in KeyboardLayout(page, width: width, globe: true).keys { #expect(key.face.width >= 0 && key.touch.width >= 0) }
+        }
     }
 
     @Test func everyLetterIsThere() {
@@ -797,5 +828,32 @@ struct SwipeTypingTests {
         box.type("hel")
         box.swipe()
         #expect(box.text == "hel")
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: the bar's three places")
+struct BarChoiceTests {
+    private func word(_ text: String) -> Suggestion { Suggestion(text: text, kind: .word) }
+
+    @Test func alwaysThree() {
+        let words = ["one", "two", "three", "four"].map(word)
+        for count in 0...4 {
+            for canUndo in [false, true] { #expect(BarChoice.places(Array(words.prefix(count)), canUndo: canUndo).count == 3) }
+        }
+    }
+
+    @Test func wordsKeepTheirOrder() {
+        #expect(BarChoice.places([word("one"), word("two"), word("three")], canUndo: false) == [.word(word("one")), .word(word("two")), .word(word("three"))])
+        #expect(BarChoice.places([word("one"), word("two")], canUndo: false) == [.word(word("one")), .word(word("two")), nil])
+    }
+
+    @Test func oneWordGoesInTheMiddle() {
+        #expect(BarChoice.places([word("one")], canUndo: false) == [nil, .word(word("one")), nil])
+    }
+
+    @Test func undoComesFirst() {
+        #expect(BarChoice.places([], canUndo: true) == [.undo, nil, nil])
+        #expect(BarChoice.places([word("one")], canUndo: true) == [.undo, .word(word("one")), nil])
+        #expect(BarChoice.places([word("one"), word("two"), word("three")], canUndo: true) == [.undo, .word(word("one")), .word(word("two"))])
     }
 }

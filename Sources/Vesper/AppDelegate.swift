@@ -510,7 +510,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastField = nil
         Task { [weak self] in
             // Off the main thread: searching a long box can take a moment.
-            let found = await Task.detached { field.text().map(last.corrections(in:)) ?? [] }.value
+            let found = await Task.detached { field.text().map { last.corrections(in: $0) } ?? [] }.value
                 .filter { !Settings.words().contains($0) }
             guard let self else { return }
             guard !found.isEmpty else { return }
@@ -1055,7 +1055,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if let front = NSWorkspace.shared.frontmostApplication, let id = front.bundleIdentifier,
            id != Bundle.main.bundleIdentifier {
-            // Style in Messages ▸ Normal, Casual, Very casual, As said (SPEC.md 4.7).
+            // Tone in Messages ▸ Polished, Relaxed and the rest (SPEC.md 4.7).
             let chosen = Settings.appStyles.style(for: id)
             let styles = NSMenu()
             for style in WritingStyle.allCases {
@@ -1063,7 +1063,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 entry.representedObject = [id, style.rawValue]
                 styles.addItem(entry)
             }
-            let styleItem = NSMenuItem(title: "Style in \(front.localizedName ?? "this app"): \(chosen.shortName)", action: nil, keyEquivalent: "")
+            let styleItem = NSMenuItem(title: "Tone in \(front.localizedName ?? "this app"): \(chosen.shortName)", action: nil, keyEquivalent: "")
             styleItem.submenu = styles
             menu.addItem(styleItem)
         }

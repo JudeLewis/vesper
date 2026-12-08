@@ -25,7 +25,7 @@ Vesper uses the internet only to:
 
 ## The iPhone keyboard and Full Access
 
-iOS doesn't let keyboards use the microphone, so the Vesper keyboard asks the Vesper app to listen. "Allow Full Access" lets the keyboard and the app share a few small files on the phone: the request to start or stop, the last few words as you say them, the finished text to type, any text you selected for Command Mode, and your word list and choices, for autocorrect. The last dictation's text stays there until the next one. The keyboard sends nothing online and doesn't keep what you type with its keys. iOS gives keyboards the names in your contacts and your text replacements; Vesper uses them only so that autocorrect gets them right, and doesn't save them.
+iOS doesn't let keyboards use the microphone, so the Vesper keyboard asks the Vesper app to listen. "Allow Full Access" lets the keyboard and the app share a few small files on the phone: the request to start or stop, the last few words as you say them, the finished text to type, any text you selected for Command Mode, the tone you chose, words you add to your dictionary from the keyboard, and your word list and choices, for autocorrect. The last dictation's text stays there until the next one. The keyboard sends nothing online and doesn't keep what you type with its keys, apart from which emoji you used lately, on your phone only. So that it can offer to add a word you put right to your dictionary, it looks at the text box you dictated into for up to five minutes, in memory only, and forgets it when the keyboard closes. iOS gives keyboards the names in your contacts and your text replacements; Vesper uses them only so that autocorrect gets them right, and doesn't save them.
 
 ## Logs
 

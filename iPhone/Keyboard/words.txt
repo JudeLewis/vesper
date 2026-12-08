@@ -30703,7 +30703,7 @@ hagiography 1
 hags 1
 hague 75 Hague
 hah 7
-haha 250
+haha 2000
 hahaha 80
 hahahaha 80
 hahn 20 Hahn
@@ -31737,7 +31737,7 @@ hellions 1
 hellish 8
 hellishly 1
 hellman 9 Hellman
-hello 361
+hello 2000
 hellos 1
 hells 3
 helluva 1
@@ -32023,12 +32023,12 @@ hexane 3
 hexed 1
 hexes 1
 hexing 1
-hey 400
+hey 2000
 heyday 7
 heydays 1
 heywood 13 Heywood
 hezekiah 12 Hezekiah
-hi 250
+hi 2000
 hiatus 9
 hiatuses 1
 hiawatha 5 Hiawatha
@@ -40109,7 +40109,7 @@ loiterer 1
 loiterers 1
 loitering 7
 loiters 1
-lol 250
+lol 2000
 lola 13 Lola
 lolcat 1
 lolcats 1
@@ -44754,7 +44754,7 @@ multiverses 1
 multivitamin 1
 multivitamins 1
 multiyear 1
-mum 250
+mum 2000
 mumbai 8 Mumbai
 mumble 7
 mumbled 23
@@ -47044,7 +47044,7 @@ ojibwa 5 Ojibwa
 ok 1249
 okapi 2
 okapis 1
-okay 600
+okay 2000
 okayed 1 uk
 okaying 1
 okays 1
@@ -69643,7 +69643,7 @@ thankfulness 6
 thanking 22
 thankless 5
 thanklessly 1
-thanks 880
+thanks 2000
 thanksgiving 55 Thanksgiving
 thanksgivings 1
 thar 9 Thar
@@ -77788,7 +77788,7 @@ yaws 1
 yay 80
 yea 23
 yeager 4 Yeager
-yeah 600
+yeah 2000
 yeahs 1
 year 5162
 yearbook 21

@@ -24,6 +24,9 @@ public enum BritishSpelling {
         return result
     }
 
+    /// The same for one word, without looking for words in it.
+    static func word(_ word: String) -> String { table[word.lowercased()].map { matchCase(of: word, to: $0) } ?? word }
+
     /// "Color" becomes "Colour" and "COLOR" becomes "COLOUR".
     static func matchCase(of original: String, to replacement: String) -> String {
         if original.count > 1, original == original.uppercased() { return replacement.uppercased() }

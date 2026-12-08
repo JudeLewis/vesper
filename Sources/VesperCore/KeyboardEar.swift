@@ -112,7 +112,7 @@ public enum KeyboardEarSound {
         }
     }
 
-    /// Loudness, 0 to about 1, for the starlings, as for the app's own microphone.
+    /// Loudness, 0 to about 1, for the Milky Way, as for the app's own microphone.
     public static func level(_ samples: [Float]) -> Float {
         guard !samples.isEmpty else { return 0 }
         return min(1, (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot() * 8)

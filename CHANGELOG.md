@@ -9,6 +9,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Automatic updates, with Sparkle: about once a day Vesper checks GitHub for a new version, which then waits at the top of the menu and installs with one click. "Check for updates…" in the menu; the daily check can be turned off in Settings.
 - One "⚠️ Finish setting up Vesper…" line in the menu, which opens the set-up window, instead of a line for each thing left.
 - Statistics in the menu: how many words you've dictated, how fast you talk and how many days in a row. Only the numbers are kept, on the Mac.
+- Tones in place of styles: "Tone in Messages" in the menu now has Relaxed (no full stop at the end) and Bright (an exclamation mark at the end). Normal is now called Polished and Very casual Low-key. Messages and WhatsApp start as Relaxed, unless you've already chosen a style for any app.
 - Spoken edits: say "delete all that, let's start again", "take out that last bit" or "change Monday to Tuesday" while dictating, in your own words. Vesper asks before changing anything: tap Fn for yes, Escape for no. On to start with; in Settings.
 - "One point one" is written as 1.1 and "two point five percent" as 2.5%, by Vesper's own rules (no Apple Intelligence needed).
 - A time never keeps a money sign: "to three thirty", with "pounds" later in the sentence, is no longer "£3:30".
@@ -16,14 +17,19 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - "Open brackets" (plural) opens a bracket when a closing one is said later.
 
 ### iPhone
+- The keyboard now looks like the iPhone's own, in light and dark, with a round sunset mic. It has an emoji page, and all the numbers and marks.
+- Next-word suggestions: between words, the keyboard offers the three likeliest to come next. Nothing is learnt from what you type.
+- Four tones for how your words are written, in place of the Aa switch: Polished, Relaxed (no full stop at the end), Low-key (small letters) and Bright (an exclamation mark). Change it on the keyboard or in the app.
+- Put a dictated word right and the keyboard offers to add it to your dictionary.
+- A new look for the app, with Home, Dictionary, Tone and Settings along the bottom.
 - Letters on the keyboard: shift, caps lock and a capital at the start of a sentence, with 123 for numbers and punctuation.
-- Autocorrect and word suggestions on the keyboard, in UK or US English. Delete takes a correction back; "Autocorrect (keyboard)" in the app turns both off. Your word list and contacts' names are left alone, and nothing you type is kept.
+- Autocorrect and word suggestions on the keyboard, in UK or US English. Delete takes a correction back; "Autocorrect" in the app's Settings turns both off. Your dictionary and contacts' names are left alone, and nothing you type is kept.
 - Smart keys: the letter likely to come next is easier to hit, without looking any bigger. Letters show above your finger, and you can slide to the right one before letting go.
 - Swipe typing on the keyboard: slide a finger through a word's letters and lift. Other words it could have been show above the keys, and one delete takes it out.
 - A smoother keyboard: keys respond faster and no longer stutter in quick typing.
 - Parakeet Ultra, the Mac's speech model, on the iPhone too: fewer mistakes, for a 600 MB download.
 - A first run, one thing on each screen: the microphone, the keyboard (each ticks itself when it's done), then practice with a message, an email and a whisper. "Show me, step by step" in the app runs it again.
-- A listening view: while you talk, the keyboard becomes the logo's dusk sky, with starlings that move with your voice and the last few words you said.
+- A listening view: while you talk, the keyboard becomes a sky at dusk, with the Milky Way moving like a wave with your voice and the last few words you said.
 - Soft sounds as it starts and stops listening ("Sounds" in the app turns them off), and a tap you can feel as your words land.
 - The Dynamic Island and Lock Screen show when Vesper's microphone is on and how long it's been listening, with a button to finish or turn it off.
 - Statistics in the app: how many words you've dictated, how fast you talk and how many days in a row. Only the numbers are kept, on the iPhone.

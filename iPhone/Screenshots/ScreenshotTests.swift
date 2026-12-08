@@ -87,25 +87,23 @@ final class ScreenshotTests: XCTestCase {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
     }
 
-    /// The app's own screens: Ready with recent dictations, the word list, and Settings.
+    /// The app's own pages: Home with recent dictations, the dictionary, and the tones.
     func test2TheApp() {
         continueAfterFailure = false
         launchFresh(vesper)
         // A new simulator downloads the speech model and gets it ready first: minutes.
         XCTAssertTrue(vesper.staticTexts["Ready"].waitForExistence(timeout: 600), vesper.debugDescription)
-        save("3-ready")
+        save("3-home")
 
-        reveal(vesper.buttons["Word list and snippets"], in: vesper).tap()
-        XCTAssertTrue(vesper.navigationBars["Word list and snippets"].waitForExistence(timeout: 10))
+        vesper.tabBars.buttons["Dictionary"].tap()
+        XCTAssertTrue(vesper.buttons["Add a word"].waitForExistence(timeout: 10), vesper.debugDescription)
         sleep(1)
-        save("4-word-list")
-        vesper.navigationBars.buttons.firstMatch.tap()
+        save("4-dictionary")
 
-        // To the bottom: Settings, then Setting up the keyboard.
-        reveal(vesper.buttons["Open Settings"], in: vesper)
-        vesper.swipeUp()
-        sleep(2) // until the scroll bar fades
-        save("5-settings")
+        vesper.tabBars.buttons["Tone"].tap()
+        XCTAssertTrue(vesper.staticTexts["How your words look once they\u{2019}re written"].waitForExistence(timeout: 10), vesper.debugDescription)
+        sleep(1)
+        save("5-tone")
         vesper.terminate()
     }
 
@@ -141,7 +139,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertFalse((field.value as? String ?? "").contains("table"), "Last run's words are still in the message")
         talk.tap()
         XCTAssertTrue(messages.buttons["Finish"].waitForExistence(timeout: 10), messages.debugDescription)
-        sleep(5) // a few words, and the starlings spread out
+        sleep(5) // a few words, and the stars spread out
         save("1-listening")
 
         messages.buttons["Finish"].tap()

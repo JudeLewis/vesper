@@ -69,34 +69,34 @@ extension Tidy {
     /// Everything between the model and the cursor, in order: tidying, British
     /// spelling, the word list and spelt-out letters (`finish`), then "press enter",
     /// stray full stops, brackets, spoken punctuation, "scratch that", the AI tidy-up
-    /// (async version only), line breaks, the email layout, casual style, and last of
+    /// (async version only), line breaks, the email layout, the tone, and last of
     /// all snippets, so their saved text is never changed.
     public static func dictation(
-        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, casual: Bool = false, email: Bool = false,
-        style: WritingStyle? = nil, before: String? = nil
+        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, email: Bool = false,
+        style: WritingStyle = .normal, before: String? = nil
     ) -> Dictation {
         dictation(
             finished: finish(raw, words: words, british: british), words: words, snippets: snippets,
-            british: british, casual: casual, email: email, style: style, before: before)
+            british: british, email: email, style: style, before: before)
     }
 
     /// The same, with the "no wait, I mean" fix (SPEC.md 4.8) after British
     /// spelling and the word list and before everything else. `fix` asks the
     /// on-device AI and returns the fixed text, or nil to keep it as it is.
     public static func dictation(
-        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, casual: Bool = false,
-        email: Bool = false, fix: @Sendable (String) async -> String?
+        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool,
+        email: Bool = false, style: WritingStyle = .normal, fix: @Sendable (String) async -> String?
     ) async -> Dictation {
-        await dictation(raw, words: words, snippets: snippets, british: british, casual: casual, email: email, fix: fix, tidy: { _ in nil })
+        await dictation(raw, words: words, snippets: snippets, british: british, email: email, style: style, fix: fix, tidy: { _ in nil })
     }
 
     /// The same, with the AI tidy-up too (SPEC.md 4.11), after spoken punctuation and
-    /// "scratch that" and before line breaks, emails, casual style and snippets. `tidy`
+    /// "scratch that" and before line breaks, emails, the tone and snippets. `tidy`
     /// asks the on-device AI and returns the checked reply, or nil to keep the text.
     /// Its reply gets British spelling, the word list and the doubled-marks check again.
     public static func dictation(
-        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, casual: Bool = false,
-        email: Bool = false, style: WritingStyle? = nil, before: String? = nil, fix: @Sendable (String) async -> String?,
+        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool,
+        email: Bool = false, style: WritingStyle = .normal, before: String? = nil, fix: @Sendable (String) async -> String?,
         tidy: @Sendable (String) async -> String?
     ) async -> Dictation {
         var finished = finish(raw, words: words, british: british)
@@ -110,21 +110,18 @@ extension Tidy {
             text = WrittenNumbers.apply(to: DoubledMarks.remove(from: finish(tidied, words: WordList.safeToRepeat(words), british: british)), british: british)
         }
         return Dictation(
-            text: layout(text, words: words, snippets: snippets, british: british, style: style ?? (casual ? .casual : .normal),
-                         email: email, before: before),
+            text: layout(text, words: words, snippets: snippets, british: british, style: style, email: email, before: before),
             pressEnter: pressEnter)
     }
 
-    /// The same, for text that has already been through `finish`. `style` wins over `casual` (the
-    /// iPhone's "aa" switch) when given.
+    /// The same, for text that has already been through `finish`.
     public static func dictation(
-        finished: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, casual: Bool = false,
-        email: Bool = false, style: WritingStyle? = nil, before: String? = nil
+        finished: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool,
+        email: Bool = false, style: WritingStyle = .normal, before: String? = nil
     ) -> Dictation {
         let (text, pressEnter) = marks(finished, words: words, british: british)
         return Dictation(
-            text: layout(text, words: words, snippets: snippets, british: british, style: style ?? (casual ? .casual : .normal),
-                         email: email, before: before),
+            text: layout(text, words: words, snippets: snippets, british: british, style: style, email: email, before: before),
             pressEnter: pressEnter)
     }
 
@@ -142,7 +139,7 @@ extension Tidy {
         return (WrittenNumbers.apply(to: ScratchThat.apply(punctuated), british: british), pressEnter)
     }
 
-    /// Line breaks, the email layout, casual style, then snippets last so their text is never changed.
+    /// Line breaks, the email layout, the tone, then snippets last so their text is never changed.
     static func layout(
         _ text: String, words: [WordEntry], snippets: [Snippet], british: Bool, style: WritingStyle, email: Bool,
         before: String? = nil
@@ -150,11 +147,7 @@ extension Tidy {
         // In the middle of a sentence ("I'll call | and then"), no capital at the start (SPEC.md 4.12).
         var result = BeforeCursor.continuing(SpokenLists.apply(to: SpokenCommands.lineBreaks(in: text)), after: before, keeping: words)
         if email { result = EmailLayout.apply(result) }
-        switch style {
-        case .casual, .code: result = Tidy.casual(result, keeping: words)
-        case .veryCasual: result = Tidy.veryCasual(result, keeping: words)
-        case .normal, .asSaid: break
-        }
+        result = written(result, in: style, keeping: words)
         return Literal.release(Snippets.apply(matching(snippets, words: words, british: british), to: result, british: british))
     }
 
@@ -174,9 +167,7 @@ extension Tidy {
     /// end. "I", words with capitals inside (iPhone, NASA) and names from the
     /// word list keep their capitals.
     public static func casual(_ text: String, keeping words: [WordEntry] = []) -> String {
-        var result = text
-        if result.hasSuffix("."), !result.hasSuffix("..") { result.removeLast() }
-
+        let result = withoutLastStop(text)
         let firstWord = result.prefix(while: { $0.isLetter || $0 == "'" || $0 == "\u{2019}" })
         guard let first = firstWord.first, first.isUppercase else { return result }
         let isI = firstWord == "I" || firstWord.hasPrefix("I'") || firstWord.hasPrefix("I\u{2019}")

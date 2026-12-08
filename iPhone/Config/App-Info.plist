@@ -5,6 +5,11 @@
 	<!-- No encryption beyond Apple's own (HTTPS), so App Store Connect doesn't ask on each upload. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- The clock and battery are white, as there's always sky behind them. -->
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
 	<!-- Keeps the microphone on in the background during a keyboard session. -->
 	<key>UIBackgroundModes</key>
 	<array>

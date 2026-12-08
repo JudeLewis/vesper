@@ -43,15 +43,15 @@ TIDIED AS YOU'D TYPE IT
 - UK or US English
 
 YOUR WORDS, SPELT RIGHT
-- A word list for names and jargon
+- A dictionary for names and jargon, with a tap to add a word you've just put right
 - Snippets: say "my email" and get your address
-- Casual style for chats, with no capitals or full stops
+- Four tones, from polished for work to low-key for close friends
 
 APPLE INTELLIGENCE
 On an iPhone with Apple Intelligence, an on-device AI tidy-up fixes grammar and misheard words, "Monday, no wait, Tuesday" becomes "Tuesday", and Command Mode rewrites selected text when you say "make this friendlier". It all stays on the phone.
 
 A KEYBOARD THAT TYPES TOO
-Vesper's keyboard has letters, numbers and punctuation, with autocorrect, word suggestions and swipe typing, so you can fix a word without switching keyboards. It keeps nothing you type.
+Vesper's keyboard looks and feels like your iPhone's own, with letters, numbers, emoji, autocorrect, next-word suggestions and swipe typing, so you needn't switch keyboards. It keeps nothing you type.
 
 HOW IT WORKS
 iOS doesn't let keyboards use the microphone, so the Vesper app listens while the keyboard types. Tap the mic on the keyboard and Vesper opens to turn the microphone on; tap ◀ at the top left to go back to your app. It then stays on for 10 minutes after your last dictation, so you can keep dictating straight from the keyboard.
@@ -72,7 +72,7 @@ There's a free Mac app too, at github.com/JudeLewis/vesper.
 Vesper is a dictation keyboard. No account or sign-in is needed.
 
 1. Open Vesper. It downloads its speech model (about 600 MB) and then prepares it for this iPhone's chip, which can take a few minutes the first time. Please wait for "Ready".
-2. Follow "Setting up" in the app: Settings, Keyboards, turn on Vesper and Allow Full Access. Full Access is needed only so the keyboard and the app can share small files in their App Group (the request to start, and the finished text). The keyboard sends nothing over the network.
+2. Follow "Setting up the keyboard" in the app's Settings tab: Settings, Keyboards, turn on Vesper and Allow Full Access. Full Access is needed only so the keyboard and the app can share small files in their App Group (the request to start, and the finished text). The keyboard sends nothing over the network.
 3. In any app (Notes, say), switch to the Vesper keyboard with the globe key and tap the mic. iOS doesn't allow keyboards to use the microphone, so the keyboard opens the Vesper app, which turns the microphone on and says to tap ◀ to go back; this is the same approach other dictation keyboards use. Talk, then tap the tick: the text is typed.
 4. The app keeps the microphone on in the background (audio background mode) for up to 10 minutes after the last dictation, so the next one can start straight from the keyboard. The orange indicator shows while it's on, the app shows the session, and it can be ended from the app or the keyboard. Audio is never stored or sent.
 
@@ -80,4 +80,4 @@ The keyboard works without Full Access as an ordinary keyboard (letters, numbers
 
 ## Screenshots
 
-6.9-inch (1320 x 2868), up to 10: dictating into Messages from the keyboard (listening, then the words typed in above the letters page), the app's "Ready" screen, the word list, settings (UK or US English). Made by `./scripts/app-store-pictures.sh` in the iPhone simulator (it has no Notes app), into build/app-store-pictures. A UI test (iPhone/Screenshots) turns the keyboard on in Settings and taps through, with made-up sample dictations and statistics, a made-up word list, and a made-up contact (Sam Taylor) for the conversation's picture. Messages heads the conversation with a made-up phone number, so the name is drawn over it. While the keyboard dictates, the script answers for the app through the shared folder, so the words are always the same and no microphone is needed. Numbered in the order they go in App Store Connect: 1-listening, 2-typed, 3-ready, 4-word-list, 5-settings.
+6.9-inch (1320 x 2868), up to 10: dictating into Messages from the keyboard (listening, then the words typed in above the letters page), the app's Home, Dictionary and Tone pages. Made by `./scripts/app-store-pictures.sh` in the iPhone simulator (it has no Notes app), into build/app-store-pictures. A UI test (iPhone/Screenshots) turns the keyboard on in Settings and taps through, with made-up sample dictations and statistics, a made-up dictionary, and a made-up contact (Sam Taylor) for the conversation's picture. Messages heads the conversation with a made-up phone number, so the name is drawn over it. While the keyboard dictates, the script answers for the app through the shared folder, so the words are always the same and no microphone is needed. Numbered in the order they go in App Store Connect: 1-listening, 2-typed, 3-home, 4-dictionary, 5-tone.

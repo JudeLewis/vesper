@@ -20,6 +20,21 @@ public struct LinkStore: Sendable {
     public func keyboardSettings() -> KeyboardSettings? { read("keyboard.json") }
     public func save(_ settings: KeyboardSettings) { write(settings, to: "keyboard.json") }
 
+    /// The tone (SPEC.md 4.7), chosen in the app or on the keyboard.
+    public func tone() -> Tone { read("tone.json") ?? .polished }
+    public func save(_ tone: Tone) { write(tone, to: "tone.json") }
+
+    /// Words added to the dictionary on the keyboard (SPEC.md 4.2), until the app adds them.
+    public func addedWords() -> [WordEntry] { read("added.json") ?? [] }
+    public func add(_ word: WordEntry) {
+        let old = addedWords()
+        if !old.contains(word) { write(old + [word], to: "added.json") }
+    }
+    public func takeAddedWords() -> [WordEntry] {
+        defer { try? FileManager.default.removeItem(at: folder.appending(path: "added.json")) }
+        return addedWords()
+    }
+
     /// When the keyboard last came up with Full Access, as without it it can't write this
     /// (SPEC.md 9.5).
     public func keyboardOpened() -> Date? { read("opened.json") }

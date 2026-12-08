@@ -13,7 +13,7 @@ struct VesperIsland: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: IslandAttributes.self) { context in
             HStack(spacing: 14) {
-                Birds().frame(width: 60, height: 40)
+                Stars().frame(width: 60, height: 40)
                 Words(glance: context.state, isStale: context.isStale)
                 Spacer(minLength: 0)
                 if !context.isStale { Act(glance: context.state) }
@@ -24,13 +24,13 @@ struct VesperIsland: Widget {
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { Birds().frame(width: 60, height: 44) }
+                DynamicIslandExpandedRegion(.leading) { Stars().frame(width: 60, height: 44) }
                 DynamicIslandExpandedRegion(.center) { Words(glance: context.state, isStale: context.isStale) }
                 DynamicIslandExpandedRegion(.trailing) {
                     if !context.isStale { Act(glance: context.state) }
                 }
             } compactLeading: {
-                Birds().frame(width: 30, height: 20)
+                Stars().frame(width: 30, height: 20)
             } compactTrailing: {
                 Status(glance: context.state, isStale: context.isStale)
             } minimal: {
@@ -41,15 +41,15 @@ struct VesperIsland: Widget {
     }
 }
 
-/// A little of the logo's flock, holding still.
-private struct Birds: View {
+/// A little of the Milky Way, holding still.
+private struct Stars: View {
     var body: some View {
         Canvas { canvas, size in
-            for bird in Flock(count: 26).birds {
-                let place = Flock.place(bird, time: 3, loudness: { _ in 0.8 })
-                let width = max(1.4, size.height / 11) * bird.size
-                let dot = CGRect(x: place.across * size.width - width / 2, y: place.down * size.height - width / 2, width: width, height: width)
-                canvas.fill(Path(ellipseIn: dot), with: .color(.white.opacity(bird.brightness)))
+            for star in MilkyWay(stars: 34).stars {
+                let radius = max(0.6, size.height / 26) * star.size
+                let down = MilkyWay.down(star, time: 3, loudness: 1) * size.height
+                canvas.fill(Path(ellipseIn: CGRect(x: star.across * size.width - radius, y: down - radius, width: radius * 2, height: radius * 2)),
+                            with: .color(.white.opacity(max(0.5, MilkyWay.opacity(star, time: 0)))))
             }
         }
         .accessibilityHidden(true)

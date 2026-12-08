@@ -31,6 +31,15 @@ final class PhoneVesper {
     private(set) var note: String?
     /// Set when the keyboard opened the app, to show how to go back.
     var openedFromKeyboard = false
+    /// Goes up each time the keyboard opens the app, whether or not the microphone could be turned on.
+    private(set) var timesOpenedByKeyboard = 0
+
+    /// How loud the voice is, 0 to 1, for Home's sky.
+    private(set) var level: Float = 0
+    /// How dictations are written (SPEC.md 4.7), here and on the keyboard, which can change it too.
+    var tone: Tone { didSet { if tone != oldValue { store?.save(tone) } } }
+    /// Words added on the keyboard, and when, so the dictionary can say so (SPEC.md 4.2).
+    private var addedOnKeyboard: [String: Date]
 
     private(set) var recent: RecentList
     /// How much has been dictated (SPEC.md 6.4), as of when the app was last opened or written with.
@@ -78,8 +87,8 @@ final class PhoneVesper {
     private var result: PhoneResult?
     /// The app's Talk button turned the microphone on just for one dictation.
     private var endAfterDictation = false
-    /// The keyboard's casual switch when this recording started.
-    private var casual = false
+    /// The tone when this recording started.
+    private var recordingTone = Tone.polished
     /// Command Mode (SPEC.md 9.7): this recording is an instruction for Apple
     /// Intelligence about `selection` (nil when nothing was selected).
     private var command = false
@@ -136,6 +145,8 @@ final class PhoneVesper {
         sounds = defaults.bool(forKey: "sounds")
         fixCorrections = defaults.bool(forKey: "fixCorrections")
         whisper = defaults.bool(forKey: "whisper")
+        tone = Shared.store?.tone() ?? .polished
+        addedOnKeyboard = defaults.dictionary(forKey: "addedOnKeyboard") as? [String: Date] ?? [:]
         recent = RecentList(items: defaults.stringArray(forKey: "recent") ?? [])
         if let last = recent.items.first { store?.saveLast(last) }
         readStats()
@@ -152,6 +163,7 @@ final class PhoneVesper {
         }
 
         trace("app opened")
+        takeAddedWords()
         tellKeyboard()
         publish()
         Bell.listen(for: Bell.toApp)
@@ -176,12 +188,32 @@ final class PhoneVesper {
                 self?.takeWritten()
                 #endif
                 self?.readStats()
+                self?.takeAddedWords()
+                self?.readTone()
                 guard let self, self.aiAvailable != OnDeviceAI.isAvailable else { return }
                 self.aiAvailable.toggle()
                 self.publish()
             }
         }
         loadModel()
+    }
+
+    /// Words the keyboard offered to add, and someone said yes to (SPEC.md 4.2).
+    private func takeAddedWords() {
+        let added = store?.takeAddedWords() ?? []
+        guard !added.isEmpty else { return }
+        for word in added { addedOnKeyboard[word.written] = .now }
+        addedOnKeyboard = addedOnKeyboard.filter { Calendar.current.isDateInToday($0.value) }
+        defaults.set(addedOnKeyboard, forKey: "addedOnKeyboard")
+        words.add(added)
+        trace("\(added.count) added to the dictionary from the keyboard")
+    }
+
+    func wasAddedToday(_ word: String) -> Bool { addedOnKeyboard[word].map(Calendar.current.isDateInToday) ?? false }
+
+    /// The keyboard may have changed it, even in one of Vesper's own text boxes.
+    func readTone() {
+        if let saved = store?.tone(), saved != tone { tone = saved }
     }
 
     /// Not in Whisper mode: someone whispering wants quiet, and the sound, heard by the microphone,
@@ -341,7 +373,7 @@ final class PhoneVesper {
             stopAhead()
             _ = mic.endCapture()
             longestRecording?.invalidate()
-            levelTimer?.invalidate()
+            stopLevel()
         }
         mic.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -357,6 +389,7 @@ final class PhoneVesper {
     /// The keyboard opened murmur://start.
     func openedByKeyboard(fromElsewhere: Bool) {
         trace("opened by keyboard")
+        if fromElsewhere { timesOpenedByKeyboard += 1 }
         Task {
             if await startSession() {
                 endAfterDictation = false
@@ -414,13 +447,14 @@ final class PhoneVesper {
     /// The app's own Talk button. If no keyboard session is on, the microphone
     /// goes off again once the text is written.
     func talk() {
+        readTone()
         switch flow.phase {
         case .idle:
             Task {
                 let wasOn = sessionOn
                 guard await startSession() else { return }
                 if !wasOn { endAfterDictation = true }
-                if flow.handle(.start) == .startRecording { startRecording(id: 0, casual: false, command: false, selection: nil) }
+                if flow.handle(.start) == .startRecording { startRecording(id: 0, tone: tone, command: false, selection: nil) }
             }
         case .recording:
             if flow.handle(.stop) == .stopAndTranscribe { stopAndWrite() }
@@ -441,6 +475,8 @@ final class PhoneVesper {
         lastRequest = request.id
         trace("keyboard asked to \(request.kind.rawValue)")
         store?.forgetBefore(of: request.id)
+        takeAddedWords()
+        readTone()
         guard sessionOn else { return }
         if request.kind == .turnOff {
             endSession("turned off from the keyboard")
@@ -450,7 +486,7 @@ final class PhoneVesper {
         endAfterDictation = false
         switch flow.handle(request.kind) {
         case .startRecording:
-            startRecording(id: request.id, casual: request.casual ?? false,
+            startRecording(id: request.id, tone: request.tone ?? store?.tone() ?? .polished,
                            command: request.kind == .command, selection: request.selection, before: request.before)
         case .stopAndTranscribe: stopAndWrite()
         case .cancelRecording:
@@ -458,7 +494,7 @@ final class PhoneVesper {
             stopAhead()
             _ = mic.endCapture()
             longestRecording?.invalidate()
-            levelTimer?.invalidate()
+            stopLevel()
             command = false
             selection = nil
             trace("recording thrown away")
@@ -467,12 +503,12 @@ final class PhoneVesper {
         }
     }
 
-    private func startRecording(id: Int, casual: Bool, command: Bool, selection: String?, before: String? = nil) {
+    private func startRecording(id: Int, tone: Tone, command: Bool, selection: String?, before: String? = nil) {
         mic.beginCapture()
         recording = id
         recordingSince = .now
         isWhispering = whisper || practisingWhisper
-        self.casual = casual
+        recordingTone = tone
         self.command = command
         self.selection = command ? selection : nil
         self.before = command ? nil : before
@@ -495,10 +531,14 @@ final class PhoneVesper {
                 self.stopAndWrite()
             }
         }
-        // The keyboard's starlings, ten times a second.
+        // For the keyboard's Milky Way, ten times a second.
         levelTimer?.invalidate()
         levelTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.publish() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.level = min(1, max(0, self.mic.level))
+                self.publish()
+            }
         }
         // The keyboard plays its own.
         if id == 0, makesSounds { Sounds.play(.start) }
@@ -569,13 +609,13 @@ final class PhoneVesper {
     private func newAhead() -> ReadAhead {
         let words = self.words.rows.compactMap(\.entry)
         let snippets = self.words.snippets
-        let (british, casual, before, model) = (british, casual, before, model)
+        let (british, style, before, model) = (british, recordingTone.style, before, model)
         return ReadAhead(
             fix: fixCorrections, tidy: aiTidy, british: british, before: before, triggers: snippets.map(\.trigger),
             protected: aiTidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
             write: { raw, fix, tidy in
                 await Tidy.dictation(
-                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, casual: casual, before: before,
+                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: style, before: before,
                     fix: fix, tidy: tidy)
             })
     }
@@ -604,13 +644,18 @@ final class PhoneVesper {
     private func written(_ raw: String) -> Dictation {
         let words = self.words.rows.compactMap(\.entry)
         return Tidy.dictation(
-            model.withoutFillers(raw), words: words, snippets: self.words.snippets, british: british, casual: casual, before: before)
+            model.withoutFillers(raw), words: words, snippets: self.words.snippets, british: british, style: recordingTone.style, before: before)
+    }
+
+    private func stopLevel() {
+        levelTimer?.invalidate()
+        level = 0
     }
 
     /// Call after `flow` has moved to transcribing.
     private func stopAndWrite() {
         longestRecording?.invalidate()
-        levelTimer?.invalidate()
+        stopLevel()
         let samples = mic.endCapture()
         let sampleRate = mic.sampleRate
         let spoken = Double(samples.count) / max(1, sampleRate)
@@ -746,10 +791,7 @@ final class PhoneVesper {
 
     private func readStats() { figures = store?.stats().figures(at: .now) ?? [] }
 
-    func copy(_ text: String) {
-        UIPasteboard.general.string = text
-        note = "Copied"
-    }
+    func copy(_ text: String) { UIPasteboard.general.string = text }
 
     // MARK: Telling the keyboard
 

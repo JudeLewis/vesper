@@ -6,6 +6,7 @@ import UIKit
 /// it asks the Vesper app to listen and types what comes back.
 final class KeyboardViewController: UIInputViewController {
     private lazy var talker = KeyboardTalker(keyboard: self)
+    private var height: NSLayoutConstraint?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -16,8 +17,9 @@ final class KeyboardViewController: UIInputViewController {
         host.view.translatesAutoresizingMaskIntoConstraints = false
         addChild(host)
         view.addSubview(host.view)
-        let height = view.heightAnchor.constraint(equalToConstant: 268)
+        let height = view.heightAnchor.constraint(equalToConstant: Self.height(width: view.bounds.width))
         height.priority = .defaultHigh + 1
+        self.height = height
         NSLayoutConstraint.activate([
             host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -28,15 +30,32 @@ final class KeyboardViewController: UIInputViewController {
         host.didMove(toParent: self)
     }
 
+    /// As tall as the iPhone's own keyboard.
+    private static func height(width: CGFloat) -> CGFloat { KeyboardLayout.barHeight(width: width) + KeyboardLayout.height(width: width) }
+
+    /// It's on its side, or back upright.
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        let needed = Self.height(width: view.bounds.width)
+        if view.bounds.width > 0, height?.constant != needed { height?.constant = needed }
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        matchTextBox()
         talker.appeared()
+    }
+
+    /// Some apps ask for a dark keyboard even by day.
+    private func matchTextBox() {
+        let style: UIUserInterfaceStyle = textDocumentProxy.keyboardAppearance == .dark ? .dark : .unspecified
+        if overrideUserInterfaceStyle != style { overrideUserInterfaceStyle = style }
     }
 
     /// The text before the cursor may only be known once the keyboard is on screen.
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        talker.updateShift()
+        talker.textChanged()
         keysReactAtOnce()
     }
 
@@ -61,6 +80,12 @@ final class KeyboardViewController: UIInputViewController {
     /// The text or the cursor moved (another text box, a tap in the text): the capital may change.
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
+        matchTextBox()
+        talker.textChanged()
+    }
+
+    override func selectionDidChange(_ textInput: (any UITextInput)?) {
+        super.selectionDidChange(textInput)
         talker.textChanged()
     }
 
@@ -92,27 +117,30 @@ final class KeyboardTalker {
     /// What the app is doing: the same, unless the keyboard is listening by itself (SPEC.md 9.8).
     private(set) var appState = KeyboardState.needsApp
     private(set) var note: String?
-    /// How loud the voice is, 0 to 1, for the starlings.
+    /// How loud the voice is, 0 to 1, for the Milky Way.
     private(set) var level: Float = 0
     /// The last few words said (SPEC.md 9.2).
     private(set) var heard: String?
-    /// Casual style (SPEC.md 4.7): kept between uses.
-    var casual = UserDefaults.standard.bool(forKey: "casual") {
-        didSet {
-            UserDefaults.standard.set(casual, forKey: "casual")
-            show(casual ? "Casual: no capital at the start, no full stop at the end." : "Normal capitals and full stops.")
-        }
-    }
+    /// How dictations are written (SPEC.md 4.7): kept between uses.
+    private(set) var tone = Tone.polished
+    /// The tones are showing in place of the keys.
+    private(set) var showsTones = false
 
-    /// The letters page, or numbers and punctuation (SPEC.md 9.2). Letters each time it opens.
-    var letters = true
+    /// Which page of keys (SPEC.md 9.2). Letters each time it opens.
+    private(set) var page = KeyboardPage.letters
     /// The letters page's shift key and automatic capitals. Never keeps what was typed.
     private(set) var keys = LetterKeys()
-    /// A key was pressed in the last few seconds, so the bar shows suggestions.
-    private(set) var isTyping = false
+    private(set) var returnKey = UIReturnKeyType.default
+    private(set) var british = true
+    /// A key has been pressed since the keyboard came up, so the bar is for suggestions.
+    private(set) var hasTyped = false
     private(set) var suggestions: [Suggestion] = []
     /// The cursor is still straight after a dictation, so the bar shows undo.
     private(set) var canUndo = false
+    /// Text is selected, and Command Mode could change it (SPEC.md 9.7).
+    private(set) var canCommandSelection = false
+    /// A word that could go in the dictionary (SPEC.md 4.2).
+    private(set) var offer: WordEntry?
 
     @ObservationIgnored private weak var keyboard: KeyboardViewController?
     @ObservationIgnored private var status: PhoneStatus?
@@ -135,7 +163,12 @@ final class KeyboardTalker {
     @ObservationIgnored private var poll: Timer?
     @ObservationIgnored private var repeatDelete: Timer?
     @ObservationIgnored private var noteTimer: Timer?
-    @ObservationIgnored private var typingTimer: Timer?
+    /// Watches for a dictated word being put right.
+    @ObservationIgnored private var dictionary = DictionaryOffer()
+    @ObservationIgnored private var lookTimer: Timer?
+    @ObservationIgnored private var offerTimer: Timer?
+    /// A word autocorrect changed that was changed back: offered once it's finished.
+    @ObservationIgnored private var keptWord: String?
     /// The keys as drawn, told straight away which are pressed.
     @ObservationIgnored weak var keysView: KeysView?
     /// The fingers on the keys.
@@ -144,6 +177,7 @@ final class KeyboardTalker {
     @ObservationIgnored private var typing = KeyTyping()
     /// The word list, once it's read. Until then the keys are plain ones.
     @ObservationIgnored private var autocorrect: Autocorrect?
+    @ObservationIgnored private var nextWords: NextWords?
     @ObservationIgnored private var places: LetterPlaces?
     @ObservationIgnored private var placedLayout: KeyboardLayout?
     @ObservationIgnored private var settings: KeyboardSettings?
@@ -189,8 +223,11 @@ final class KeyboardTalker {
     func appeared() {
         onScreen = true
         shown = nil
-        letters = true
+        page = keyboard?.textDocumentProxy.keyboardType == .numbersAndPunctuation ? .numbers : .letters
+        showsTones = false
+        hasTyped = false
         tapFeel.prepare()
+        if keyboard?.hasFullAccess == true, let store = Shared.store { tone = store.tone() }
         updateShift()
         prepareTyping()
         Bell.listen(for: Bell.toKeyboard)
@@ -221,7 +258,11 @@ final class KeyboardTalker {
         poll = nil
         letGoOfKeys()
         typing = KeyTyping()
-        stopTyping()
+        lookTimer?.invalidate()
+        // Nothing that was typed is kept once it's closed.
+        dictionary.forget()
+        clearOffer()
+        keptWord = nil
         onScreen = false
         if let change = screen.keepOn(false) { trace(change) }
         // Text finishing after the keyboard has gone isn't typed anywhere (SPEC.md 9.4).
@@ -258,11 +299,11 @@ final class KeyboardTalker {
         typeLive()
 
         let delivery = wait.deliver(status?.result)
-        if delivery != .nothing {
-            typing.forget()
-            stopTyping()
+        if delivery != .nothing { typing.forget() }
+        defer {
+            if delivery != .nothing { updateShift() }
+            updateSuggestions()
         }
-        defer { if delivery != .nothing { updateShift() } }
         switch delivery {
         case .type(let text, let pressEnter) where status?.result.map({ live.typedSome(of: $0.id) }) == true:
             // Part of it is typed already: make what's typed match the finished text.
@@ -278,6 +319,7 @@ final class KeyboardTalker {
                 if pressEnter { proxy?.insertText("\n") }
                 landedFeel.impactOccurred()
                 lastTyped.typed(pressEnter ? "" : target)
+                watch(pressEnter ? nil : target)
                 trace("typed \(text.count) characters as you spoke\(pressEnter ? ", then Return" : "")")
             }
         case .type where status?.result?.typedLive == true && status?.result?.id != liveRecording:
@@ -298,6 +340,7 @@ final class KeyboardTalker {
             proxy.insertText(text)
             landedFeel.impactOccurred()
             lastTyped.typed(text, replacing: commandSelection)
+            watch(nil)
             trace("typed \(text.count) characters over the selection")
         case .note(let message):
             show(message)
@@ -311,6 +354,8 @@ final class KeyboardTalker {
         guard shown != state else { return }
         if Listening.screen(in: state) != nil {
             letGoOfKeys()
+            showsTones = false
+            clearOffer()
             landedFeel.prepare()
         }
         if let sound = Listening.sound(from: shown, to: state), status?.sounds == true { Sounds.play(sound) }
@@ -325,8 +370,10 @@ final class KeyboardTalker {
         if pressEnter {
             proxy?.insertText("\n")
             lastTyped.typed("")
+            watch(nil)
         } else {
             lastTyped.typed(typed)
+            watch(typed)
         }
         trace("typed \(text.count) characters\(pressEnter ? ", then Return" : "")")
     }
@@ -336,13 +383,14 @@ final class KeyboardTalker {
     private func typeOwn(_ dictation: Dictation) {
         guard !dictation.text.isEmpty || dictation.pressEnter else { return show("Didn't catch that.") }
         typing.forget()
-        stopTyping()
         type(dictation: dictation.text, pressEnter: dictation.pressEnter)
         updateShift()
+        updateSuggestions()
     }
     #endif
 
     func talk() {
+        showsTones = false
         refresh()
         #if KEYBOARD_MIC
         if KeyboardEar.takesTap(app: appState, ear: ear.phase) {
@@ -350,7 +398,7 @@ final class KeyboardTalker {
             if ear.phase == .listening {
                 ear.finish()
             } else {
-                ear.start(casual: casual, before: keyboard?.textDocumentProxy.documentContextBeforeInput.map { String($0.suffix(300)) })
+                ear.start(tone: tone, before: keyboard?.textDocumentProxy.documentContextBeforeInput.map { String($0.suffix(300)) })
             }
             return
         }
@@ -363,7 +411,7 @@ final class KeyboardTalker {
             tapFeel.impactOccurred()
             // The text before the cursor goes with a start (SPEC.md 4.12), for the capital and names.
             let before = kind == .start ? keyboard?.textDocumentProxy.documentContextBeforeInput : nil
-            let request = KeyboardRequest(id: KeyboardRequest.newID(), kind: kind, casual: casual, before: before)
+            let request = KeyboardRequest(id: KeyboardRequest.newID(), kind: kind, tone: tone, before: before)
             if kind == .start {
                 liveBefore = before
                 liveRecording = request.id
@@ -376,18 +424,20 @@ final class KeyboardTalker {
 
     /// ✨: listen for an instruction about the selected text (SPEC.md 9.7).
     func command() {
+        showsTones = false
         refresh()
         guard showsCommand else { return }
         tapFeel.impactOccurred()
         let selected = keyboard?.textDocumentProxy.selectedText
         let selection = selected?.isEmpty == false ? selected : nil
         commandSelection = selection
-        send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .command, casual: casual, selection: selection))
+        send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .command, tone: tone, selection: selection))
     }
 
     /// "again": the last dictation, typed again where the cursor is now (SPEC.md 9.4).
     func typeAgain() {
         tapFeel.impactOccurred()
+        showsTones = false
         guard keyboard?.hasFullAccess == true else {
             show("Vesper needs Full Access: open the Vesper app and follow Setting up.")
             return
@@ -400,7 +450,9 @@ final class KeyboardTalker {
         typing.forget()
         proxy.insertText(typed)
         lastTyped.typed(typed)
+        watch(typed)
         updateShift()
+        updateSuggestions()
         trace("typed the last dictation again")
     }
 
@@ -415,6 +467,7 @@ final class KeyboardTalker {
     /// The "turn mic off" button: ends the session, so the orange dot goes.
     func turnMicOff() {
         tapFeel.impactOccurred()
+        showsTones = false
         send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .turnOff))
         show("Microphone off. Tap the mic to turn Vesper on again.")
     }
@@ -429,7 +482,9 @@ final class KeyboardTalker {
         typing.forget()
         for _ in 0..<undo.delete { proxy.deleteBackward() }
         if !undo.retype.isEmpty { proxy.insertText(undo.retype) }
+        watch(nil)
         updateShift()
+        updateSuggestions()
         trace(undo.retype.isEmpty ? "undid a dictation" : "undid a command, selected text put back")
     }
 
@@ -505,8 +560,6 @@ final class KeyboardTalker {
     private func perform(_ effects: [KeyTouches.Effect]) {
         for effect in effects {
             switch effect {
-            // Undo and again give their own tap.
-            case .pressed(.undo), .pressed(.again): break
             case .pressed: feelTap()
             case .act(.delete, _): startDeleting()
             case .act(let kind, let point): act(kind, at: point)
@@ -518,6 +571,7 @@ final class KeyboardTalker {
 
     /// What a key does. VoiceOver presses keys this way too.
     func act(_ kind: KeyKind, at point: CGPoint?) {
+        if !hasTyped { hasTyped = true }
         // The first delete would take the selected text, not the word before it.
         if hasSelection { typing.forget() }
         switch kind {
@@ -528,9 +582,7 @@ final class KeyboardTalker {
         case .delete: delete()
         case .shift: tapShift()
         case .globe: keyboard?.advanceToNextInputMode()
-        case .undo: undo()
-        case .again: typeAgain()
-        case .page(let letters): self.letters = letters
+        case .page(let page): self.page = page
         }
     }
 
@@ -538,7 +590,8 @@ final class KeyboardTalker {
     private func typeLetter(_ letter: String, at point: CGPoint?) {
         var next = keys
         apply(typing.letter(next.type(letter), at: point), keys: next)
-        showSuggestions()
+        updateSuggestions()
+        typed(finishing: false)
     }
 
     /// A word swiped across the letters (SPEC.md 9.2).
@@ -549,7 +602,9 @@ final class KeyboardTalker {
         let proxy = keyboard?.textDocumentProxy
         let found = next.type(words: autocorrect.words(for: swipe), before: proxy?.documentContextBeforeInput, capitals: capitals)
         apply(typing.swipe(found, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now, help: help), keys: next)
-        showSuggestions()
+        if !hasTyped { hasTyped = true }
+        updateSuggestions()
+        typed(finishing: true)
     }
 
     /// Space, return, a number or a mark, after correcting the word it ends.
@@ -557,8 +612,20 @@ final class KeyboardTalker {
         let proxy = keyboard?.textDocumentProxy
         apply(typing.mark(mark, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now, help: help))
         // Back to the letters, as on Apple's keyboard.
-        if !letters, mark == " " || mark == "'" { letters = true }
-        showSuggestions()
+        if page != .letters, mark == " " || mark == "'" { page = .letters }
+        updateSuggestions()
+        typed(finishing: true)
+    }
+
+    /// An emoji from the emoji page, which stays open for more.
+    func type(emoji: String) {
+        feelTap()
+        hasTyped = true
+        typing.forget()
+        keyboard?.textDocumentProxy.insertText(emoji)
+        updateShift()
+        updateSuggestions()
+        typed(finishing: true)
     }
 
     private var hasSelection: Bool { keyboard?.textDocumentProxy.selectedText?.isEmpty == false }
@@ -566,14 +633,34 @@ final class KeyboardTalker {
     private func delete() {
         if hasSelection { typing.forget() }
         apply(typing.delete(before: keyboard?.textDocumentProxy.documentContextBeforeInput))
-        showSuggestions()
+        if let word = typing.takeKept() { keptWord = word }
+        updateSuggestions()
+        // Partway through putting a word right.
+        lookTimer?.invalidate()
+        seeChange()
+    }
+
+    /// The emoji page's own keys.
+    func pressDelete() {
+        feelTap()
+        startDeleting()
+    }
+
+    func releaseDelete() { stopDeleting() }
+
+    func show(_ page: KeyboardPage) {
+        feelTap()
+        self.page = page
     }
 
     func pick(_ suggestion: Suggestion) {
         feelTap()
         let proxy = keyboard?.textDocumentProxy
         apply(typing.pick(suggestion, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput))
-        showSuggestions()
+        if let word = typing.takeKept() { keptWord = word }
+        hasTyped = true
+        updateSuggestions()
+        typed(finishing: true)
     }
 
     private func tapShift() {
@@ -588,6 +675,8 @@ final class KeyboardTalker {
     /// the app's choices, and the names and text replacements iOS gives keyboards.
     private func prepareTyping() {
         settings = keyboard?.hasFullAccess == true ? Shared.store?.keyboardSettings() : nil
+        // Words added here that the app hasn't seen yet.
+        if settings != nil { settings?.words += Shared.store?.addedWords().map(\.written) ?? [] }
         useSettings()
         if autocorrect == nil, let file = Bundle.main.url(forResource: "words", withExtension: "txt") {
             Task { [weak self] in
@@ -595,10 +684,15 @@ final class KeyboardTalker {
                 guard let self, let words, self.autocorrect == nil else { return }
                 self.autocorrect = Autocorrect(words: words)
                 self.useSettings()
+                self.updateSuggestions()
                 // Its first answer is slow: better now than in the middle of a word.
                 try? await Task.sleep(for: .milliseconds(400))
                 self.spelling.warmUp()
             }
+        }
+        if nextWords == nil, let file = Bundle.main.url(forResource: "next-words", withExtension: "txt") {
+            // Read from where it lies, a little at a time.
+            nextWords = (try? Data(contentsOf: file, options: .alwaysMapped)).map(NextWords.init)
         }
         // It may answer on another thread.
         keyboard?.requestSupplementaryLexicon { @Sendable [weak self] lexicon in
@@ -615,7 +709,7 @@ final class KeyboardTalker {
     }
 
     private func useSettings() {
-        let british = settings?.british ?? English.britishByDefault(region: Locale.current.region?.identifier)
+        british = settings?.british ?? English.britishByDefault(region: Locale.current.region?.identifier)
         spelling.british = british
         autocorrect?.british = british
         autocorrect?.setOwn(settings?.words ?? [])
@@ -634,38 +728,114 @@ final class KeyboardTalker {
     private var help: KeyTyping.Help? {
         guard let autocorrect, let places, settings?.autocorrect != false, !plainText,
               keyboard?.textDocumentProxy.autocorrectionType != .no else { return nil }
-        return KeyTyping.Help(autocorrect: autocorrect, places: places, isReal: { [spelling] in spelling.isReal($0) })
+        return KeyTyping.Help(autocorrect: autocorrect, places: places, isReal: { [spelling] in spelling.isReal($0) }, nextWords: nextWords, capitals: capitals)
     }
 
-    /// The words above the keys, after a key; they go a few seconds after the last one.
-    private func showSuggestions() {
-        updateSuggestions()
-        guard help != nil || !suggestions.isEmpty else { return stopTyping() }
-        if !isTyping { isTyping = true }
-        typingTimer?.invalidate()
-        typingTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.stopTyping() }
-        }
-    }
-
+    /// The words above the keys: ways to finish the word being typed, or the next one.
     private func updateSuggestions() {
         let proxy = keyboard?.textDocumentProxy
-        let next = hasSelection ? [] : typing.suggestions(before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, help: help)
+        let selected = hasSelection
+        let next = selected ? [] : typing.suggestions(before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, help: help)
         if next != suggestions { suggestions = next }
-    }
-
-    private func stopTyping() {
-        typingTimer?.invalidate()
-        typingTimer = nil
-        if isTyping { isTyping = false }
-        if !suggestions.isEmpty { suggestions = [] }
+        let command = selected && showsCommand
+        if command != canCommandSelection { canCommandSelection = command }
     }
 
     /// The text or the cursor changed, by a key or by something else.
     func textChanged() {
-        typing.textChanged(before: keyboard?.textDocumentProxy.documentContextBeforeInput)
+        let proxy = keyboard?.textDocumentProxy
+        typing.textChanged(before: proxy?.documentContextBeforeInput)
+        let wanted = proxy?.returnKeyType ?? .default
+        if wanted != returnKey { returnKey = wanted }
         updateShift()
-        if isTyping { updateSuggestions() }
+        updateSuggestions()
+        seeChange()
+    }
+
+    // MARK: Tones (SPEC.md 4.7)
+
+    func toggleTones() {
+        feelTap()
+        showsTones.toggle()
+    }
+
+    func pick(_ tone: Tone) {
+        feelTap()
+        self.tone = tone
+        showsTones = false
+        Shared.store?.save(tone)
+        trace("tone \(tone.rawValue)")
+    }
+
+    // MARK: Adding to the dictionary (SPEC.md 4.2)
+
+    /// Vesper typed this, or something that can't be put right (nil).
+    private func watch(_ text: String?) {
+        guard keyboard?.hasFullAccess == true, let text else { return dictionary.forget() }
+        dictionary.dictated(text, at: .now)
+    }
+
+    /// A key was pressed. `finishing` is for the ones that end a word.
+    private func typed(finishing: Bool) {
+        seeChange()
+        guard finishing else { return }
+        if let word = keptWord {
+            keptWord = nil
+            let before = keyboard?.textDocumentProxy.documentContextBeforeInput ?? ""
+            if before.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).hasSuffix(word), let known, let entry = dictionary.kept(word, known) { show(entry) }
+        }
+        lookForOffer()
+    }
+
+    /// Looks at what a dictation has become, now if the message has been sent, or after a pause.
+    private func seeChange() {
+        let proxy = keyboard?.textDocumentProxy
+        if dictionary.changed(before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now) { return lookForOffer() }
+        guard dictionary.isWatching, repeatDelete == nil else { return }
+        lookTimer?.invalidate()
+        lookTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.lookForOffer() }
+        }
+    }
+
+    private func lookForOffer() {
+        lookTimer?.invalidate()
+        guard onScreen, dictionary.isWatching, let known, let entry = dictionary.look(known) else { return }
+        show(entry)
+    }
+
+    private var known: DictionaryOffer.Known? {
+        guard keyboard?.hasFullAccess == true, let autocorrect else { return nil }
+        return DictionaryOffer.Known(words: autocorrect.words, own: (settings?.words ?? []) + names.values, isReal: { [spelling] in spelling.isReal($0) })
+    }
+
+    private func show(_ entry: WordEntry) {
+        offer = entry
+        trace("offered a word for the dictionary")
+        offerTimer?.invalidate()
+        offerTimer = Timer.scheduledTimer(withTimeInterval: 8, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.clearOffer() }
+        }
+    }
+
+    func clearOffer() {
+        offerTimer?.invalidate()
+        if offer != nil { offer = nil }
+    }
+
+    /// The app puts it in the dictionary next time it's used; the keyboard knows it from now.
+    func addOffer() {
+        guard let entry = offer, let store = Shared.store else { return }
+        feelTap()
+        clearOffer()
+        store.add(entry)
+        settings?.words.append(entry.written)
+        useSettings()
+        #if KEYBOARD_MIC
+        ear.learn(entry)
+        #endif
+        show("Added. It\u{2019}s in your dictionary.")
+        trace("added a word to the dictionary")
     }
 
     /// A light tap, kept ready so it comes at once.

@@ -1,0 +1,309 @@
+import SwiftUI
+import VesperCore
+import VesperUI
+
+/// Home (SPEC.md 9.1): the mic, what's been dictated, and the newest words in the dictionary.
+struct HomeView: View {
+    let vesper: PhoneVesper
+    let openDictionary: () -> Void
+    @State private var addingWord: WordRow?
+
+    var body: some View {
+        SkyPage(sky: 248) {
+            HomeSky(vesper: vesper)
+        } header: {
+            hero
+        } content: {
+            VStack(spacing: 24) {
+                Text(talkLine)
+                    .font(.system(.body, design: .rounded, weight: .medium))
+                    .foregroundStyle(Look.soft)
+                    .padding(.top, 60)
+                notices
+                if !vesper.figures.isEmpty { Figures(figures: vesper.figures) }
+                dictionary
+                if !vesper.recent.items.isEmpty { RecentCard(texts: Array(vesper.recent.items.prefix(10)), copy: vesper.copy) }
+            }
+        }
+        .wordForms(vesper.words, word: $addingWord, snippet: .constant(nil), fixing: .constant(false))
+    }
+
+    // MARK: The sky
+
+    private var hero: some View {
+        VStack {
+            HStack {
+                Text(HomePage.greeting(hour: Calendar.current.component(.hour, from: .now)))
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(HomePage.status(problem: vesper.micProblem != nil || vesper.modelProblem != nil, gettingReady: vesper.preparing != nil))
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(.white.opacity(0.18), in: .capsule)
+                    .fixedSize()
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 24)
+            .padding(.top, 14)
+            Spacer()
+        }
+        .overlay(alignment: .bottom) { mic.offset(y: 53) }
+    }
+
+    private var mic: some View {
+        Button { vesper.talk() } label: {
+            ZStack {
+                switch vesper.phase {
+                case .idle: Image(systemName: "mic.fill")
+                case .recording: Image(systemName: "stop.fill")
+                case .transcribing: ProgressView().tint(Dusk.night)
+                }
+            }
+            .font(.system(size: 34, weight: .medium))
+            .foregroundStyle(Dusk.night)
+            .contentTransition(.symbolEffect(.replace))
+            .frame(width: 92, height: 92)
+            .background(Look.sun, in: .circle)
+            .padding(7)
+            .background(Look.back, in: .circle)
+            .shadow(color: Dusk.glow.opacity(0.35), radius: 22)
+            .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .disabled(vesper.phase == .transcribing)
+        .sensoryFeedback(.impact, trigger: vesper.phase == .recording)
+        .accessibilityLabel(vesper.phase == .idle ? "Talk" : talkLine)
+    }
+
+    private var talkLine: String {
+        switch vesper.phase {
+        case .idle: "Tap to talk"
+        case .recording: "Listening. Tap to stop."
+        case .transcribing: "Writing"
+        }
+    }
+
+    // MARK: What's going on
+
+    @ViewBuilder private var notices: some View {
+        if let since = vesper.preparingSince, vesper.preparing != nil {
+            GettingReady(since: since, fromKeyboard: vesper.openedFromKeyboard)
+        } else if vesper.openedFromKeyboard, vesper.sessionOn {
+            Card {
+                Label("Vesper is on. Tap \u{25C0} at the top left to go back.", systemImage: "arrow.uturn.backward.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(Look.on)
+                    .row()
+            }
+        }
+        if let problem = vesper.micProblem ?? vesper.modelProblem {
+            Card {
+                Text(problem).row()
+                if vesper.modelProblem != nil { link("Try again") { vesper.loadModel() } }
+            }
+        }
+        if vesper.sessionOn, vesper.preparing == nil {
+            Card {
+                Text(AppGettingReady.sessionOn).row()
+                link("Turn off now") { vesper.endSession("turned off in the app") }
+            }
+        }
+        if vesper.lastText != nil || vesper.note != nil {
+            Card {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let text = vesper.lastText { Text(text).textSelection(.enabled) }
+                    if let note = vesper.note { Text(note).font(.subheadline).foregroundStyle(Look.soft) }
+                }
+                .row()
+            }
+        }
+    }
+
+    private func link(_ name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(name).fontWeight(.semibold).foregroundStyle(Look.on).row() }.buttonStyle(.plain)
+    }
+
+    // MARK: The dictionary
+
+    private var dictionary: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Heading("Dictionary")
+                Button(action: openDictionary) {
+                    HStack(spacing: 5) {
+                        Text("\(vesper.words.rows.count) \(vesper.words.rows.count == 1 ? "word" : "words")")
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                    }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Look.on)
+                    .padding(.trailing, 8)
+                    .contentShape(.rect)
+                    .fixedSize()
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the dictionary")
+            }
+            // As many as fit.
+            let newest = HomePage.newestWords(vesper.words.rows.map(\.written))
+            ViewThatFits(in: .horizontal) {
+                ForEach((0...newest.count).reversed(), id: \.self) { chips(Array(newest.prefix($0))) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func chips(_ words: [String]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(words, id: \.self) { word in
+                Text(word)
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 15)
+                    .frame(minHeight: 38)
+                    .background(Look.card, in: .capsule)
+            }
+            Button { addingWord = WordRow() } label: {
+                Label("Add", systemImage: "plus")
+                    .labelStyle(.titleAndIcon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Dusk.night)
+                    .padding(.horizontal, 15)
+                    .frame(minHeight: 38)
+                    .background(Dusk.coral, in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add a word")
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+}
+
+/// Apart from the rest, as the level changes ten times a second.
+private struct HomeSky: View {
+    let vesper: PhoneVesper
+
+    var body: some View {
+        ZStack {
+            Dusk.sunset
+            // The sun, just below the edge.
+            RadialGradient(colors: [Color(red: 1, green: 0.67, blue: 0.5).opacity(0.75), .clear], center: .bottom, startRadius: 20, endRadius: 230)
+            MilkyWayView(moves: vesper.phase == .recording ? .voice(vesper.level) : .breathing, count: 320)
+                .padding(.top, 60)
+                .padding(.bottom, 40)
+        }
+        .clipShape(Hill())
+        .accessibilityHidden(true)
+    }
+
+    /// Curved along the bottom, as the world is.
+    private struct Hill: Shape {
+        func path(in rect: CGRect) -> Path {
+            let edge = rect.maxY - 34
+            var path = Path()
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: edge))
+            path.addQuadCurve(to: CGPoint(x: rect.minX, y: edge), control: CGPoint(x: rect.midX, y: rect.maxY + 34))
+            path.closeSubpath()
+            return path
+        }
+    }
+}
+
+/// How much has been dictated on this iPhone (SPEC.md 6.4).
+private struct Figures: View {
+    let figures: [Stats.Figure]
+
+    var body: some View {
+        // Side by side, or one under another if the letters are too big.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 8) { ForEach(figures) { tile($0).frame(maxWidth: .infinity) } }
+            VStack(spacing: 10) { ForEach(figures) { tile($0) } }
+        }
+    }
+
+    private func tile(_ figure: Stats.Figure) -> some View {
+        VStack(spacing: 1) {
+            Text(figure.value).font(.system(.title2, design: .rounded, weight: .bold).monospacedDigit())
+            Text(figure.label).font(.footnote.weight(.medium)).foregroundStyle(Look.soft)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct RecentCard: View {
+    let texts: [String]
+    let copy: (String) -> Void
+    /// The one just copied, with a tick for a moment.
+    @State private var copied: String?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Heading("Recent")
+            Card {
+                ForEach(Array(texts.enumerated()), id: \.offset) { _, text in
+                    Button {
+                        copy(text)
+                        copied = text
+                    } label: {
+                        HStack(spacing: 14) {
+                            Text(text).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: copied == text ? "checkmark" : "doc.on.doc")
+                                .foregroundStyle(copied == text ? Look.on : Look.soft)
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                        .multilineTextAlignment(.leading)
+                        .row()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(text)
+                    .accessibilityHint("Copies it")
+                }
+            }
+        }
+        .sensoryFeedback(trigger: copied) { $1 == nil ? nil : .success }
+        .task(id: copied) {
+            guard copied != nil, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            copied = nil
+        }
+    }
+}
+
+/// The card shown while the speech model gets ready for this iPhone, which takes
+/// minutes the first time and after every update (SPEC.md 9.1).
+private struct GettingReady: View {
+    let since: Date
+    let fromKeyboard: Bool
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Getting Vesper ready").font(.headline)
+                    Spacer()
+                    TimelineView(.periodic(from: since, by: 1)) { context in
+                        let seconds = max(0, Int(context.date.timeIntervalSince(since)))
+                        Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(Look.soft)
+                    }
+                }
+                Text(AppGettingReady.explanation)
+                    .font(.subheadline)
+                if fromKeyboard {
+                    Text("Once it says Ready, tap \u{25C0} at the top left to go back.")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Look.on)
+                }
+            }
+            .row()
+        }
+    }
+}

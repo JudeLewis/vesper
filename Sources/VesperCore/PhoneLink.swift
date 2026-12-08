@@ -20,17 +20,17 @@ public struct KeyboardRequest: Codable, Equatable, Sendable {
     /// Unique and rising: when the keyboard sent it, in milliseconds since 1970.
     public var id: Int
     public var kind: KeyboardRequestKind
-    /// The keyboard's casual switch (no capital at the start, no full stop at the end).
-    public var casual: Bool?
+    /// The tone to write it in (SPEC.md 4.7).
+    public var tone: Tone?
     /// Command Mode: the text selected when ✨ was tapped, if any.
     public var selection: String?
     /// The text just before the cursor when Talk was tapped (SPEC.md 4.12): the last 300 characters.
     public var before: String?
 
-    public init(id: Int, kind: KeyboardRequestKind, casual: Bool? = nil, selection: String? = nil, before: String? = nil) {
+    public init(id: Int, kind: KeyboardRequestKind, tone: Tone? = nil, selection: String? = nil, before: String? = nil) {
         self.id = id
         self.kind = kind
-        self.casual = casual
+        self.tone = tone
         self.selection = selection
         self.before = before.map { String($0.suffix(300)) }
     }
@@ -80,7 +80,7 @@ public struct PhoneStatus: Codable, Equatable, Sendable {
     /// quiet, iOS has closed the app and the keyboard must open it again.
     public var heartbeat = Date.distantPast
     public var result: PhoneResult?
-    /// How loud the microphone is while listening, 0 to about 1, for the keyboard's starlings.
+    /// How loud the microphone is while listening, 0 to about 1, for the keyboard's Milky Way.
     public var level: Float?
     /// The recording being made or written is a Command Mode instruction.
     public var command: Bool?
@@ -172,7 +172,6 @@ public enum KeyboardState: Equatable, Sendable {
 /// it says neither "only after an update" nor "downloading". No number either: the speech
 /// library counts each model file from 0 to 1 in turn, so its own jumps back.
 public enum AppGettingReady {
-    public static let statusLine = "Getting ready…"
     public static let explanation =
         "The first time, and after each update, this takes a few minutes. Keep this screen open; it stays awake by itself."
 

@@ -2,34 +2,45 @@ import SwiftUI
 import UIKit
 import VesperCore
 
-/// The words above the keys (SPEC.md 9.2). In UIKit, like the keys, as it changes with every letter.
+/// The words above the keys (SPEC.md 9.2), in three places as on the iPhone's own keyboard. In
+/// UIKit, like the keys, as it changes with every letter.
 struct SuggestionBar: UIViewRepresentable {
+    static let height: CGFloat = 38
+
     let talker: KeyboardTalker
     let suggestions: [Suggestion]
+    let canUndo: Bool
 
-    func makeUIView(context: Context) -> SuggestionsView { SuggestionsView { [weak talker] in talker?.pick($0) } }
+    func makeUIView(context: Context) -> SuggestionsView {
+        SuggestionsView { [weak talker] choice in
+            switch choice {
+            case .word(let suggestion): talker?.pick(suggestion)
+            case .undo: talker?.undo()
+            }
+        }
+    }
 
-    func updateUIView(_ view: SuggestionsView, context: Context) { view.show(suggestions) }
+    func updateUIView(_ view: SuggestionsView, context: Context) { view.show(BarChoice.places(suggestions, canUndo: canUndo)) }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: SuggestionsView, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 200, height: 36)
+        CGSize(width: proposal.width ?? 200, height: Self.height)
     }
 }
 
 final class SuggestionsView: UIView {
-    private let buttons: [SuggestionButton]
+    private let buttons: [BarButton]
     private let dividers = [UIView(), UIView()]
-    private var shown: [Suggestion] = []
+    private var shown: [BarChoice?] = [nil, nil, nil]
 
-    init(pick: @escaping (Suggestion) -> Void) {
-        buttons = (0..<3).map { _ in SuggestionButton() }
+    init(pick: @escaping (BarChoice) -> Void) {
+        buttons = (0..<3).map { _ in BarButton() }
         super.init(frame: .zero)
         for divider in dividers {
-            divider.backgroundColor = .separator
+            divider.backgroundColor = KeyColours.divider
             addSubview(divider)
         }
         for button in buttons {
-            button.addAction(UIAction { [weak button] _ in if let suggestion = button?.suggestion { pick(suggestion) } }, for: .touchUpInside)
+            button.addAction(UIAction { [weak button] _ in if let choice = button?.choice { pick(choice) } }, for: .touchUpInside)
             addSubview(button)
         }
         for view in subviews { view.isHidden = true }
@@ -38,45 +49,57 @@ final class SuggestionsView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func show(_ suggestions: [Suggestion]) {
-        guard suggestions != shown else { return }
-        shown = suggestions
-        for (place, button) in buttons.enumerated() {
-            button.suggestion = place < suggestions.count ? suggestions[place] : nil
-            button.isHidden = button.suggestion == nil
+    func show(_ choices: [BarChoice?]) {
+        guard choices != shown else { return }
+        shown = choices
+        for (button, choice) in zip(buttons, choices) {
+            button.choice = choice
+            button.isHidden = choice == nil
         }
-        for (place, divider) in dividers.enumerated() { divider.isHidden = place + 1 >= suggestions.count }
-        setNeedsLayout()
+        for divider in dividers { divider.isHidden = choices.allSatisfy { $0 == nil } }
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard !shown.isEmpty else { return }
-        let wide = bounds.width / CGFloat(shown.count)
-        for place in shown.indices { buttons[place].frame = CGRect(x: CGFloat(place) * wide, y: 0, width: wide, height: bounds.height) }
-        for place in dividers.indices { dividers[place].frame = CGRect(x: CGFloat(place + 1) * wide - 0.25, y: (bounds.height - 22) / 2, width: 0.5, height: 22) }
+        let wide = bounds.width / 3
+        for (place, button) in buttons.enumerated() { button.frame = CGRect(x: CGFloat(place) * wide, y: 0, width: wide, height: bounds.height).insetBy(dx: 3, dy: 0) }
+        for (place, divider) in dividers.enumerated() { divider.frame = CGRect(x: CGFloat(place + 1) * wide - 0.5, y: (bounds.height - 24) / 2, width: 1, height: 24) }
     }
 }
 
-private final class SuggestionButton: UIControl {
+private final class BarButton: UIControl {
     private let label = UILabel()
 
-    var suggestion: Suggestion? {
+    var choice: BarChoice? {
         didSet {
-            guard suggestion != oldValue, let suggestion else { return }
-            let correction = suggestion.kind == .correction
-            label.font = .systemFont(ofSize: 16, weight: correction ? .semibold : .regular)
-            label.text = suggestion.kind == .asTyped ? "\u{201C}\(suggestion.text)\u{201D}" : suggestion.text
-            backgroundColor = correction ? .systemBackground.withAlphaComponent(0.95) : .clear
-            accessibilityLabel = suggestion.kind == .asTyped ? "Keep \(suggestion.text)" : suggestion.text
+            guard choice != oldValue, let choice else { return }
+            var highlighted = false
+            switch choice {
+            case .word(let suggestion):
+                highlighted = suggestion.kind == .correction
+                label.attributedText = nil
+                label.font = .systemFont(ofSize: 17)
+                label.textColor = .label
+                label.text = suggestion.kind == .asTyped ? "\u{201C}\(suggestion.text)\u{201D}" : suggestion.text
+                accessibilityLabel = suggestion.kind == .asTyped ? "Keep \(suggestion.text)" : suggestion.text
+            case .undo:
+                let words = NSMutableAttributedString()
+                if let image = UIImage(systemName: "arrow.uturn.backward", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium))?.withTintColor(.label) {
+                    words.append(NSAttributedString(attachment: NSTextAttachment(image: image)))
+                }
+                words.append(NSAttributedString(string: " Undo", attributes: [.font: UIFont.systemFont(ofSize: 16), .foregroundColor: UIColor.label]))
+                label.attributedText = words
+                accessibilityLabel = "Undo the last dictation"
+            }
+            backgroundColor = highlighted ? KeyColours.key : .clear
         }
     }
 
     init() {
         super.init(frame: .zero)
-        layer.cornerRadius = 8
+        layer.cornerRadius = 8.5
+        layer.cornerCurve = .continuous
         label.textAlignment = .center
-        label.textColor = .label
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.7
         addSubview(label)
@@ -91,6 +114,6 @@ private final class SuggestionButton: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        label.frame = bounds.insetBy(dx: 6, dy: 0)
+        label.frame = bounds.insetBy(dx: 4, dy: 0)
     }
 }

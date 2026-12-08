@@ -97,7 +97,7 @@ struct SpokenCommandTests {
     }
 }
 
-@Suite("4.7 Casual style")
+@Suite("4.7 Tones: casual")
 struct CasualTests {
     @Test func noCapitalAtTheStartAndNoFullStopAtTheEnd() {
         #expect(Tidy.casual("Sounds good to me.") == "sounds good to me")
@@ -120,8 +120,8 @@ struct CasualTests {
     }
 
     @Test func onlyWhenAskedFor() {
-        #expect(Tidy.dictation("sounds good", words: [], british: true, casual: true).text == "sounds good")
-        #expect(Tidy.dictation("sounds good.", words: [], british: true, casual: false).text == "Sounds good.")
+        #expect(Tidy.dictation("sounds good", words: [], british: true, style: .casual).text == "sounds good")
+        #expect(Tidy.dictation("sounds good.", words: [], british: true).text == "Sounds good.")
     }
 }
 
@@ -307,12 +307,38 @@ struct KeyboardExtrasTests {
     }
 }
 
-@Suite("4.7 Casual style: styles for each app")
+@Suite("4.7 Tones: on iPhone")
+struct ToneTests {
+    @Test(arguments: Tone.allCases)
+    func eachIsDescribedInItsOwnTone(tone: Tone) {
+        #expect(tone.write(tone.line) == tone.line)
+        #expect(tone.write(tone.styledName) == tone.styledName)
+    }
+
+    @Test func theFour() {
+        #expect(Tone.allCases.map(\.name) == ["Polished", "Relaxed", "Low-key", "Bright"])
+        #expect(Tone.allCases.map(\.styledName) == ["Polished.", "Relaxed", "low-key", "Bright!"])
+        #expect(Tone.allCases.map(\.shortSample) == ["See you at six.", "See you at six", "see you at six", "See you at six!"])
+        #expect(Set(Tone.allCases.map(\.sample)).count == 4)
+    }
+
+    @Test func staysUntilItIsChanged() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "vesper-tone-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = LinkStore(folder: folder)
+        #expect(store.tone() == .polished)
+        store.save(.lowKey)
+        #expect(LinkStore(folder: folder).tone() == .lowKey)
+    }
+}
+
+@Suite("4.7 Tones: for each app on the Mac")
 struct WritingStyleTests {
-    @Test func messagesAndWhatsAppStartCasual() {
+    @Test func messagesAndWhatsAppStartRelaxed() {
         let styles = AppStyles(saved: nil)
-        #expect(styles.style(for: "com.apple.MobileSMS") == .casual)
-        #expect(styles.style(for: "net.whatsapp.WhatsApp") == .casual)
+        #expect(styles.style(for: "com.apple.MobileSMS") == .relaxed)
+        #expect(styles.style(for: "net.whatsapp.WhatsApp") == .relaxed)
         #expect(styles.style(for: "com.apple.Notes") == .normal)
         #expect(styles.style(for: nil) == .normal)
     }
@@ -335,10 +361,32 @@ struct WritingStyleTests {
         #expect(Tidy.veryCasual("I'm in. Great!") == "I'm in, great!")
     }
 
+    @Test func relaxedOnlyLeavesOutTheLastFullStop() {
+        #expect(Tidy.withoutLastStop("Sounds good. See you at 6.") == "Sounds good. See you at 6")
+        #expect(Tidy.withoutLastStop("Are you coming?") == "Are you coming?")
+        #expect(Tidy.withoutLastStop("Wait...") == "Wait...")
+        #expect(Tidy.withoutLastStop("Wait\u{2026}") == "Wait\u{2026}")
+        #expect(Tidy.withoutLastStop("") == "")
+    }
+
+    @Test func brightEndsWithAnExclamationMark() {
+        #expect(Tidy.bright("Sounds good. See you at 6.") == "Sounds good. See you at 6!")
+        #expect(Tidy.bright("Are you coming?") == "Are you coming?")
+        #expect(Tidy.bright("and then") == "and then", "half a sentence")
+        #expect(Tidy.bright("Great!") == "Great!")
+    }
+
+    @Test func theMenuSaysEachTone() {
+        #expect(Set(WritingStyle.allCases.map(\.shortName)).count == WritingStyle.allCases.count)
+        for style in WritingStyle.allCases { #expect(style.title.hasPrefix(style.shortName)) }
+    }
+
     @Test func theStyleIsUsedInTheWholeOrder() {
         #expect(Tidy.dictation("Sounds good. See you soon.", words: [], british: true, style: .veryCasual).text == "sounds good, see you soon")
         #expect(Tidy.dictation("Sounds good.", words: [], british: true, style: .casual).text == "sounds good")
-        #expect(Tidy.dictation("Sounds good.", words: [], british: true, casual: true, style: .normal).text == "Sounds good.")
+        #expect(Tidy.dictation("Sounds good. See you soon.", words: [], british: true, style: .relaxed).text == "Sounds good. See you soon")
+        #expect(Tidy.dictation("Sounds good. See you soon.", words: [], british: true, style: .bright).text == "Sounds good. See you soon!")
+        #expect(Tidy.dictation("Sounds good.", words: [], british: true, style: .normal).text == "Sounds good.")
         #expect(!WritingStyle.asSaid.usesAI && WritingStyle.veryCasual.usesAI)
     }
 }

@@ -53,6 +53,8 @@ final class KeyboardEarModel {
 
     func appeared(in view: UIView, fullAccess: Bool) {
         settings = fullAccess ? Shared.store?.earSettings() : nil
+        // Words added on the keyboard that the app hasn't seen yet.
+        settings?.words += Shared.store?.addedWords() ?? []
         // Unless it's still loading from the last time it was open, which isn't a crash.
         if Self.loading == nil {
             Self.note = (fullAccess ? Shared.store?.earNote() : nil) ?? KeyboardEarNote(build: Self.build)
@@ -88,9 +90,12 @@ final class KeyboardEarModel {
         if Self.loading == nil, !isWriting { Self.transcriber = nil }
     }
 
+    /// A word was added to the dictionary.
+    func learn(_ word: WordEntry) { settings?.words.append(word) }
+
     // MARK: Listening
 
-    func start(casual: Bool, before: String?) {
+    func start(tone: Tone, before: String?) {
         guard phase == .ready, let settings else { return }
         turn += 1
         tapped = .now
@@ -116,7 +121,7 @@ final class KeyboardEarModel {
             protected: settings.aiTidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
             write: { raw, fix, tidy in
                 await Tidy.dictation(
-                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, casual: casual, before: before,
+                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: tone.style, before: before,
                     fix: fix, tidy: tidy)
             })
         self.ahead = ahead
@@ -133,7 +138,7 @@ final class KeyboardEarModel {
             show: { [weak self] raw in
                 guard let self, self.turn == turn, self.phase == .listening else { return }
                 let dictation = Tidy.dictation(
-                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, casual: casual, before: before)
+                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: tone.style, before: before)
                 self.heardWords(Listening.lastWords(of: dictation.text))
             })
     }

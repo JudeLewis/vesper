@@ -5,7 +5,6 @@ import VesperCore
 struct FirstRunView: View {
     @Bindable var run: FirstRunModel
     @FocusState private var isTyping: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var vesper: PhoneVesper { run.vesper }
 
@@ -77,12 +76,11 @@ struct FirstRunView: View {
         ScrollView {
             VStack(spacing: 18) {
                 if [.welcome, .gettingReady, .done].contains(run.step) {
-                    // With no voice to follow, it breathes.
-                    TimelineView(.animation(minimumInterval: 0.1)) { timeline in
-                        FlockView(level: reduceMotion ? 0.6 : Float(0.45 + 0.35 * sin(timeline.date.timeIntervalSinceReferenceDate * 0.9)), count: 220)
-                    }
-                    .frame(height: 260)
-                    .padding(.top, 20)
+                    MilkyWayView(moves: .breathing)
+                        .frame(height: 260)
+                        .padding(.top, 20)
+                        // Out to the sides.
+                        .padding(.horizontal, -28)
                 } else {
                     Image(systemName: run.isDone ? "checkmark.circle.fill" : run.step == .microphone ? "mic.fill" : "keyboard.fill")
                         .font(.system(size: 64))

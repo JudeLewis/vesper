@@ -60,7 +60,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   WordFix.swift            Spotting word list fixes in a corrected dictation
   Snippets.swift           Say a phrase, get saved text
   Clipboard.swift          When to put the old clipboard back after a paste
-  SpokenCommands.swift     "new line", "new paragraph", "press enter"; casual style; Tidy.dictation, the whole order
+  SpokenCommands.swift     "new line", "new paragraph", "press enter"; Tidy.dictation, the whole order
   SpokenPunctuation.swift  "question mark" and friends become symbols; full stops that can't be real go
   SpokenSymbols.swift      Brackets, quotes and slashes said out loud; letters said one by one; doubled marks
   Ducking.swift            Turning music down while listening (Mac)
@@ -70,19 +70,23 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   WrittenNumbers.swift     Numbers as digits by fixed rules: money, percentages, years, times, over ten
   SpokenEdits.swift        "Delete all that, start again" in a dictation: spotting it, the question, and the change
   SpokenExtras.swift       "Literal" before a command, emoji by name, lists from "one ... two ..."
-  Styles.swift             Writing styles for each app: Normal, Casual, Very casual, As said
+  Styles.swift             Tones: for each app on the Mac, and the iPhone's four
   LiveTyping.swift         Type as I speak: which words to show, corrections, and what to delete and type
   Context.swift            Emails laid out as emails, "scratch that", and quieter voices left out
   Stats.swift              Words dictated, words a minute and days in a row: only numbers
   SetUp.swift              The Mac's set-up window: each step's state and button, and when it opens
   FirstRun.swift           iPhone: the first run's screens, and which comes next
-  Flock.swift              iPhone: the logo's starlings, moving with your voice
+  MilkyWay.swift           iPhone: the stars that move with your voice, and how loud it is
+  HomePage.swift           iPhone: the app's greeting, its one-word status and the newest words
   Listening.swift          iPhone: the keyboard's listening view and sounds, and what the Dynamic Island shows
   PhoneLink.swift          iPhone: what the keyboard shows, sends and types; the letters page's shift and capitals; the 10 minute session
   KeyboardLayout.swift     iPhone keyboard: where each key is, and what fingers on them press
   SmartKeys.swift          iPhone keyboard: which letter a touch meant, by what's likely next
   Autocorrect.swift        iPhone keyboard: the word most likely meant by a mistyped one
   TypingWords.swift        iPhone keyboard: reading and searching its word list
+  NextWords.swift          iPhone keyboard: the words likeliest to come next
+  Emoji.swift              iPhone keyboard: the emoji page's list, and the ones used lately
+  DictionaryOffer.swift    iPhone keyboard: spotting a corrected word to add to the dictionary
   SwipeTyping.swift        iPhone keyboard: the word most likely meant by a swipe across the letters
   KeyboardEar.swift        iPhone, a test: the keyboard listening by itself, its crash guard and its settings
   KeyTyping.swift          iPhone keyboard: what each key, or a swipe, deletes and types; suggestions
@@ -112,9 +116,9 @@ Sources/Vesper/            The app: wires the logic to the Mac
   Log.swift                The app's log: Fn timings and what Vesper did, never words or typed keys
 iPhone/                    The iPhone app and keyboard
   Vesper.xcodeproj         VesperPhone (the app), VesperKeyboard and VesperIsland (the Dynamic Island); VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
-  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the screen (ContentView), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
-  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit), SuggestionBar and ListeningView; KeyboardEar (the test only); words.txt, its word list (made by scripts/make-word-list.py)
-  Shared/                  The shared folder, Bell (nudges between app and keyboard), FlockView (the starlings, and the dusk colours) and Sounds
+  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the four pages (ContentView, HomeView, DictionaryView, ToneView, SettingsView) and their look (Look), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
+  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit), SuggestionBar, EmojiPage and ListeningView; KeyboardEar (the test only); words.txt, next-words.txt and emoji.txt, its lists (made by scripts/make-word-list.py, make-next-words.py and make-emoji.py)
+  Shared/                  The shared folder, Bell (nudges between app and keyboard), MilkyWayView (the stars, and the dusk colours), ToneLook (each tone's symbol) and Sounds
   Activity/, Island/       The Dynamic Island and Lock Screen: what's shared by app and widget, and the widget
   Config/                  Info.plist and entitlements for each target
   Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh
@@ -122,7 +126,7 @@ Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests chec
 Resources/Info.plist       Name Vesper, bundle id com.judelewis.murmur; menu bar only; microphone reason
 Resources/Vesper.entitlements  Microphone and Contacts under the hardened runtime, for releases
 Resources/Logo/vesper.svg  The logo (starlings at dusk); scripts/make-icons.sh turns it into both app icons
-scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-sounds.py, make-word-list.py; logged-in-session.zsh (signing over SSH); apple-key.zsh (signing in to Apple)
+scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-sounds.py, make-word-list.py, make-next-words.py, make-emoji.py; logged-in-session.zsh (signing over SSH); apple-key.zsh (signing in to Apple)
 docs/architecture.md       How a dictation works step by step, where things live, and why
 docs/rivals.md             What other dictation apps do; a monthly check adds to it
 docs/app-store.md          The iPhone app's App Store and TestFlight text, and the notes for Apple's review
@@ -165,6 +169,7 @@ Format: **Rule**: why it matters.
 - **Ask the app in front for its focused text box, not the system-wide element**: on macOS 27 the system-wide "focused element" failed every time (-25204, 18 Nov 2026), so the text before the cursor was never read and dictations mid-sentence still got a capital. Selection.focusedElement asks the app by its process id first. Check with `.build/debug/Vesper --before`.
 - **Over SSH a Mac can't sign**: codesign gave errSecInternalComponent on 29 Nov 2026, even after unlocking the keychain in another SSH session. install.sh, install-phone.sh and release.sh therefore run themselves again through tmux (scripts/logged-in-session.zsh), in the Mac's logged-in session where the keychain is open. If tmux isn't running (after a restart, before login), log in on that Mac first. Builds that don't sign (the pre-commit hook, `swift build`) are fine over SSH.
 - **If Xcode won't make the Developer ID certificate, make it on developer.apple.com**: on 1 Dec 2026 Xcode said "only the account holder" can, though the Apple ID was the Account Holder (Xcode showed it as Admin). A certificate request uploaded at developer.apple.com worked; then allow codesign to use the key once (Always Allow), or release.sh waits on a hidden box. Signing that waits minutes for that box fails with "timestamps differ"; just run it again.
+- **A keyboard has no width the first time it's drawn**: working key sizes out from it crashed the iPhone keyboard every time it opened (8 Dec 2026). KeyboardLayout takes any width under 200 as 200. Enforced by the 9.2 tests.
 - **Wake Apple's model before asking it**: cold, the first answer after a pause took over the 2.5 second limit and the dictation wasn't tidied (17 Nov 2026). OnDeviceAI.warmUpTidy runs when listening starts.
 - **Judge a sentence by its loudest word when leaving out quieter voices**: averaging a whole sentence cut off the trailing-off end of the user's own dictation (30 Nov 2026). QuietVoices keeps a sentence if its loudest word is at least a quarter of the voice's usual loudness, and cuts nothing if more than half would go. Enforced by the "4.10" tests.
 

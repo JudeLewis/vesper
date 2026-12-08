@@ -98,7 +98,7 @@ struct AITidyOrderTests {
     @Test func lineBreaksCasualStyleAndSnippetsComeAfter() async {
         let snippets = [Snippet(trigger: "my email", text: "sam@example.com")]
         let dictation = await Tidy.dictation(
-            "hello new line send it to my email", words: [], snippets: snippets, british: true, casual: true,
+            "hello new line send it to my email", words: [], snippets: snippets, british: true, style: .casual,
             fix: { _ in nil }, tidy: { _ in "Hello. New line. Send it to my email." })
         #expect(dictation.text == "hello.\nSend it to sam@example.com")
     }

@@ -37,7 +37,7 @@ struct AppGettingReadyTests {
     /// After an update nothing downloads, and the speech library's number jumps back: so no
     /// "downloading" and no number.
     @Test func neitherClaimsADownloadNorShowsANumber() {
-        for line in [AppGettingReady.statusLine, AppGettingReady.explanation] {
+        for line in [HomePage.status(problem: false, gettingReady: true), AppGettingReady.explanation] {
             #expect(!line.localizedCaseInsensitiveContains("download"))
             #expect(!line.contains("%"))
         }
@@ -52,6 +52,29 @@ struct AppGettingReadyTests {
     /// on, the line must still start with it.
     @Test func withTheKeyboardOnItStillSaysReady() {
         #expect(AppGettingReady.sessionOn.hasPrefix("Ready."))
+    }
+}
+
+@Suite("9.1 The Vesper app: Home")
+struct HomePageTests {
+    @Test func saysHelloByTheTimeOfDay() {
+        for hour in 5...11 { #expect(HomePage.greeting(hour: hour) == "Good morning", "at \(hour)") }
+        for hour in 12...17 { #expect(HomePage.greeting(hour: hour) == "Good afternoon", "at \(hour)") }
+        for hour in Array(18...23) + Array(0...4) { #expect(HomePage.greeting(hour: hour) == "Good evening", "at \(hour)") }
+    }
+
+    @Test func onlyReadyWhenItIs() {
+        #expect(HomePage.status(problem: false, gettingReady: false) == "Ready")
+        #expect(HomePage.status(problem: false, gettingReady: true) == "Getting ready")
+        #expect(HomePage.status(problem: true, gettingReady: false) == "Not ready")
+        #expect(HomePage.status(problem: true, gettingReady: true) == "Not ready")
+    }
+
+    @Test func theNewestWordsComeFirst() {
+        #expect(HomePage.newestWords(["Aoife", "MacBook", "payslip", "Siobhan"]) == ["Siobhan", "payslip", "MacBook"])
+        #expect(HomePage.newestWords(["Aoife", ""]) == ["Aoife"])
+        #expect(HomePage.newestWords(["Siobhan", "Aoife", "Siobhan"]) == ["Siobhan", "Aoife"], "heard two ways")
+        #expect(HomePage.newestWords([]) == [])
     }
 }
 
@@ -393,7 +416,7 @@ struct KeyboardCommandTests {
     }
 
     @Test func requestsAndResultsSurviveTheSharedFile() throws {
-        let request = KeyboardRequest(id: 1, kind: .command, casual: false, selection: "hi")
+        let request = KeyboardRequest(id: 1, kind: .command, tone: .relaxed, selection: "hi")
         #expect(try JSONDecoder().decode(KeyboardRequest.self, from: JSONEncoder().encode(request)) == request)
         // Files written by the last version, without the new fields, still read.
         let old = #"{"id":2,"kind":"start"}"#
