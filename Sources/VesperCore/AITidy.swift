@@ -112,7 +112,7 @@ public enum AITidy {
 
     /// What the reply must keep as it is: snippet phrases, spelt as the text spells them
     /// by then ("my favourite colour"), and the word list's own spellings, so your words
-    /// always win ("pilar cyst" can't become "pilars cyst", seen 17 Nov 2026).
+    /// always win ("Clocked In" can't become "clocked in").
     public static func protected(snippets: [Snippet], words: [WordEntry], british: Bool) -> [String] {
         Tidy.matching(snippets, words: words, british: british).map(\.trigger) + words.map(\.written).filter { !$0.isEmpty }
     }

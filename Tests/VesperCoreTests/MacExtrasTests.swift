@@ -333,3 +333,153 @@ struct ListFalseAlarmTests {
         #expect(Tidy.veryCasual("Bring snacks, e.g. crisps") == "bring snacks, e.g. crisps")
     }
 }
+
+@Suite("3.1 The models: words said twice taken out for Ultra")
+struct RepeatsTests {
+    @Test func slipsGo() {
+        for (said, wanted) in [
+            ("Compare it to this, to this version.", "Compare it to this version."),
+            ("I went to the the shop.", "I went to the shop."),
+            ("The the the car is here.", "The car is here."),
+            ("I think, I think we should go.", "I think we should go."),
+            ("I, I want to see it.", "I want to see it."),
+            ("It comes with the, with a case.", "It comes with a case."),
+            ("We need to, to leave now.", "We need to leave now."),
+            ("If you, if you want it, say so.", "If you want it, say so."),
+            ("In the end, it's about the, about the money.", "In the end, it's about the money."),
+        ] { #expect(Repeats.remove(from: said) == wanted) }
+    }
+
+    @Test func whatIsMeantStays() {
+        for said in [
+            "I know, I know.", "Thank you, thank you.", "No, no, that's fine.", "It was very, very good.", "She had had enough.", "I know that that is right.",
+            "Over and over and over again.", "It's fine, it's fine, don't worry.", "So did I, I think.", "What it is is hard to say.",
+            "Call 0 2 0 2 now.", "I told her her mother rang.", "I like it. It works.", "Come in. In the morning we leave.", "It's for the best of the best.",
+            "I love you you know.", "To be. To be or not.",
+            // A clause can end in one of these, and the next start with it.
+            "It's not where I want to be, to be honest.", "The one I spoke to, to be fair, was kind.", "That's where we're at at the moment.",
+            "I know what it's for, for example.", "It was plan A, a good one.", "The one I work with, with luck, is in.", "Look at where it's from, from time to time.",
+            "I do what I have to do to do it well.",
+            // From two million ordinary sentences, in none of which Vesper should change much.
+            "Young as he is, he is a good leader.", "What he does, he does well.", "Go where he will, he will be welcome.", "If it works, it works well.",
+            "They call a spade a spade where I come from.", "When the sun hit the lake, the lake turned gold.", "It's from a friend of a friend of mine.",
+            "Tom works harder than he used to to make ends meet.", "We'll have to have our house painted.", "The more you have, the more you have to lose.",
+            "Those who live as they, they must know.", "My God, my God, it's late.",
+        ] { #expect(Repeats.remove(from: said) == said) }
+    }
+
+    @Test func linesAreKept() {
+        #expect(Repeats.remove(from: "To the the shop.\nThe end.") == "To the shop.\nThe end.")
+        #expect(Repeats.remove(from: "") == "")
+    }
+}
+
+@Suite("4.2 Word list: listening for its words")
+struct ListenForTests {
+    private func words(_ list: String) -> [String] {
+        ListenFor.words(in: WordList.parse(list), isWord: { ["mark", "payslip", "well", "done"].contains($0) })
+    }
+
+    @Test func namesAndOwnWords() {
+        #expect(words("Vesper\nshivorn -> Siobhan\nwisper flow -> Wispr Flow\npayslip") == ["Vesper", "Siobhan", "Wispr Flow", "payslip"])
+    }
+
+    @Test func notOnesThatSoundLikeTooMuch() {
+        #expect(words("Eva\nmarc -> Mark\npay slip -> payslip\nwel dun -> Well Done\num ->\nA1 Motors\none two three four -> One Two Three Four") == [])
+    }
+
+    @Test func eachOnce() {
+        #expect(words("shivorn -> Siobhan\nshavon -> Siobhan") == ["Siobhan"])
+    }
+
+    private func heard(_ words: String) -> [HeardWord] {
+        words.split(separator: " ").enumerated().map { HeardWord(String($1), start: Double($0), end: Double($0) + 1, loudness: Float($0)) }
+    }
+
+    @Test func aBetterHeardWordKeepsItsTime() {
+        let better = HeardWord.rewritten(heard("I like whisper a lot"), as: "I like Vesper a lot")
+        #expect(better.map(\.text) == ["I", "like", "Vesper", "a", "lot"])
+        #expect(better == heard("I like Vesper a lot"))
+    }
+
+    @Test func twoWordsThatWereOne() {
+        let better = HeardWord.rewritten(heard("Put it on get hub tonight please."), as: "Put it on GitHub tonight please.")
+        #expect(better.map(\.text) == ["Put", "it", "on", "GitHub", "tonight", "please."])
+        #expect(better[3].start == 3 && better[3].end == 5 && better[3].loudness == 4)
+        #expect(better[4].start == 5)
+        let last = HeardWord.rewritten(heard("Put it on get hub."), as: "Put it on GitHub.")
+        #expect(last.map(\.text) == ["Put", "it", "on", "GitHub."])
+        #expect(last[3].end == 5)
+    }
+
+    @Test func oneThatWasTwo() {
+        let better = HeardWord.rewritten(heard("I use wisperflow a lot"), as: "I use Wispr Flow a lot")
+        #expect(better.map(\.text) == ["I", "use", "Wispr", "Flow", "a", "lot"])
+        #expect(better[2].start == 2 && better[3].end == 3 && better[4].start == 3)
+        #expect(HeardWord.rewritten([], as: "Hi") == [HeardWord("Hi", start: 0, end: 0)])
+        #expect(HeardWord.rewritten(heard("a b"), as: "").isEmpty)
+    }
+
+    @Test func severalAtOnce() {
+        let better = HeardWord.rewritten(heard("ask cloud whether whisper can hear shove on now"), as: "ask Claude whether Vesper can hear Siobhan now")
+        #expect(better.map(\.text) == ["ask", "Claude", "whether", "Vesper", "can", "hear", "Siobhan", "now"])
+        #expect(better.last?.start == 8)
+        #expect(better[4].start == 4)
+    }
+
+    private func checked(_ said: String, _ new: String) -> String {
+        ListenFor.checked(said, heard: new, listeningFor: ["Vesper", "Siobhan", "Niamh", "Wispr Flow", "Saoirse"])
+    }
+
+    @Test func aWordThatSoundsLikeOneBecomesIt() {
+        #expect(checked("I like Vespa, a lot.", "I like Vesper, a lot.") == "I like Vesper, a lot.")
+        #expect(checked("Is that Chavon\u{2019}s?", "Is that Siobhan?") == "Is that Siobhan\u{2019}s?")
+        #expect(checked("I use whisperflow now", "I use Wispr Flow now") == "I use Wispr Flow now")
+        #expect(checked("Ask shove on tonight", "Ask Siobhan tonight") == "Ask Siobhan tonight")
+    }
+
+    @Test func noOtherWordsAreLost() {
+        #expect(checked("I spoke to Chavon about the launch, and she laughed.", "I spoke to Siobhan, and she laughed.")
+            == "I spoke to Siobhan about the launch, and she laughed.")
+        #expect(checked("I'm trying out Whisperflow at the moment.", "I'm trying out Wispr Flow the moment.") == "I'm trying out Wispr Flow at the moment.")
+        #expect(checked("Send it to Chavon, please.", "Send it to Siobhan.") == "Send it to Siobhan, please.")
+    }
+
+    @Test func theOneItSoundsMostLike() {
+        #expect(checked("Send it to Chavon, please.", "Send it to Niamh, please.") == "Send it to Siobhan, please.")
+        #expect(checked("Vesta is the goddess of the hearth.", "Vesta is the goddess of the Saoirse.") == "Vesta is the goddess of the hearth.")
+        #expect(checked("Nothing changed here.", "Nothing changed here.") == "Nothing changed here.")
+    }
+
+    @Test func onlyWordsLikeSomethingSaidAreListenedFor() {
+        let words = ["Vesper", "Siobhan", "Wispr Flow", "Ottolenghi", "Aoife"]
+        #expect(ListenFor.candidates(in: "I like Vespa.", from: words) == ["Vesper"])
+        #expect(Set(ListenFor.candidates(in: "Ask shove on about whisper flow.", from: words)) == ["Siobhan", "Wispr Flow", "Vesper"])
+        #expect(ListenFor.candidates(in: "What time is lunch tomorrow?", from: words).isEmpty)
+        #expect(ListenFor.candidates(in: "Vesper is nearly ready.", from: words).isEmpty, "heard right already")
+        #expect(ListenFor.candidates(in: "", from: words).isEmpty)
+        #expect(ListenFor.candidates(in: "Vespa", from: (0..<30).map { "Vesper\($0)" }).count == 10)
+    }
+
+    @Test func littleWordsAreRarelyPartOfOne() {
+        func checked(_ said: String, _ new: String) -> String { ListenFor.checked(said, heard: new, listeningFor: ["Sinead", "Eoghan", "Siobhan"]) }
+        for (said, new) in [("I clocked in at 9 and left at 5", "I clocked in at Sinead left at 5"), ("Oliver and Chloe", "Oliver Sinead Chloe"),
+                            ("Lunch with Eve on Friday", "Lunch with Siobhan Friday"), ("It's on Friday", "It's Eoghan Friday")] {
+            #expect(checked(said, new) == said)
+        }
+        #expect(checked("Ask shove on tonight", "Ask Siobhan tonight") == "Ask Siobhan tonight")
+    }
+
+    @Test func whereTwoVersionsDiffer() {
+        func between(_ old: String, _ new: String) -> [[Int]] {
+            Changes.between(old.split(separator: " ").map(String.init), new.split(separator: " ").map(String.init))
+                .map { [$0.old.lowerBound, $0.old.upperBound, $0.new.lowerBound, $0.new.upperBound] }
+        }
+        #expect(between("a b c d", "a x c d") == [[1, 2, 1, 2]])
+        #expect(between("a b c d e f", "a x e f") == [[1, 4, 1, 2]])
+        #expect(between("a b", "a b") == [])
+        #expect(between("a b", "") == [[0, 2, 0, 0]])
+        #expect(between("", "a") == [[0, 0, 0, 1]])
+        #expect(between("a b c", "a b x") == [[2, 3, 2, 3]])
+    }
+}

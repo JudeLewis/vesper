@@ -9,7 +9,8 @@ public enum SpeechModel: String, CaseIterable, Sendable {
     /// Bark 3.0: everything exactly as said.
     case exact
     /// Parakeet Ultra: fewer mistakes in FluidAudio's published tests (3.81% of words wrong
-    /// against Bark Clean's 4.66%), but it keeps "um", so Vesper takes those out by fixed rules.
+    /// against Bark Clean's 4.66%), but it keeps "um" and words said twice, so Vesper takes those
+    /// out by fixed rules.
     case ultra
 
     var version: AsrModelVersion {
@@ -20,14 +21,14 @@ public enum SpeechModel: String, CaseIterable, Sendable {
         }
     }
 
-    /// Whether Vesper takes out "um" and "er" itself (Fillers in VesperCore).
+    /// Whether Vesper takes out "um" and words said twice itself (Fillers and Repeats in VesperCore).
     public var keepsFillers: Bool { self == .ultra }
 
-    /// The text with "um" and "er" taken out if this model keeps them. Used once on the whole
+    /// The text with "um" and words said twice taken out if this model keeps them. Used once on the whole
     /// text, however it was put together (all at once, quieter voices left out, or typed as you
     /// speak), so commas and capitals around a filler are always handled the same way.
     public func withoutFillers(_ text: String) -> String {
-        keepsFillers ? Fillers.remove(from: text) : text
+        keepsFillers ? Repeats.remove(from: Fillers.remove(from: text)) : text
     }
 
     /// Takes this model off this device again, to give back the space.

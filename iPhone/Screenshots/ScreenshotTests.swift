@@ -139,7 +139,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertFalse((field.value as? String ?? "").contains("table"), "Last run's words are still in the message")
         talk.tap()
         XCTAssertTrue(messages.buttons["Finish"].waitForExistence(timeout: 10), messages.debugDescription)
-        sleep(5) // a few words, and the stars spread out
+        sleep(5) // a few words, with the bars moving
         save("1-listening")
 
         messages.buttons["Finish"].tap()

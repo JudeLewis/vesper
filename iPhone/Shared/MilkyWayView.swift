@@ -53,23 +53,17 @@ struct Dusk: View {
     static let coral = LinearGradient(colors: [peach, glow], startPoint: .top, endPoint: .bottom)
 }
 
-/// The Milky Way, rolling with a voice (SPEC.md 9.2).
+/// The Milky Way, rolling with a voice (SPEC.md 9.1).
 struct MilkyWayView: View {
-    enum Moves: Equatable {
-        /// With a voice: how loud the microphone is now, 0 to 1.
-        case voice(Float)
-        /// By itself, gently.
-        case breathing
-    }
-
-    var moves: Moves
+    /// The voice it moves with; without one it moves by itself, gently.
+    var sound: (() -> SoundTail)?
     var count = 520
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sky = Sky()
 
     /// Changed as it's drawn, so not something that redraws it.
     private final class Sky {
-        var voice = HeardVoice()
+        var player = VoicePlayer()
         var band: MilkyWay?
         let faint = MilkyWay(stars: 70)
         let began = Date.now
@@ -94,10 +88,10 @@ struct MilkyWayView: View {
 
     /// How loud it was for each part of the band, from the middle out to the ends.
     private func loudness(at now: Double) -> [Double] {
-        if case .voice(let level) = moves { sky.voice.hear(level, at: now) }
+        if let sound { sky.player.play(sound(), at: now) }
         return (0...20).map { step in
             let ago = reduceMotion ? 0 : Double(step) / 40
-            return moves == .breathing ? (reduceMotion ? 0.35 : 0.35 + 0.2 * sin((now - ago) * 1.1)) : sky.voice.loudness(ago)
+            return sound == nil ? (reduceMotion ? 0.35 : 0.35 + 0.2 * sin((now - ago) * 1.1)) : sky.player.loudness(ago)
         }
     }
 

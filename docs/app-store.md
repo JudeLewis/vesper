@@ -43,7 +43,7 @@ TIDIED AS YOU'D TYPE IT
 - UK or US English
 
 YOUR WORDS, SPELT RIGHT
-- A dictionary for names and jargon, with a tap to add a word you've just put right
+- A dictionary for names and jargon, which learns when you put a word right
 - Snippets: say "my email" and get your address
 - Four tones, from polished for work to low-key for close friends
 

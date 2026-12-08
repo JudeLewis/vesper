@@ -57,9 +57,9 @@ public struct KeyboardLayout: Equatable, Sendable {
     /// A row of keys and the space under it: bigger on big iPhones, smaller on their sides.
     public static func rowHeight(width: CGFloat) -> CGFloat { isWide(width) ? 42 : width >= 425 ? 56 : 54 }
     public static func height(width: CGFloat) -> CGFloat { rowHeight(width: width) * 4 }
-    /// The bar above the keys. Not as tall as the iPhone's own (51), as iOS 26 leaves 17 above every
-    /// other keyboard, which would make this one stand taller.
-    public static func barHeight(width: CGFloat) -> CGFloat { isWide(width) ? 38 : 42 }
+    /// The bar above the keys: the mic, with a little space around it.
+    public static func barHeight(width: CGFloat) -> CGFloat { micSize(width: width) + (isWide(width) ? 4 : 6) }
+    public static func micSize(width: CGFloat) -> CGFloat { isWide(width) ? 40 : 50 }
 
     private static let letterRows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
 

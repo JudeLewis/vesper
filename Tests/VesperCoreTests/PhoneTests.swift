@@ -323,11 +323,10 @@ struct LinkStoreTests {
     @Test func thePictureScriptsStatusReads() throws {
         let store = try store()
         let file = store.folder.appending(path: "status.json")
-        try Data(#"{"session": true, "phase": "recording", "recording": 7, "ai": true, "heartbeat": 786000000.5, "level": 0.6}"#.utf8).write(to: file)
+        try Data(#"{"session": true, "phase": "recording", "recording": 7, "ai": true, "heartbeat": 786000000.5}"#.utf8).write(to: file)
         let listening = try #require(store.status())
         #expect(listening.session && listening.phase == .recording && listening.recording == 7 && listening.ai == true)
         #expect(listening.heartbeat == Date(timeIntervalSinceReferenceDate: 786000000.5))
-        #expect(listening.level == 0.6)
 
         try Data(#"{"session": true, "phase": "idle", "recording": 7, "ai": true, "heartbeat": 786000001, "result": {"id": 7, "text": "Hi."}}"#.utf8).write(to: file)
         #expect(try #require(store.status()).result == PhoneResult(id: 7, text: "Hi.", problem: nil))

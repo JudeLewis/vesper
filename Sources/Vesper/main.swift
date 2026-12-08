@@ -3,7 +3,7 @@ import VesperCore
 import VesperSpeech
 
 // Test mode, for checking the model without speaking:
-//   Vesper --transcribe recording.wav [--exact | --ultra] [--whisper] [--email] [--ignore-quieter]
+//   Vesper --transcribe recording.wav [--exact | --ultra] [--whisper] [--email] [--ignore-quieter] [--listen-for "Siobhan,Vesper"]
 // prints the text that would have been pasted (quieter voices left out, as in
 // the app's settings, and laid out as an email with --email), then quits.
 if let index = CommandLine.arguments.firstIndex(of: "--transcribe"), index + 1 < CommandLine.arguments.count {
@@ -14,7 +14,12 @@ if let index = CommandLine.arguments.firstIndex(of: "--transcribe"), index + 1 <
             Settings.registerDefaults()
             var samples = try Transcriber.samples(fromFile: url)
             if CommandLine.arguments.contains("--whisper") { samples = Loudness.boosted(samples, maxGain: Loudness.whisperGain) }
-            let heard = try await Transcriber().heard(samples, sampleRate: 16_000, model: model)
+            let transcriber = Transcriber()
+            if let list = CommandLine.arguments.firstIndex(of: "--listen-for"), list + 1 < CommandLine.arguments.count {
+                let wanted = CommandLine.arguments[list + 1].split(separator: ",").map(String.init)
+                if await !transcriber.listen(for: wanted) { FileHandle.standardError.write(Data("Couldn't listen for those.\n".utf8)) }
+            }
+            let heard = try await transcriber.heard(samples, sampleRate: 16_000, model: model)
             let quiet = Settings.ignoreQuieterVoices || CommandLine.arguments.contains("--ignore-quieter")
             let kept = quiet ? QuietVoices.keep(heard.words) : heard.words
             let raw = model.withoutFillers(kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " "))

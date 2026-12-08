@@ -62,6 +62,11 @@ public final class WordsModel {
         saveWords(rows.compactMap(\.entry))
     }
 
+    public func remove(_ entries: [WordEntry]) {
+        rows.removeAll { row in row.entry.map(entries.contains) ?? false }
+        saveWords(rows.compactMap(\.entry))
+    }
+
     public func save(_ snippet: Snippet) {
         let trigger = snippet.trigger.trimmingCharacters(in: .whitespaces)
         guard !trigger.isEmpty, !snippet.text.isEmpty else { return delete(snippet) }

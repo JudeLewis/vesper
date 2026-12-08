@@ -4,6 +4,8 @@ import Testing
 
 @Suite("9.8 Listening in the keyboard")
 struct KeyboardEarTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
     @Test func theKeyboardsOwnListeningShowsFirst() {
         #expect(KeyboardEar.state(app: .needsApp, ear: .listening) == .listening)
         #expect(KeyboardEar.state(app: .ready(preparing: 0), ear: .writing) == .writing(preparing: nil))
@@ -30,16 +32,41 @@ struct KeyboardEarTests {
         #expect(!KeyboardEar.takesTap(app: .needsApp, ear: .writing))
     }
 
-    @Test func closedMidwayTwiceTurnsItOffForThatBuild() {
+    @Test func closedMidwayTwiceItLeavesLongerBetweenTries() {
         var note = KeyboardEarNote(build: "1")
         for _ in 1...2 {
-            #expect(!note.isOff)
+            #expect(!note.isOff(at: now))
             note.started()
-            note.opened(build: "1")
+            note.opened(build: "1", at: now)
         }
-        #expect(note.isOff)
-        note.opened(build: "2")
-        #expect(!note.isOff)
+        #expect(note.isOff(at: now))
+        #expect(note.isOff(at: now + 59 * 60))
+        let later = now + 61 * 60
+        #expect(!note.isOff(at: later))
+        note.started()
+        note.opened(build: "1", at: later)
+        #expect(note.isOff(at: later + 3 * 3600))
+        #expect(!note.isOff(at: later + 5 * 3600))
+        for _ in 1...20 {
+            note.started()
+            note.opened(build: "1", at: later)
+        }
+        #expect(!note.isOff(at: later + 25 * 3600), "a day at most")
+        note.opened(build: "2", at: later)
+        #expect(!note.isOff(at: later), "and a new build starts afresh")
+    }
+
+    @Test func aNoteFromBeforeStillReads() throws {
+        let old = Data(#"{"build": "1", "busy": false, "closedMidway": 2}"#.utf8)
+        #expect(try !JSONDecoder().decode(KeyboardEarNote.self, from: old).isOff(at: now))
+    }
+
+    @Test func notWithoutEnoughMemory() {
+        #expect(KeyboardEar.hasRoom(50 * 1_048_576, modelLoaded: false))
+        #expect(!KeyboardEar.hasRoom(15 * 1_048_576, modelLoaded: false))
+        #expect(KeyboardEar.hasRoom(15 * 1_048_576, modelLoaded: true))
+        #expect(!KeyboardEar.hasRoom(5 * 1_048_576, modelLoaded: true))
+        #expect(KeyboardEar.hasRoom(0, modelLoaded: false), "it won't say")
     }
 
     @Test func puttingTheKeyboardAwayIsNotACrash() {
@@ -47,21 +74,21 @@ struct KeyboardEarTests {
         for _ in 1...5 {
             note.started()
             note.stopped()
-            note.opened(build: "1")
+            note.opened(build: "1", at: now)
         }
-        #expect(!note.isOff)
+        #expect(!note.isOff(at: now))
     }
 
     @Test func aDictationThatWorksForgivesAnEarlierCrash() {
         var note = KeyboardEarNote(build: "1")
         note.started()
-        note.opened(build: "1")
+        note.opened(build: "1", at: now)
         note.started()
         note.loaded("ultra")
         note.worked()
         note.started()
-        note.opened(build: "1")
-        #expect(!note.isOff)
+        note.opened(build: "1", at: now)
+        #expect(!note.isOff(at: now))
         #expect(note.prepared == "ultra")
     }
 
@@ -81,7 +108,5 @@ struct KeyboardEarTests {
         for value in [Int16(0), 16_384, -32_768] { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
         #expect(KeyboardEarSound.samples(data.base64EncodedString()) == [0, 0.5, -1])
         #expect(KeyboardEarSound.samples("not sound") == nil)
-        #expect(KeyboardEarSound.level([]) == 0)
-        #expect(KeyboardEarSound.level([1, -1]) == 1)
     }
 }

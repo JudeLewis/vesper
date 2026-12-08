@@ -80,8 +80,6 @@ public struct PhoneStatus: Codable, Equatable, Sendable {
     /// quiet, iOS has closed the app and the keyboard must open it again.
     public var heartbeat = Date.distantPast
     public var result: PhoneResult?
-    /// How loud the microphone is while listening, 0 to about 1, for the keyboard's Milky Way.
-    public var level: Float?
     /// The recording being made or written is a Command Mode instruction.
     public var command: Bool?
     /// Apple Intelligence is on, so the keyboard shows ✨.

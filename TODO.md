@@ -9,9 +9,10 @@ Live work only. Finished items move to archive/.
 - [ ] Open-source release as Vesper (decided 30 Nov 2026: MIT, the maker's story on the front page, not the Mac App Store). Part 1 was done on 30 Nov 2026 (archive/2026-11-30-vesper.md) and the first download, 0.1, on 1 Dec 2026 (archive/2026-12-01-first-release.md). The README clip was added the same day. Part 2 (FluidAudio's showcase list, awesome lists, AlternativeTo, OpenAlternative, r/macapps, Show HN; Homebrew later) waits until the README and the download have had a final check.
 - [ ] iPhone: five ideas from the Wispr Flow study (docs/rivals.md), all picked on 7 Dec 2026, in this order:
   - [ ] A faster finish (archive/2026-12-07-iphone-smoother.md): check the times on a real iPhone.
-  - [ ] Listening in the keyboard, with no jump to the app: the test is built (SPEC.md 9.8), kept out of the App Store version. Left: try it on a real iPhone, and decide.
+  - [ ] Listening in the keyboard, with no jump to the app: the test is built (SPEC.md 9.8), kept out of the App Store version. On 8 Dec 2026 iOS closed the keyboard twice for using too much memory; that's dealt with (docs/architecture.md). Left: try it again on a real iPhone, and decide.
   - [ ] A full-size listening view, with sounds and a Dynamic Island (archive/2026-12-07-iphone-smoother.md): try the sounds and the island on a real iPhone.
-- [ ] iPhone: the new look (archive/2026-12-08-new-look.md): try the keyboard, next words, the Milky Way, the tones, the dictionary offer and the app's four pages on a real iPhone.
+- [ ] iPhone: the new look (archive/2026-12-08-new-look.md): try the keyboard, next words, the bars, the tones, learning from corrections, listening for dictionary words and the app's four pages on a real iPhone.
+- [ ] Fewer mistakes (archive/2026-12-08-fewer-mistakes.md): check listening for word list words, and words said twice, on recordings of real voices (`./scripts/check-recordings.sh`), as they've only been measured with computer voices.
 - [ ] The Qwen backup (idea 8): only if Apple's model keeps dropping out.
 - [ ] Watch Apple's model: it was "not ready" twice on 17 Nov 2026, first while it downloaded after the macOS 27 update, then because test downloads filled the disk (fixed). The menu now says when it's missing. If it keeps dropping out, build the Qwen 3.5 4B backup.
 

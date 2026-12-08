@@ -1,0 +1,70 @@
+import Foundation
+
+/// The Mac's watch over the last dictation (SPEC.md 4.2): the box it went into is read now and then,
+/// and once more as the next dictation starts. A word put right that sounds like what was heard is
+/// learnt by itself; any other fix is offered, once.
+public struct CorrectionWatch: Sendable {
+    /// When to read the box, in seconds after the dictation: often at first, as a message is soon sent.
+    public static let looks: [Double] = [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 45, 60, 90, 120]
+    /// When to offer fixes.
+    public static let offersAt: Double = 30
+
+    public let dictation: LastDictation
+    private var last: [LastDictation.Change] = []
+    private var learnt: [(heard: String, entry: WordEntry)] = []
+    private var hasOffered = false
+
+    public init(_ dictation: LastDictation) { self.dictation = dictation }
+
+    /// What's changed in the box.
+    public struct Reading: Sendable {
+        /// Changed, and not where the cursor is.
+        let done: [LastDictation.Change]
+        let all: [LastDictation.Change]
+        let fixes: [WordEntry]
+
+        public var isEmpty: Bool { all.isEmpty && fixes.isEmpty }
+    }
+
+    /// `before` is the box's text up to the cursor, if the app says. Slow if the box is long.
+    public func read(_ box: String, before: String?) -> Reading {
+        // A long box is looked at only where the dictation is, so where the cursor is can't be told.
+        let isLong = box.utf16.count > 2_000
+        let part = isLong ? dictation.asItStands(in: box, oneIsEnough: true) ?? "" : box
+        let all = dictation.changes(in: part)
+        let done: [LastDictation.Change] = if isLong || before == nil {
+            []
+        } else {
+            dictation.changes(in: part, skipping: before.flatMap(LastDictation.wordAtCursor))
+        }
+        return Reading(done: done, all: all, fixes: dictation.corrections(in: box))
+    }
+
+    /// The words to learn. The one the cursor is at may be half typed, so it waits until it's the same
+    /// twice, or it's time for the last look (`finished`). If it was half typed even so, the whole word
+    /// replaces it.
+    public mutating func learn(_ reading: Reading, finished: Bool = false, _ known: DictionaryOffer.Known) -> [DictionaryOffer.Found] {
+        let same = last
+        last = reading.all
+        return reading.all.filter { finished || reading.done.contains($0) || same.contains($0) }
+            .compactMap { change in
+                guard var found = DictionaryOffer.found(change, known), found.isLearnt, known.allows(found.entry, isLearnt: true) else { return nil }
+                // Each once, or two fixes of the same word would take turns.
+                guard !learnt.contains(where: { $0.entry == found.entry }) else { return nil }
+                let heard = change.heard.lowercased()
+                found.replacing = learnt.last { $0.heard == heard }?.entry
+                learnt.append((heard, found.entry))
+                return found
+            }
+    }
+
+    /// The rest, to ask about.
+    public mutating func offers(_ reading: Reading, never: [String] = []) -> [WordEntry] {
+        let fixes = reading.fixes.filter { fix in
+            !learnt.contains { $0.entry.written.lowercased() == fix.written.lowercased() } && !never.contains { $0.lowercased() == fix.written.lowercased() }
+        }
+        guard !hasOffered, !fixes.isEmpty else { return [] }
+        hasOffered = true
+        return fixes
+    }
+}

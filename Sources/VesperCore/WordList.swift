@@ -87,12 +87,21 @@ public enum WordList {
             guard !words.isEmpty else { continue }
             let pattern = "(?<![\\p{L}\\p{N}])" + words.joined(separator: "[\\s-]+") + "(?![\\p{L}\\p{N}])"
             guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
-            let range = NSRange(result.startIndex..., in: result)
-            result = regex.stringByReplacingMatches(
-                in: result, range: range,
-                withTemplate: NSRegularExpression.escapedTemplate(for: entry.written))
+            for match in regex.matches(in: result, range: NSRange(result.startIndex..., in: result)).reversed() {
+                guard let range = Range(match.range, in: result) else { continue }
+                result.replaceSubrange(range, with: written(entry, over: range, in: result))
+            }
         }
         return result
+    }
+
+    /// Exactly as it's listed, apart from the capital that starts a sentence, which a word in small
+    /// letters ("payslip") keeps. Not one with its own capitals (iPhone), or an email or web address.
+    private static func written(_ entry: WordEntry, over range: Range<String.Index>, in text: String) -> String {
+        guard entry.written == entry.written.lowercased(), entry.written.allSatisfy({ $0.isLetter || " -'\u{2019}".contains($0) }), text[range].first?.isUppercase == true, text[range] != text[range].uppercased() else { return entry.written }
+        let last = text[..<range.lowerBound].last { !$0.isWhitespace && !"\"(\u{201C}\u{2018}".contains($0) }
+        guard last.map({ ".?!".contains($0) }) ?? true else { return entry.written }
+        return entry.written.prefix(1).uppercased() + entry.written.dropFirst()
     }
 }
 

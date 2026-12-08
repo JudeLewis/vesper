@@ -14,18 +14,19 @@ Vesper collects no data. There is no account, no analytics, no advertising and n
 - Recent dictations, your word list and your snippets are stored on your device only.
 - Vesper counts how many words you've dictated, how fast, and how many days in a row. Only the numbers are kept, on your device only.
 - The AI tidy-up and Command Mode use Apple Intelligence's model on the device. Nothing is sent to Apple, to Vesper's developer or to anyone else.
+- To learn from your corrections, Vesper looks again at the text box you dictated into: on the Mac for up to two minutes and as the next dictation starts, and on the iPhone for up to five minutes. It keeps only the word it learns, in your word list on your device.
 - On the Mac, "Learn names from Contacts" reads your contacts' names on the Mac, to add them to the word list. They stay on the Mac.
 
 ## The internet
 
 Vesper uses the internet only to:
 
-- download the speech model, once, from Hugging Face (as with any download, their servers see your IP address);
+- download the speech models, once, from Hugging Face (as with any download, their servers see your IP address). One turns speech into text; a small second one listens for the words in your dictionary, and can be turned off in Settings;
 - on the Mac, from version 0.2, check GitHub for a new version of Vesper about once a day. You can turn this off in Settings.
 
 ## The iPhone keyboard and Full Access
 
-iOS doesn't let keyboards use the microphone, so the Vesper keyboard asks the Vesper app to listen. "Allow Full Access" lets the keyboard and the app share a few small files on the phone: the request to start or stop, the last few words as you say them, the finished text to type, any text you selected for Command Mode, the tone you chose, words you add to your dictionary from the keyboard, and your word list and choices, for autocorrect. The last dictation's text stays there until the next one. The keyboard sends nothing online and doesn't keep what you type with its keys, apart from which emoji you used lately, on your phone only. So that it can offer to add a word you put right to your dictionary, it looks at the text box you dictated into for up to five minutes, in memory only, and forgets it when the keyboard closes. iOS gives keyboards the names in your contacts and your text replacements; Vesper uses them only so that autocorrect gets them right, and doesn't save them.
+iOS doesn't let keyboards use the microphone, so the Vesper keyboard asks the Vesper app to listen. "Allow Full Access" lets the keyboard and the app share a few small files on the phone: the request to start or stop, the last few words as you say them, the finished text to type, any text you selected for Command Mode, the tone you chose, words the keyboard learns or that you tell it not to, how loud the microphone is (for the moving bars), and your word list and choices, for autocorrect. The last dictation's text stays there until the next one. The keyboard sends nothing online and doesn't keep what you type with its keys, apart from which emoji you used lately, on your phone only. To learn from your corrections, it holds the text box you dictated into in memory only, and forgets it when the keyboard closes. iOS gives keyboards the names in your contacts and your text replacements; Vesper uses them only so that autocorrect gets them right, and doesn't save them.
 
 ## Logs
 

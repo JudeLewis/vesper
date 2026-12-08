@@ -92,7 +92,7 @@ picture_test test2TheApp
 xcrun simctl terminate "$SIM" "$APP" 2>/dev/null || true
 rm -f "$GROUP/Library/Murmur/request.json" "$GROUP/Library/Murmur/status.json"
 python3 -I - "$GROUP/Library/Murmur" <<'PYEOF' &
-import json, math, os, sys, time
+import json, math, os, struct, sys, time
 folder = sys.argv[1]
 text = "Running about ten minutes late, sorry! Grab us a table by the window and I'll be there by 7:30."
 status = {"session": True, "phase": "idle", "recording": 0, "ai": True}
@@ -117,14 +117,20 @@ while os.getppid() == parent:  # stops if the script is gone
         finish_at = None
     now = time.time()
     status["heartbeat"] = now - 978307200  # seconds since 2001, as Swift's JSONEncoder writes dates
-    status["level"] = 0.45 + 0.35 * math.sin(now * 2.3) * math.sin(now * 0.7) if status["phase"] == "recording" else None
+    # How loud each fiftieth of a second was, in decibels, as SoundTail (VoiceBars.swift) reads it.
+    # Written in place, as the keyboard keeps the file open.
+    if status["phase"] == "recording":
+        count = int((now - began) * 50)
+        moments = [-24 + 12 * math.sin(n * 0.43) * math.sin(n * 0.117) if n > 0 else -70 for n in range(count - 64, count)]
+        with open(os.path.join(folder, "sound.dat"), "r+b" if os.path.exists(os.path.join(folder, "sound.dat")) else "wb") as f:
+            f.write(struct.pack("<qq64f", last, count, *moments))
     said = " ".join(text.split()[: int((now - began) * 3)][-12:])
     status["heard"] = said or None if status["phase"] != "idle" else None
     temp = os.path.join(folder, "status.tmp")
     with open(temp, "w") as f:
         json.dump({k: v for k, v in status.items() if v is not None}, f)
     os.replace(temp, os.path.join(folder, "status.json"))
-    time.sleep(0.25)
+    time.sleep(0.05 if status["phase"] == "recording" else 0.25)
 PYEOF
 APP_PART=$!
 

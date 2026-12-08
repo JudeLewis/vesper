@@ -183,7 +183,7 @@ struct HomeView: View {
     }
 }
 
-/// Apart from the rest, as the level changes ten times a second.
+/// Apart from the rest, as it's always moving.
 private struct HomeSky: View {
     let vesper: PhoneVesper
 
@@ -192,7 +192,7 @@ private struct HomeSky: View {
             Dusk.sunset
             // The sun, just below the edge.
             RadialGradient(colors: [Color(red: 1, green: 0.67, blue: 0.5).opacity(0.75), .clear], center: .bottom, startRadius: 20, endRadius: 230)
-            MilkyWayView(moves: vesper.phase == .recording ? .voice(vesper.level) : .breathing, count: 320)
+            MilkyWayView(sound: vesper.phase == .recording ? { vesper.sound } : nil, count: 320)
                 .padding(.top, 60)
                 .padding(.bottom, 40)
         }

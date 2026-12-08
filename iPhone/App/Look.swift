@@ -96,7 +96,7 @@ struct Sunset: View {
     var body: some View {
         ZStack {
             Dusk.sunset
-            MilkyWayView(moves: .breathing, count: stars)
+            MilkyWayView(count: stars)
         }
         .clipShape(.rect(bottomLeadingRadius: 32, bottomTrailingRadius: 32))
         .accessibilityHidden(true)

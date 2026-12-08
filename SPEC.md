@@ -103,7 +103,7 @@ A recording stops by itself after 15 minutes and is written out as usual.
 - Runs on the Mac with NVIDIA's Parakeet model, in the Bark 3.0 versions made by Conway Research. English only.
 - Settings, Speech model, one of three:
   - "Tidy (drops um and er)": Bark 3.0 Clean (the one to start with until 30 Nov 2026), which leaves out fillers, false starts and repeated words.
-  - "Ultra (fewer mistakes, 600 MB download)", the one to start with since 30 Nov 2026: Parakeet Ultra, made by Moondream. In FluidAudio's published tests it gets fewer words wrong (3.81% against 4.66%), but it keeps "um", so Vesper takes out "um", "uh", "erm" and "er" itself, with the commas around them ("So, um, I think" to "So I think"). "Ah" and "hmm" stay, as they're often meant. False starts and repeated words aren't dropped by the model; the AI tidy-up (4.11) takes out a word said twice.
+  - "Ultra (fewer mistakes, 600 MB download)", the one to start with since 30 Nov 2026: Parakeet Ultra, made by Moondream. In FluidAudio's published tests it gets fewer words wrong (3.81% against 4.66%), but it keeps "um", so Vesper takes out "um", "uh", "erm" and "er" itself, with the commas around them ("So, um, I think" to "So I think"). "Ah" and "hmm" stay, as they're often meant. It keeps words said twice too, so Vesper takes out the ones that are clearly slips (8 Dec 2026): "compare it to this, to this version" becomes "compare it to this version", and "the the" becomes "the". "Very, very", "I know, I know" and "she had had enough" stay. Other false starts are left to the AI tidy-up (4.11).
   - "Word for word": Bark 3.0, everything as said.
 - Each model downloads once (about 400 to 600 MB) to ~/Library/Application Support/FluidAudio/Models. A model that isn't downloaded yet can't be chosen with under 11 GB free; the pill says to free up space first (below 10 GB, macOS removes Apple Intelligence's model).
 
@@ -147,13 +147,20 @@ Settings, English: "UK English (colour, 30 November 2026)" or "US English (color
 - "Add a fix from a recent dictation": pick a recent dictation, correct it, and Vesper suggests entries from the words you changed (up to four words each). A change in capitals only becomes "always write it like this". Tick the ones to add.
 - Behind the window it is still words.txt in ~/Library/Application Support/Vesper: each line a word or name to always spell exactly as typed ("Clocked In"), or a fix in the form `heard -> written` ("wisper flow -> Wispr Flow"). Lines starting with # are notes; saving from the window rewrites the file without old notes. A new word list starts empty, with the two kinds shown as notes.
 - Matching ignores capitals, only matches whole words, and a space in the list also matches a hyphen ("clocked-in").
-- Longer entries go first. The word list goes after British spelling, so its entries always win.
+- Longer entries go first. The word list goes after British spelling, so its entries always win. An entry all in small letters still gets a capital at the start of a sentence ("payslip" to "Payslip").
 - Changes work from the next dictation.
-- **Learning from your corrections** (Mac, added 18 Nov 2026, as Wispr Flow does): after a dictation, Vesper reads the box it went into again, at the next dictation or 30 seconds later, whichever comes first. If you changed a word or two (not rewrote it), it offers each change as a fix: the pill says "Spotted a fix: Shavon → Siobhan. Add it from the menu.", and the menu has "Add to word list: Shavon → Siobhan" at the top, until the next offer. Nothing is added without a click. Only the words you changed are compared, never logged or saved. A word only added or taken out isn't offered, and more than two changes count as rewriting.
-- **Adding a word from the iPhone keyboard** (8 Dec 2026): after a dictated word is put right on the keys, the keyboard's bar asks "Add “Siobhan” to your dictionary?", with Add and ✕, for 8 seconds. It also asks when autocorrect changed a word and you changed it back or kept yours.
-  - Only words the keyboard doesn't know are offered, or a name put in place of something that wasn't a word, and each once while the keyboard is open. It looks 2 seconds after the last change, and when the message is sent. A dictation is watched for 5 minutes, or until the keyboard closes, and more than two changes count as rewriting.
-  - Added after a mishearing ("Shavon"), the fix is made every time from then on. If what was heard is made of real words ("shove on"), only the spelling is added, as changing those words every time would spoil them.
-  - The app puts it in the dictionary the next time it's used, and says "Added today from the keyboard" beside it. Nothing is added without a tap.
+- **Listening for its words** (8 Dec 2026). After each dictation a second, small speech model listens to the recording again, only for the words in the list, and puts right the ones it hears: "shove on" becomes "Siobhan", without anyone having written down how it's misheard.
+  - It changes a word only to one it sounds like, and never anything around it. Short words, ordinary words, and words with digits in them aren't listened for.
+  - Every word added makes it a little more likely that something which sounds just the same is changed ("Vespa", with "Vesper" in the list).
+  - On to start with: "Listen for the word list’s words (98 MB download)" in the Mac's Settings menu, and "Listen for your dictionary words" in the iPhone app's Settings. The small model downloads once there's a word to listen for; until then, dictations are as they were. Not while the iPhone's keyboard listens by itself (9.8), which hasn't the memory.
+- **Learning from your corrections** (8 Dec 2026; before that, every fix was only offered). Put a dictated word right and, if your word sounds like the one Vesper wrote, it's a mishearing: Vesper learns it by itself, says so, and can undo it. If it doesn't sound like it, Vesper asks.
+  - A real word counts too, so "Whisper" to "Vesper" is learnt. A common word (about 24,000 of them) put in place of another is taken as a change of mind, and nothing is learnt.
+  - After a mishearing that isn't a word ("Shavon"), the fix is made every time from then on. If what was heard is made of real words ("shove on"), only the spelling is added, as changing those words every time would spoil them. Vesper then listens for it (above).
+  - More than two changes that don't sound alike count as rewriting, and aren't asked about. A word only added or taken out never is. If a learnt word is changed again, the new one takes its place.
+  - **On the Mac**, Vesper reads the box a dictation went into every few seconds for 30 seconds, then at 45, 60, 90 and 120, and as the next dictation starts. A learnt word shows on the pill: "Learnt “Vesper”. To undo it, click the Vesper icon in the menu bar." The menu has "Undo learning “Vesper”" at the top for an hour, for up to three words. Other fixes are offered: "Spotted a fix: Shavon → Siobhan. Add it from the menu.", with "Add to word list" in the menu until the next offer.
+  - **On the iPhone's keyboard**, the bar says "Learnt “Vesper”", with Undo, or asks "Add “Siobhan” to your dictionary?", with Add, for 8 seconds; ✕ puts either away. It also asks when autocorrect changed a word and you changed it back or kept yours. ✕ on a question means it's never asked again, and Undo that the word is never learnt again.
+  - The keyboard looks 2 seconds after the last change (5, for the word the cursor is at), when the message is sent, and as the keyboard closes. It watches the last five dictations for 5 minutes each. Closing the keyboard and opening it again is fine: it carries on with the last one.
+  - The app puts the keyboard's words in the dictionary the next time it's used, and says "Added today from the keyboard" beside them. Only the words you changed are compared, and they're never logged.
 - **Names from Contacts** (Mac, "Learn names from Contacts…" in the word list menu): Vesper asks to see your contacts, says each first and last name with the Mac's voice, and listens to it with the speech model. A name it writes differently ("Shavon" for Siobhan) becomes a fix, unless what it heard is an ordinary English word or another contact's name. Names it already gets right need nothing. It runs on the Mac and nothing is sent anywhere; the pill says how many were added, and they're in the word list to check or delete.
 
 ### 4.3 Tidying
@@ -227,7 +234,7 @@ On the Mac, each app has its own:
 - Messages and WhatsApp start as Relaxed and every other app as Polished. If a style was ever chosen for any app before 8 Dec 2026, all the choices stay as they were: Normal is now called Polished, and Very casual Low-key.
 - The app in front when listening starts decides.
 
-On the iPhone there's one tone, as a keyboard isn't told which app it's in. It starts as Polished and stays until it's changed, on the keyboard (9.2) or on the app's Tone page (9.1).
+On the iPhone there's one tone, as a keyboard isn't told which app it's in. It starts as Polished and stays until it's changed: by its name, on the keyboard, while you talk or by holding the mic (9.2), or on the app's Tone page (9.1).
 
 ### 4.8 Self-corrections
 
@@ -319,7 +326,7 @@ On the iPhone there's one tone, as a keyboard isn't told which app it's in. It s
 - Listening: a red dot and 12 white bars that move with your voice.
 - Writing: a small spinner and "Writing" (or "Getting the speech model ready").
 - A question (4.13): what Vesper would change, then "Fn Yes" and "Esc No" drawn as keys, with the pill's edge running out as the time to answer does.
-- Messages show for a few seconds: "Cancelled", "Didn't catch that.", "Copied. Press ⌘V to paste.", "Vesper is ready. Double-tap Fn to talk.", and problems with the microphone or model.
+- Messages show for a few seconds: "Cancelled", "Didn't catch that.", "Copied. Press ⌘V to paste.", "Vesper is ready. Double-tap Fn to talk.", a word it has learnt (4.2), and problems with the microphone or model.
 - It never takes focus from the app you're typing in and ignores clicks.
 
 ## 6. The menu bar
@@ -334,13 +341,13 @@ The last 20 dictations are kept, newest first; the menu shows 10. Clicking one c
 
 ### 6.3 What's in the menu
 
-1. A status line ("Ready. Double-tap or hold Fn to talk."), how much you've dictated (6.4), then "Install Vesper 0.3…" when a new version is waiting (10.1)
+1. A status line ("Ready. Double-tap or hold Fn to talk."), how much you've dictated (6.4), then "Install Vesper 0.3…" when a new version is waiting (10.1), and "Undo learning “Siobhan”" or "Add to word list" after a correction (4.2)
 2. Start or Stop dictation
 3. "⚠️ Finish setting up Vesper…", only while something needs you; it opens the set-up window (7.5)
 4. Recent (click one to copy it), Paste last dictation again (⌃⌘V), Word list and snippets…
 5. Tone in (the app in front): Polished, Relaxed, Casual, Low-key, Bright, As said or Code (4.7)
 6. Microphone (3.3)
-7. Settings: AI tidy-up (Apple Intelligence), Type as I speak (turns AI tidy-up off), Lay out emails, Ignore quieter voices (people nearby), Speech model (Tidy, Ultra or Word for word, 3.1), English (UK or US, 4.1), Fix “no wait, I mean” (Apple Intelligence), Spoken edits, like “delete that, start again” (asks first) (4.13), Whisper mode (for speaking quietly), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (the speech model and English as lists with one ticked)
+7. Settings: AI tidy-up (Apple Intelligence), Type as I speak (turns AI tidy-up off), Lay out emails, Ignore quieter voices (people nearby), Listen for the word list’s words (98 MB download) (4.2), Speech model (Tidy, Ultra or Word for word, 3.1), English (UK or US, 4.1), Fix “no wait, I mean” (Apple Intelligence), Spoken edits, like “delete that, start again” (asks first) (4.13), Whisper mode (for speaking quietly), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (the speech model and English as lists with one ticked)
 8. Check for updates… (10.1), then Quit Vesper
 
 ### 6.4 Statistics
@@ -385,11 +392,11 @@ Added for 0.2 (1 Dec 2026), so a new copy explains itself instead of macOS askin
 ## 8. Privacy
 
 - Audio stays in memory and is never sent anywhere. It's only saved to disk if you tick "Keep recordings for testing" (3.5): then the last 20, for 7 days, on the Mac.
-- To spot corrections (4.2) and to undo (2.11), Vesper reads the text box a dictation went into, once. Nothing from it is saved or logged.
-- The internet is used only to download the speech models and, about once a day, to check GitHub for a newer version of Vesper (10.1). That check sends nothing about you: GitHub sees a download request saying which version of Vesper asked, as with any download. It can be turned off in Settings.
+- To spot corrections (4.2) and to undo (2.11), Vesper reads the text box a dictation went into, for up to two minutes and as the next one starts. Nothing from it is logged, and nothing is saved but a word it learns, in the word list.
+- The internet is used only to download the speech models (the one that listens for dictionary words included, 4.2) and, about once a day, to check GitHub for a newer version of Vesper (10.1). That check sends nothing about you: GitHub sees a download request saying which version of Vesper asked, as with any download. It can be turned off in Settings.
 - Recent dictations are kept in Vesper's settings on this Mac only. So are the statistics (6.4), which are only numbers.
 - Vesper's log (in the Mac's system log) holds Fn timings, modifier key codes and what Vesper did, such as "Wrote 84 characters". Never the words, and never ordinary typed keys.
-- On iPhone the same holds: audio stays in memory, and the internet is only used to download the model. The last dictation's text is kept in the app and keyboard's shared folder until the next one, so the keyboard can type it (and type it again). Command Mode's selected text goes through that folder too, and only Apple Intelligence on the phone sees it. Recent dictations stay in the app on the phone, and so does the word list, apart from the copy the keyboard uses for autocorrect. To offer a corrected word for the dictionary (4.2), the keyboard holds the last dictation and its text box in memory, for up to 5 minutes and never once it's closed.
+- On iPhone the same holds: audio stays in memory, and the internet is only used to download the models. The last dictation's text is kept in the app and keyboard's shared folder until the next one, so the keyboard can type it (and type it again). Command Mode's selected text goes through that folder too, and only Apple Intelligence on the phone sees it. Recent dictations stay in the app on the phone, and so does the word list, apart from the copy the keyboard uses for autocorrect. To learn from corrections (4.2), the keyboard holds the last few dictations and their text box in memory, for up to 5 minutes and never once it's closed; opened again within that time, it reads the last dictation from the shared folder. Words you've told it not to learn are kept in that folder too.
 
 ## 9. On iPhone
 
@@ -410,7 +417,7 @@ Four pages, with tabs along the bottom (8 Dec 2026; before that, one long list).
 - **Dictionary**: the words (4.2) and the snippets (4.5), with a button to add one, "Fix a word from a recent dictation", and a search box once there are more than five. Tap one to change or delete it. Changes work from the next dictation.
 - **Tone**: the four tones (4.7), each described the way it writes, with a message at the top as the chosen one would write it.
 - **Settings**:
-  - How it writes: Tidy speech, on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). AI tidy-up, on to start with (4.11). Fix “no wait, I mean”, on to start with (4.8). Whisper mode, off to start with (3.4). English: UK or US, from the phone's region to start with (4.1).
+  - How it writes: Tidy speech, on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). AI tidy-up, on to start with (4.11). Fix “no wait, I mean”, on to start with (4.8). Listen for your dictionary words, on to start with (4.2). Whisper mode, off to start with (3.4). English: UK or US, from the phone's region to start with (4.1).
   - Keyboard: Autocorrect, on to start with (9.2). Type as I speak, off to start with (9.4): turning it on turns AI tidy-up off, and the other way round. Sounds, on to start with (9.2).
   - Setting up the keyboard: "Show me, step by step" (the first run again, 9.5), the same steps in words, and a button that opens Vesper's page in Settings.
 
@@ -421,16 +428,16 @@ While it gets ready, a "Getting Vesper ready" card on Home shows a spinner and a
 
 - Switch to it with 🌐 in any app. Tap 🌐 again to go back to Apple's keyboard.
 - It looks like the iPhone's own keyboard, in light and dark (8 Dec 2026): the same keys in the same places, so there's nothing to get used to. Only the bar along the top differs.
-- **The bar**, from the left:
-  - The **tone** (4.7): a small round button with a star (Polished), a sunset (Relaxed), the moon (Low-key) or the sun (Bright). It shows all four in place of the keys, each with a message written that way; tap one to choose it and go back. Under them are three things used now and then: Command (9.7; only when Apple Intelligence is on and a dictation could start), Last again (9.4) and Mic off (only while a session is on and nothing is being said or written).
+- **The bar** (56 points tall, 44 sideways), from the left:
   - **Three places** for words, as on the iPhone's own (below). Straight after a dictation, while it can still be taken back out, the first is Undo (9.4). With text selected, they give way to "✨ Say what to do with it" (9.7).
-  - The **mic**: a round button in the sunset's colours.
+  - The **mic**: a big round button in the sunset's colours, 50 points across (40 sideways). Tap it to talk.
+  - **Hold the mic** (0.4 seconds) for what's used now and then, in place of the keys: "Say what to write" (Command Mode, 9.7; only when Apple Intelligence is on and a dictation could start), "Type the last dictation again" (9.4), "Turn the microphone off" (only while a session is on and nothing is being said or written), and "How your words are written", with the four tones by name (4.7). "Back to the keys" goes back.
 - **The pages**:
   - **Letters**, shown each time the keyboard opens (numbers, in a box that asks for them): q to p, a to l, then shift, z to m and delete (hold to repeat); then 123, emoji, space and return. Shift gives one capital; two quick taps (within 0.35 seconds) turn on caps lock, until shift is tapped again. A capital comes by itself at the start of a text box, after a new line, and after . ? or ! and a space, unless the text box asks otherwise (none in email and web address boxes; every word in name boxes). The letters on the keys show as capitals when the next one will be.
   - **123** and **#+=**, with the iPhone's own numbers and marks. UK English has £ on the first and $ on the second; US English the other way round. Space or ' goes back to the letters by itself.
   - **Emoji** (8 Dec 2026), as keyboards can't open the iPhone's own: by kind, with the last 24 you used first. ABC goes back.
   - Return is blue, with a picture of what it does, where the text box says: search, go, send and so on. A 🌐 key is added on iPhones that don't show their own below the keyboard. Keys give a light tap you can feel.
-  - What's typed on the keys is never kept or traced. Only the word being typed, the last correction, the last swiped word (with what else it could have been) and the last dictation, watched for a word to add to the dictionary (4.2), are held, in memory, until the keyboard closes. The emoji used lately are kept, in the keyboard's own settings.
+  - What's typed on the keys is never kept or traced. Only the word being typed, the last correction, the last swiped word (with what else it could have been) and the last few dictations, watched for a word to learn (4.2), are held, in memory, until the keyboard closes. The emoji used lately are kept, in the keyboard's own settings.
   - **Touches** (7 Dec 2026). A letter or mark shows above the finger as it's touched and is typed as the finger lifts, so a slip can be put right by sliding to the right key first, after holding still for 0.3 seconds (sliding straight away is a swipe, below; where swiping is off, no wait is needed). The pop-up and the pressed key fade as the finger lifts, so a quick tap can still be seen. When a second finger lands, the first one's letter is typed straight away, so fast typing keeps its order. Space, return and the rest also act on lifting, unless the finger has moved well away; shift, delete and the page keys act the moment they're touched. There are no gaps between keys. iOS's delay on touches near the screen edges (for its own swipes) is turned off, so q, a, p and l are as quick as the rest (1 Dec 2026, after the letters were found slower than Apple's keyboard in testing).
   - **Smart keys** (7 Dec 2026). The letter likely to come next gets a bigger touch area, which can't be seen: after "th", a touch on the edge between r and e types e. The middle of a key always types that key's letter. Not in email and web address boxes.
   - **Autocorrect** (7 Dec 2026). At a space, return or a mark, a mistyped word becomes the one most likely meant ("hte" to "the", "im" to "I'm"), going by which keys are close together and how common each word is. Delete straight afterwards puts back what was typed, and that word is then left alone. It only changes a word typed entirely on these keys, never a dictated one, nor one with a capital in the middle of a sentence unless it's very sure. Real words are left alone, as are the word list, names in Contacts and words the iPhone's own spelling checker knows; the iPhone's text replacements ("omw") work. UK or US spelling follows the app's choice. Rude words are never offered or corrected to. Off where the text box asks for none, in email and web address boxes, and with "Autocorrect (keyboard)" off in the app.
@@ -438,17 +445,18 @@ While it gets ready, a "Getting Vesper ready" card on Home shows a spinner and a
   - **Word suggestions** (7 Dec 2026). While you type, the bar shows up to three words: how the word might end or, when a correction is coming, what was typed in quotes (tap it to keep it) and the correction, highlighted. Tapping one types it and a space; a full stop or comma next takes that space back. Two quick spaces after a word make a full stop. All are off wherever autocorrect is, apart from the other words after a swipe.
   - **Next words** (8 Dec 2026). Between words, the bar offers the three likeliest to come next: "How are" offers "you". At the start of a sentence, it's words that start one. They go by the last word or two, the same for everyone: nothing is learnt from what you type.
 - **What the bar says** instead of words:
-  - Until you type, where there are no words to offer: "Tap the mic to turn Vesper on" with no session, and "Tap the mic to talk" with one.
+  - Until you type, where there are no words to offer: "Tap the mic to turn Vesper on" with no session, and "Tap the mic to talk. Hold it for more." with one.
   - Until you type, while the model is still getting ready: "The speech model is getting ready. Open Vesper and keep it on screen until it says Ready." Talking still works; the text comes once the model is ready.
   - Writing, if the speech model is still getting ready: a spinner and "Writing once the speech model is ready. Open Vesper and keep it on screen."
   - For a few seconds after a dictation: "Didn't catch that." or what went wrong.
   - Without Full Access: "Vesper needs Full Access: open the Vesper app and follow Setting up."
-- **Listening** (8 Dec 2026). While you talk, the bar and keys give way to a sky at dusk, the same size, so nothing on screen moves:
-  - Across it is the Milky Way, hundreds of stars that follow your voice like a wave. It starts in the middle and runs out to both ends, and the louder you are, the more it swells. Loud means for this voice in this room, so a quiet voice moves it as much as a loud one.
-  - ✕ at the top left throws the recording away, ✓ at the top right finishes, and "Listening" is between them ("Say what to do" in Command Mode).
-  - At the bottom, the last few words you said, a second or two behind; until then, "Tap the tick when you've finished". They're only to look at: nothing is typed until you finish, and the finished text can differ. None in Command Mode, or with Type as I speak, which types them.
-  - While it's written out, the stars settle and it says "Writing" (or "Thinking"). Then the keys come back.
-  - With Reduce Motion on in iOS, the stars only spread and settle, and the change is a fade.
+- **Listening** (8 Dec 2026). While you talk, the bar and keys give way to this, the same size and straight on the keyboard's own background, so nothing on screen moves:
+  - Across the middle, 31 bars in the sunset's colours. Each sound you make runs out from the middle to both ends as you make it, and silence is a flat row of dots. Loud means for this voice in this room, so a quiet voice moves them as much as a loud one, and a fan or traffic doesn't.
+  - ✕ at the top left throws the recording away, ✓ at the top right finishes, both as big as the mic, and "Listening" is between them ("Say what to do" in Command Mode).
+  - Under the bars, the last few words you said, a second or two behind; until then, "Tap the tick when you've finished". They're only to look at: nothing is typed until you finish, and the finished text can differ. None in Command Mode, or with Type as I speak, which types them.
+  - At the bottom, the four tones by name (4.7). Tap one at any point while you talk and the whole dictation is written that way. Not in Command Mode.
+  - While it's written out, the bars settle and it says "Writing" (or "Thinking"). Then the keys come back.
+  - With Reduce Motion on in iOS, the bars grow and shrink where they are, and the change is a fade.
 - **Sounds** (8 Dec 2026): two soft notes going up as it starts listening, and down as you finish. None when a recording is thrown away, or in Whisper mode (3.4), where they would drown out the voice. "Sounds" in the app turns them off. Your finished words land with a tap you can feel.
 
 ### 9.3 Keyboard sessions
@@ -456,7 +464,7 @@ While it gets ready, a "Getting Vesper ready" card on Home shows a spinner and a
 - A session means Vesper's microphone is on, so Talk works straight from the keyboard. iOS shows the orange dot at the top of the screen while it's on.
 - Starting one: tap the mic when there's no session. The Vesper app opens, turns the microphone on and says "Vesper is on. Tap ◀ at the top left to go back." Back in your app, tap the mic.
 - Sound heard during a session is thrown away straight away, unless Talk was tapped.
-- It ends by itself 10 minutes after the last dictation, never in the middle of one. The keyboard's "Mic off" (with the tones, 9.2), or "Turn off now" in the app, ends it straight away; the keyboard then says "Microphone off. Tap the mic to turn Vesper on again." A phone call, or anything else that takes the microphone, also ends it; a dictation in progress is written out first.
+- It ends by itself 10 minutes after the last dictation, never in the middle of one. "Turn the microphone off" on the keyboard (hold the mic, 9.2), or "Turn off now" in the app, ends it straight away; the keyboard then says "Microphone off. Tap the mic to turn Vesper on again." A phone call, or anything else that takes the microphone, also ends it; a dictation in progress is written out first.
 - If the microphone stops without warning, the app starts it again within 2 seconds, or ends the session so the keyboard knows.
 - iOS can close the app in the background (more likely in Low Power Mode). The keyboard notices within 6 seconds and goes back to "Tap the mic to turn Vesper on".
 - Music and podcasts keep playing during a session, so they can end up in a dictation.
@@ -466,7 +474,7 @@ While it gets ready, a "Getting Vesper ready" card on Home shows a spinner and a
 
 - Tap the mic to start and ✓ to finish; the text is typed where the cursor is. ✕ throws the recording away.
 - Undo (the first place in the keyboard's bar, straight after a dictation) takes the last dictation back out, as long as the cursor is still straight after it; otherwise it says "Nothing to undo." After Command Mode it also puts back the text that was selected.
-- "Last again" (with the tones, 9.2) types the last dictation again where the cursor is now (with the same spacing as a dictation), for when it landed in the wrong place; "Nothing to type yet." if there's none. Undo can take it back out.
+- "Type the last dictation again" (hold the mic, 9.2) types it where the cursor is now (with the same spacing as a dictation), for when it landed in the wrong place; "Nothing to type yet." if there's none. Undo can take it back out.
 - Snippets, "new line", "new paragraph" and the tones (4.5 to 4.7) work as on the Mac. "Press enter" at the end types a Return after the text, which sends in apps where Return sends; that dictation can't be undone.
 - A space goes after the text, and before it too if it would otherwise join the word or punctuation in front. No space after an opening bracket or quote, @, # or /.
 - Only the keyboard that started a dictation types it, once. If the keyboard closes before the text is ready, the text isn't typed anywhere; it's in Recent in the app.
@@ -477,7 +485,7 @@ While it gets ready, a "Getting Vesper ready" card on Home shows a spinner and a
 
 ### 9.5 Setting up on iPhone
 
-The **first run** (8 Dec 2026) fills the screen the first time Vesper opens, in the logo's dusk colours with the Milky Way moving (9.2). One thing on each screen, a line along the top for how far you've got, a way back, and Skip:
+The **first run** (8 Dec 2026) fills the screen the first time Vesper opens, in the logo's dusk colours with the Milky Way moving. One thing on each screen, a line along the top for how far you've got, a way back, and Skip:
 
 - **Welcome**: "Say it, and it's typed", and Get started.
 - **Microphone** and **keyboard**: a button that asks iOS, or opens Vesper's page in Settings. Each ticks itself once it's done and the next screen comes. Either is left out if it's done already. The speech model gets ready meanwhile, and a line at the bottom says so.
@@ -500,7 +508,7 @@ The app and the keyboard each keep a list of their last 200 events with times ("
 
 ### 9.7 Command Mode from the keyboard
 
-- Select some text and the keyboard's bar says "✨ Say what to do with it": tap it. With nothing selected, it's "Command" with the tones (9.2). Then say what to do ("make this friendlier", "write a polite no thanks"), tap ✓. ✕ throws it away.
+- Select some text and the keyboard's bar says "✨ Say what to do with it": tap it. With nothing selected, hold the mic and tap "Say what to write" (9.2). Then say what to do ("make this friendlier", "write a polite no thanks"), tap ✓. ✕ throws it away.
 - The Vesper app turns what you said into the instruction and asks Apple Intelligence on the iPhone, with the same prompts, checks and 20 second limit as the Mac (2.7). While it works the keyboard says "Thinking".
 - With text selected, the answer is typed in its place exactly as it comes (no spaces added); Undo puts the selected text back. If something else is selected by the time the answer comes (the cursor moved), it isn't typed: the keyboard says so and the answer is in Recent in the app. With nothing selected, the answer is typed like a dictation.
 - The selected text is what iOS shares with the keyboard; some apps share none, and then it's treated as nothing selected (the answer is typed over the real selection, and Undo can't bring it back).
@@ -511,12 +519,12 @@ The app and the keyboard each keep a list of their last 200 events with times ("
 
 Only in a test build (`./scripts/install-phone.sh --test`), never in the one that goes to the App Store or TestFlight, as Apple could take against it. It tries doing without the jump to the Vesper app.
 
-- With no session on, tap the mic and the keyboard itself listens, then turns the speech into text and types it. ✕, ✓, the listening view, the tones, the word list, snippets, the AI tidy-up and the "no wait" fix are as usual. No Type as I speak or Command Mode.
-- With a session on (9.3), the app listens as usual.
-- The speech model has to get ready in the keyboard too, once after each install. Until then the mic opens the app, and the bar says to keep the keyboard open for a few minutes.
+- With no session on, tap the mic and the keyboard itself listens, then turns the speech into text and types it. ✕, ✓, the listening view, the tones, the word list, snippets, the AI tidy-up and the "no wait" fix are as usual. No Type as I speak, Command Mode or listening for the dictionary's words (4.2).
+- With a session on (9.3), the app listens as usual, and the keyboard doesn't get itself ready, as it has little memory.
+- The speech model has to get ready in the keyboard too, once after each install, and only once the app has got it ready. Until then the mic opens the app, and the bar says to keep the keyboard open for a few minutes.
 - The microphone is on only between tapping the mic and ✓ or ✕, and iOS shows the orange dot. Nothing is sent online.
 - A recording is 3 minutes at most. If the keyboard closes while listening, the recording is thrown away; if it closes while writing, the text is in Recent if it was finished in time. Everything written goes in Recent the next time the app is opened.
-- If anything goes wrong, the mic goes back to opening the app, until iOS next closes the keyboard. iOS closes a keyboard that uses too much memory; after two of those without a dictation that worked, it stays off until the next install.
+- If anything goes wrong, the mic goes back to opening the app, until iOS next closes the keyboard. iOS closes a keyboard that uses too much memory, so it only tries with enough free. After two closings without a dictation that worked, it leaves an hour before trying again, then four, 16 and a day.
 - "Listen in the keyboard, without opening Vesper (a test)" in the app turns it off. On to start with.
 
 ## 10. Getting Vesper

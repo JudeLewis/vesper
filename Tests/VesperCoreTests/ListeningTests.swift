@@ -124,36 +124,121 @@ struct MilkyWayTests {
         #expect(MilkyWay.delay(0) == MilkyWay.delay(1))
         #expect(MilkyWay.delay(0.2) > MilkyWay.delay(0.4))
     }
+}
 
-    /// A level as MonoMix gives it, for a sound of so many decibels.
-    private func level(_ decibels: Double) -> Float { min(1, Float(pow(10, decibels / 20) * 8)) }
-
-    /// How loud it looks after a second of the room, then a second of talking.
-    private func heard(_ voice: Double, room: Double) -> Double {
-        var heard = HeardVoice()
-        for frame in 0...30 { heard.hear(level(room), at: Double(frame) / 30) }
-        #expect(heard.loudness(0) < 0.1, "only the room")
-        for frame in 31...60 { heard.hear(level(voice), at: Double(frame) / 30) }
-        return heard.loudness(0)
+@Suite("9.2 The Vesper keyboard: the bars that move with your voice")
+struct VoiceBarsTests {
+    /// How loud it looks at the end of these sounds, each in decibels and for so many seconds.
+    private func voice(_ sounds: (Double, Double)...) -> VoiceLoudness {
+        var voice = VoiceLoudness()
+        for (decibels, seconds) in sounds {
+            for _ in 0..<Int(seconds * SoundTail.perSecond) { voice.hear(Float(decibels)) }
+        }
+        return voice
     }
 
-    @Test func aQuietVoiceMovesItToo() {
-        #expect(heard(-20, room: -55) > 0.9)
-        #expect(heard(-30, room: -55) > 0.8)
-        #expect(heard(-38, room: -58) > 0.5)
+    @Test func silenceIsFlat() {
+        #expect(voice((-70, 1)).loudness(0) < 0.01)
+        #expect(voice((-55, 2)).loudness(0) < 0.05, "a quiet room")
+        #expect(voice((-55, 1), (-20, 1), (-55, 1)).loudness(0) < 0.05, "after talking")
     }
 
-    @Test func swellsQuicklyAndSettlesSlowly() {
-        var voice = HeardVoice()
-        #expect(voice.loudness(0) == 0)
-        for frame in 0...6 { voice.hear(1, at: Double(frame) / 30) }
-        #expect(voice.loudness(0) > 0.8)
-        for frame in 7...13 { voice.hear(0, at: Double(frame) / 30) }
-        #expect(voice.loudness(0) > 0.3)
-        // The middle heard it first; the ends are still to come.
-        #expect(voice.loudness(0.2) > voice.loudness(0))
-        for frame in 14...200 { voice.hear(0, at: Double(frame) / 30) }
-        #expect(voice.loudness(0) < 0.01)
-        #expect(voice.loudness(9) < 0.01)
+    @Test func aQuietVoiceMovesThemToo() {
+        for loud in [-15.0, -25, -35] { #expect(voice((-60, 1), (loud, 0.3)).loudness(0) > 0.6, "\(loud)") }
+    }
+
+    @Test func eachSyllableShows() {
+        // Loud and soft, four times a second.
+        var sounds = voice((-60, 1))
+        var highs: [Double] = [], lows: [Double] = []
+        for _ in 0..<8 {
+            for _ in 0..<6 { sounds.hear(-20) }
+            highs.append(sounds.loudness(0))
+            for _ in 0..<6 { sounds.hear(-40) }
+            lows.append(sounds.loudness(0))
+        }
+        #expect(highs.min()! - lows.max()! > 0.4)
+    }
+
+    @Test func soundRunsFromTheMiddleToTheEnds() {
+        let start = VoiceBars.heights { $0 < 0.1 ? 1 : 0 }
+        #expect(start[VoiceBars.count / 2] > 0.6)
+        #expect(start[0] == 0 && start[VoiceBars.count - 1] == 0)
+        let later = VoiceBars.heights { $0 > 0.5 ? 1 : 0 }
+        #expect(later[VoiceBars.count / 2] == 0)
+        #expect(later[0] > 0.1)
+        // With Reduce Motion they stay where they are.
+        #expect(VoiceBars.heights(still: true) { $0 == 0 ? 1 : 0 }.allSatisfy { $0 > 0.1 })
+    }
+
+    @Test func theyNeverLeaveTheirSpace() {
+        #expect(VoiceBars.heights { _ in 1 }.allSatisfy { (0...1).contains($0) })
+        for moment in 0..<100 { #expect(VoiceBars.ripple(at: Double(moment) / 10).allSatisfy { (0...0.2).contains($0) }) }
+    }
+
+    @Test func loudnessIsMeasuredFiftyTimesASecond() {
+        var meter = SoundMeter(recording: 3)
+        // In uneven lots, as microphones give it.
+        for _ in 0..<10 { meter.hear([Float](repeating: 0.1, count: 480), rate: 48_000) }
+        #expect(meter.tail.count == 5)
+        #expect(meter.tail.recording == 3)
+        #expect(meter.tail.decibels.allSatisfy { abs($0 - -20) < 0.01 })
+        meter.hear([Float](repeating: 0, count: 960), rate: 48_000)
+        #expect(meter.tail.decibels.last == SoundTail.silence)
+        meter.hear([0.5], rate: 0)
+        #expect(meter.tail.count == 6)
+    }
+
+    @Test func theAppPassesItToTheKeyboard() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "vesper-sound-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(SoundFile(in: folder, writing: false) == nil, "nothing there yet")
+        let app = try #require(SoundFile(in: folder, writing: true))
+        let keyboard = try #require(SoundFile(in: folder, writing: false))
+        #expect(keyboard.read() == nil)
+        var tail = SoundTail(recording: 7)
+        for moments in [3, 60, 40] {
+            tail.add((0..<moments).map { -Float($0) })
+            app.save(tail)
+            #expect(keyboard.read() == tail)
+        }
+        #expect(tail.count == 103 && tail.decibels.count == SoundTail.length)
+        #expect(SoundTail(Data(count: 10)) == nil)
+    }
+
+    @Test func soundThatComesInLumpsIsPlayedSmoothly() {
+        var player = VoicePlayer(), tail = SoundTail(recording: 1)
+        var loudest = [Double]()
+        // A tenth of a second at a time, drawn 60 times a second, getting louder.
+        for frame in 0..<120 {
+            if frame.isMultiple(of: 6) { tail.add((0..<5).map { _ in Float(-40) + Float(frame) / 6 }) }
+            player.play(tail, at: Double(frame) / 60)
+            loudest.append(player.loudness(0))
+        }
+        #expect(loudest.last! > 0.5)
+        // No jumps from one frame to the next.
+        #expect(zip(loudest.dropFirst(20), loudest.dropFirst(21)).allSatisfy { abs($0 - $1) < 0.25 })
+    }
+
+    @Test func aNewRecordingStartsAfresh() {
+        var player = VoicePlayer(), tail = SoundTail(recording: 1)
+        for frame in 0..<60 {
+            tail.add([-20])
+            player.play(tail, at: Double(frame) / 50)
+        }
+        #expect(player.loudness(0) > 0.6)
+        player.play(SoundTail(recording: 2), at: 1.3)
+        #expect(player.loudness(0) == 0)
+    }
+
+    @Test func aKeyboardThatFellBehindCatchesUp() {
+        var player = VoicePlayer(), tail = SoundTail(recording: 1)
+        tail.add([-60])
+        player.play(tail, at: 0)
+        tail.add([Float](repeating: -60, count: 50) + [Float](repeating: -20, count: 13))
+        player.play(tail, at: 0.02)
+        for frame in 1...8 { player.play(tail, at: 0.02 + Double(frame) / 60) }
+        #expect(player.loudness(0) > 0.5)
     }
 }

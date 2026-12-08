@@ -1,4 +1,5 @@
 import AVFoundation
+import VesperCore
 import VesperSpeech
 import os
 
@@ -15,7 +16,7 @@ final class SessionMic {
     private struct Captured {
         var capturing = false
         var samples: [Float] = []
-        var level: Float = 0
+        var meter = SoundMeter()
     }
 
     private let engine = AVAudioEngine()
@@ -24,8 +25,13 @@ final class SessionMic {
 
     var isRunning: Bool { engine.isRunning }
 
-    /// Loudness while capturing, 0 to about 1, for the keyboard's Milky Way.
-    var level: Float { captured.withLock { $0.level } }
+    /// How loud it's been while capturing, for Home's stars.
+    var sound: SoundTail { captured.withLock { $0.meter.tail } }
+
+    /// The same, for the keyboard's bars.
+    private let soundFile: SoundFile?
+
+    init(soundFile: SoundFile?) { self.soundFile = soundFile }
 
     /// Also used to restart after iOS changes the microphone (AirPods in or out).
     func start() throws {
@@ -34,7 +40,8 @@ final class SessionMic {
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw MicError.noMicrophone }
         sampleRate = format.sampleRate
-        input.installTap(onBus: 0, bufferSize: 4096, format: format, block: Self.tapBlock(into: captured))
+        // As little at a time as iOS allows, so the bars keep up with the voice.
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.tapBlock(into: captured, rate: format.sampleRate, soundFile: soundFile))
         engine.prepare()
         do {
             try engine.start()
@@ -55,6 +62,7 @@ final class SessionMic {
         captured.withLock {
             $0.samples = []
             $0.samples.reserveCapacity(reserve)
+            $0.meter = SoundMeter(recording: Int64(Date.now.timeIntervalSince1970 * 1000))
             $0.capturing = true
         }
     }
@@ -75,14 +83,16 @@ final class SessionMic {
     }
 
     /// Built outside any actor: the audio thread calls it, not the main thread.
-    private static func tapBlock(into captured: OSAllocatedUnfairLock<Captured>) -> AVAudioNodeTapBlock {
+    private static func tapBlock(into captured: OSAllocatedUnfairLock<Captured>, rate: Double, soundFile: SoundFile?) -> AVAudioNodeTapBlock {
         { buffer, _ in
-            guard captured.withLock({ $0.capturing }), let (heard, level) = MonoMix.mix(buffer) else { return }
-            captured.withLock {
-                guard $0.capturing else { return }
-                $0.samples.append(contentsOf: heard)
-                $0.level = level
+            guard captured.withLock({ $0.capturing }), let (heard, _) = MonoMix.mix(buffer) else { return }
+            let sound = captured.withLock { captured -> SoundTail? in
+                guard captured.capturing else { return nil }
+                captured.samples.append(contentsOf: heard)
+                captured.meter.hear(heard, rate: rate)
+                return captured.meter.tail
             }
+            if let sound { soundFile?.save(sound) }
         }
     }
 }

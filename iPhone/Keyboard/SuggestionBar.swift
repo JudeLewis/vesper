@@ -5,7 +5,7 @@ import VesperCore
 /// The words above the keys (SPEC.md 9.2), in three places as on the iPhone's own keyboard. In
 /// UIKit, like the keys, as it changes with every letter.
 struct SuggestionBar: UIViewRepresentable {
-    static let height: CGFloat = 38
+    static let height: CGFloat = 40
 
     let talker: KeyboardTalker
     let suggestions: [Suggestion]

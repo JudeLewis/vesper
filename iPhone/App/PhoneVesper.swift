@@ -34,8 +34,8 @@ final class PhoneVesper {
     /// Goes up each time the keyboard opens the app, whether or not the microphone could be turned on.
     private(set) var timesOpenedByKeyboard = 0
 
-    /// How loud the voice is, 0 to 1, for Home's sky.
-    private(set) var level: Float = 0
+    /// The voice, for Home's sky.
+    var sound: SoundTail { mic.sound }
     /// How dictations are written (SPEC.md 4.7), here and on the keyboard, which can change it too.
     var tone: Tone { didSet { if tone != oldValue { store?.save(tone) } } }
     /// Words added on the keyboard, and when, so the dictionary can say so (SPEC.md 4.2).
@@ -54,6 +54,8 @@ final class PhoneVesper {
     var fixCorrections: Bool { didSet { defaults.set(fixCorrections, forKey: "fixCorrections"); tellKeyboard() } }
     /// Quiet recordings made louder before the model hears them (SPEC.md 3.4).
     var whisper: Bool { didSet { defaults.set(whisper, forKey: "whisper"); tellKeyboard(); publish() } }
+    /// The dictionary's words listened for by their sound (SPEC.md 4.2).
+    var listensForWords: Bool { didSet { defaults.set(listensForWords, forKey: "listensForWords"); listenForWords() } }
     /// The AI tidy-up (SPEC.md 4.11) or Type as I speak on the keyboard (9.4): ticking one unticks the other.
     var aiTidy: Bool {
         get { mode.aiTidy }
@@ -69,12 +71,16 @@ final class PhoneVesper {
         words: WordList.parse(defaults.string(forKey: "words") ?? WordList.template),
         snippets: Snippets.decode(defaults.data(forKey: "snippets")),
         recent: { [weak self] in self?.recent.items ?? [] },
-        saveWords: { [weak self] in self?.defaults.set(WordList.text(for: $0), forKey: "words"); self?.tellKeyboard() },
+        saveWords: { [weak self] in
+            self?.defaults.set(WordList.text(for: $0), forKey: "words")
+            self?.tellKeyboard()
+            self?.listenForWords()
+        },
         saveSnippets: { [weak self] in self?.defaults.set(Snippets.encode($0), forKey: "snippets"); self?.tellKeyboard() })
 
     private let defaults = UserDefaults.standard
     private let transcriber = Transcriber()
-    private let mic = SessionMic()
+    private let mic = SessionMic(soundFile: Shared.store.flatMap { SoundFile(in: $0.folder, writing: true) })
     private let store = Shared.store
     @ObservationIgnored private let island = Island()
     /// When the recording being made began.
@@ -87,7 +93,7 @@ final class PhoneVesper {
     private var result: PhoneResult?
     /// The app's Talk button turned the microphone on just for one dictation.
     private var endAfterDictation = false
-    /// The tone when this recording started.
+    /// The tone for the recording being made: the one it started with, until it ends.
     private var recordingTone = Tone.polished
     /// Command Mode (SPEC.md 9.7): this recording is an instruction for Apple
     /// Intelligence about `selection` (nil when nothing was selected).
@@ -109,7 +115,6 @@ final class PhoneVesper {
     private var loadNumber = 0
     @ObservationIgnored private var heartbeat: Timer?
     @ObservationIgnored private var longestRecording: Timer?
-    @ObservationIgnored private var levelTimer: Timer?
 
     private var model: SpeechModel { tidy ? (usingOldModel ? .tidy : .ultra) : .exact }
     /// Ultra couldn't be downloaded after an update, so the model from before it is used for now.
@@ -136,7 +141,7 @@ final class PhoneVesper {
         defaults.register(defaults: [
             // UK or US English (SPEC.md 4.1): from the phone's region until chosen.
             "tidy": true, "british": English.britishByDefault(region: Locale.current.region?.identifier), "fixCorrections": true, "whisper": false, "words": WordList.template,
-            "aiTidy": true, "typeAsISpeak": false, "autocorrect": true, "sounds": true,
+            "aiTidy": true, "typeAsISpeak": false, "autocorrect": true, "sounds": true, "listensForWords": true,
         ])
         mode = WritingMode(aiTidy: defaults.bool(forKey: "aiTidy"), typeAsISpeak: defaults.bool(forKey: "typeAsISpeak"))
         tidy = defaults.bool(forKey: "tidy")
@@ -145,6 +150,7 @@ final class PhoneVesper {
         sounds = defaults.bool(forKey: "sounds")
         fixCorrections = defaults.bool(forKey: "fixCorrections")
         whisper = defaults.bool(forKey: "whisper")
+        listensForWords = defaults.bool(forKey: "listensForWords")
         tone = Shared.store?.tone() ?? .polished
         addedOnKeyboard = defaults.dictionary(forKey: "addedOnKeyboard") as? [String: Date] ?? [:]
         recent = RecentList(items: defaults.stringArray(forKey: "recent") ?? [])
@@ -198,8 +204,13 @@ final class PhoneVesper {
         loadModel()
     }
 
-    /// Words the keyboard offered to add, and someone said yes to (SPEC.md 4.2).
+    /// Words the keyboard learnt, or asked about and got a yes (SPEC.md 4.2), and ones taken back out.
     private func takeAddedWords() {
+        let removed = store?.takeRemovedWords() ?? []
+        if !removed.isEmpty {
+            words.remove(removed)
+            trace("\(removed.count) taken out of the dictionary from the keyboard")
+        }
         let added = store?.takeAddedWords() ?? []
         guard !added.isEmpty else { return }
         for word in added { addedOnKeyboard[word.written] = .now }
@@ -226,7 +237,7 @@ final class PhoneVesper {
         store?.save(KeyboardSettings(british: british, autocorrect: autocorrect, words: words))
         #if KEYBOARD_MIC
         store?.save(KeyboardEarSettings(
-            on: earOn, model: earModel?.rawValue, words: WordList.parse(defaults.string(forKey: "words") ?? ""),
+            on: earOn, model: earModel?.rawValue, readyIn: defaults.string(forKey: "modelReadyIn"), words: WordList.parse(defaults.string(forKey: "words") ?? ""),
             snippets: Snippets.decode(defaults.data(forKey: "snippets")), british: british, aiTidy: aiTidy,
             fixCorrections: fixCorrections, whisper: whisper))
         #endif
@@ -315,6 +326,7 @@ final class PhoneVesper {
         preparing = nil
         preparingSince = nil
         modelProblem = nil
+        listenForWords()
         // Ultra replaced Bark 3.0 Clean on the iPhone: its 400 MB would only sit there.
         if model == .ultra, SpeechModel.ultra.isDownloaded { SpeechModel.tidy.removeDownload() }
         // 600 MB that can be downloaded again: keep it out of iCloud backups.
@@ -323,8 +335,35 @@ final class PhoneVesper {
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
         #if KEYBOARD_MIC
+        defaults.set(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String, forKey: "modelReadyIn")
         shareModel()
         #endif
+    }
+
+    /// The dictionary as it was when the speech model was last told which words to listen for.
+    @ObservationIgnored private var listenedFor: [WordEntry]?
+
+    /// Not until the speech model is ready: the small one that listens for words would hold it up.
+    private func listenForWords() {
+        guard preparing == nil, modelProblem == nil else { return }
+        let dictionary = listensForWords ? words.rows.compactMap(\.entry) : []
+        guard dictionary != listenedFor else { return }
+        listenedFor = dictionary
+        let checker = UITextChecker()
+        let wanted = ListenFor.words(in: dictionary) { word in
+            let all = NSRange(location: 0, length: word.utf16.count)
+            return checker.rangeOfMisspelledWord(in: word, range: all, startingAt: 0, wrap: false, language: "en_GB").location == NSNotFound
+        }
+        Task {
+            let began = ContinuousClock.now
+            if await transcriber.listen(for: wanted) {
+                trace("listening for \(wanted.count) words, ready in \(seconds(.now - began))")
+            } else {
+                // Tried again at the next dictation.
+                if listenedFor == dictionary { listenedFor = nil }
+                trace("can't listen for words yet")
+            }
+        }
     }
 
     // MARK: Sessions
@@ -373,7 +412,6 @@ final class PhoneVesper {
             stopAhead()
             _ = mic.endCapture()
             longestRecording?.invalidate()
-            stopLevel()
         }
         mic.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -494,7 +532,6 @@ final class PhoneVesper {
             stopAhead()
             _ = mic.endCapture()
             longestRecording?.invalidate()
-            stopLevel()
             command = false
             selection = nil
             trace("recording thrown away")
@@ -505,6 +542,7 @@ final class PhoneVesper {
 
     private func startRecording(id: Int, tone: Tone, command: Bool, selection: String?, before: String? = nil) {
         mic.beginCapture()
+        listenForWords()
         recording = id
         recordingSince = .now
         isWhispering = whisper || practisingWhisper
@@ -529,15 +567,6 @@ final class PhoneVesper {
                 guard let self, self.flow.handle(.stop) == .stopAndTranscribe else { return }
                 self.trace("15 minute limit")
                 self.stopAndWrite()
-            }
-        }
-        // For the keyboard's Milky Way, ten times a second.
-        levelTimer?.invalidate()
-        levelTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.level = min(1, max(0, self.mic.level))
-                self.publish()
             }
         }
         // The keyboard plays its own.
@@ -593,6 +622,7 @@ final class PhoneVesper {
         let show: @MainActor (String) -> Void = { [weak self] raw in
             guard let self, self.flow.phase == .recording, self.recording == id else { return }
             self.heardWords = Listening.lastWords(of: self.written(raw).text)
+            self.publish()
         }
         reader.start(
             sampleRate: rate, asks: asks,
@@ -609,12 +639,14 @@ final class PhoneVesper {
     private func newAhead() -> ReadAhead {
         let words = self.words.rows.compactMap(\.entry)
         let snippets = self.words.snippets
-        let (british, style, before, model) = (british, recordingTone.style, before, model)
+        let (british, before, model) = (british, before, model)
         return ReadAhead(
             fix: fixCorrections, tidy: aiTidy, british: british, before: before, triggers: snippets.map(\.trigger),
             protected: aiTidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
-            write: { raw, fix, tidy in
-                await Tidy.dictation(
+            write: { [weak self] raw, fix, tidy in
+                // The tone can be changed while you talk.
+                let style = await self?.recordingTone.style ?? .normal
+                return await Tidy.dictation(
                     model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: style, before: before,
                     fix: fix, tidy: tidy)
             })
@@ -647,15 +679,12 @@ final class PhoneVesper {
             model.withoutFillers(raw), words: words, snippets: self.words.snippets, british: british, style: recordingTone.style, before: before)
     }
 
-    private func stopLevel() {
-        levelTimer?.invalidate()
-        level = 0
-    }
-
     /// Call after `flow` has moved to transcribing.
     private func stopAndWrite() {
         longestRecording?.invalidate()
-        stopLevel()
+        // It can be changed while you talk.
+        readTone()
+        recordingTone = tone
         let samples = mic.endCapture()
         let sampleRate = mic.sampleRate
         let spoken = Double(samples.count) / max(1, sampleRate)
@@ -805,7 +834,6 @@ final class PhoneVesper {
         status.preparing = preparing
         status.heartbeat = .now
         status.result = result
-        status.level = flow.phase == .recording ? mic.level : nil
         status.command = command && flow.phase != .idle ? true : nil
         status.ai = aiAvailable
         status.live = flow.phase != .idle ? liveText : nil

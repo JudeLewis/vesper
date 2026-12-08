@@ -34,11 +34,15 @@ public enum KeyboardEar {
         case .off, .gettingReady, .writing: false
         }
     }
+
+    /// Whether there's enough memory free, in bytes, to listen without iOS closing the keyboard.
+    /// 0 is when iOS won't say.
+    public static func hasRoom(_ free: Int, modelLoaded: Bool) -> Bool { free == 0 || free >= (modelLoaded ? 8 : 24) * 1_048_576 }
 }
 
 /// iOS closes a keyboard that uses too much memory, without warning. So the keyboard makes a note
 /// before loading or using the speech model, and crosses it out afterwards: a note still there
-/// next time means it was closed midway, and after two of those it stops trying.
+/// next time means it was closed midway, and after two of those it leaves longer and longer between tries.
 public struct KeyboardEarNote: Codable, Equatable, Sendable {
     public static let tries = 2
 
@@ -46,20 +50,29 @@ public struct KeyboardEarNote: Codable, Equatable, Sendable {
     /// The speech model is in use.
     public private(set) var busy = false
     public private(set) var closedMidway = 0
+    private var closedAt: Date?
     /// The model that has loaded in this build, so it will be quick from now on.
     public private(set) var prepared: String?
 
     public init(build: String) { self.build = build }
 
-    public var isOff: Bool { closedMidway >= Self.tries }
+    /// Not trying for now: for an hour, then four, then most of a day, then a day at a time.
+    public func isOff(at now: Date) -> Bool {
+        guard closedMidway >= Self.tries, let closedAt else { return false }
+        let hours = min(24, pow(4, Double(min(closedMidway - Self.tries, 3))))
+        return (0..<hours * 3600).contains(now.timeIntervalSince(closedAt))
+    }
 
     /// The keyboard has been opened. Each new build starts afresh.
-    public mutating func opened(build: String) {
+    public mutating func opened(build: String, at now: Date) {
         guard build == self.build else {
             self = KeyboardEarNote(build: build)
             return
         }
-        if busy { closedMidway += 1 }
+        if busy {
+            closedMidway += 1
+            closedAt = now
+        }
         busy = false
     }
 
@@ -82,6 +95,8 @@ public struct KeyboardEarSettings: Codable, Equatable, Sendable {
     public var on: Bool
     /// The speech model's name, once its files are in the shared folder.
     public var model: String?
+    /// The build in which the app has got the model ready. Both at once is too much for an iPhone.
+    public var readyIn: String?
     public var words: [WordEntry]
     public var snippets: [Snippet]
     public var british: Bool
@@ -90,10 +105,11 @@ public struct KeyboardEarSettings: Codable, Equatable, Sendable {
     public var whisper: Bool
 
     public init(
-        on: Bool, model: String?, words: [WordEntry], snippets: [Snippet], british: Bool, aiTidy: Bool, fixCorrections: Bool, whisper: Bool
+        on: Bool, model: String?, readyIn: String?, words: [WordEntry], snippets: [Snippet], british: Bool, aiTidy: Bool, fixCorrections: Bool, whisper: Bool
     ) {
         self.on = on
         self.model = model
+        self.readyIn = readyIn
         self.words = words
         self.snippets = snippets
         self.british = british
@@ -110,11 +126,5 @@ public enum KeyboardEarSound {
         return data.withUnsafeBytes { bytes in
             (0..<data.count / 2).map { Float(Int16(littleEndian: bytes.loadUnaligned(fromByteOffset: $0 * 2, as: Int16.self))) / 32_768 }
         }
-    }
-
-    /// Loudness, 0 to about 1, for the Milky Way, as for the app's own microphone.
-    public static func level(_ samples: [Float]) -> Float {
-        guard !samples.isEmpty else { return 0 }
-        return min(1, (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot() * 8)
     }
 }

@@ -117,14 +117,12 @@ final class KeyboardTalker {
     /// What the app is doing: the same, unless the keyboard is listening by itself (SPEC.md 9.8).
     private(set) var appState = KeyboardState.needsApp
     private(set) var note: String?
-    /// How loud the voice is, 0 to 1, for the Milky Way.
-    private(set) var level: Float = 0
     /// The last few words said (SPEC.md 9.2).
     private(set) var heard: String?
     /// How dictations are written (SPEC.md 4.7): kept between uses.
     private(set) var tone = Tone.polished
-    /// The tones are showing in place of the keys.
-    private(set) var showsTones = false
+    /// What holding the mic shows, in place of the keys.
+    private(set) var showsMore = false
 
     /// Which page of keys (SPEC.md 9.2). Letters each time it opens.
     private(set) var page = KeyboardPage.letters
@@ -139,8 +137,14 @@ final class KeyboardTalker {
     private(set) var canUndo = false
     /// Text is selected, and Command Mode could change it (SPEC.md 9.7).
     private(set) var canCommandSelection = false
-    /// A word that could go in the dictionary (SPEC.md 4.2).
-    private(set) var offer: WordEntry?
+    /// A word put right (SPEC.md 4.2): learnt already, or one to ask about.
+    struct Offer {
+        let entry: WordEntry
+        let isLearnt: Bool
+    }
+    private(set) var offer: Offer?
+    /// One learnt as the keyboard closed, to show when it's next open.
+    @ObservationIgnored private static var unseen: Offer?
 
     @ObservationIgnored private weak var keyboard: KeyboardViewController?
     @ObservationIgnored private var status: PhoneStatus?
@@ -163,10 +167,15 @@ final class KeyboardTalker {
     @ObservationIgnored private var poll: Timer?
     @ObservationIgnored private var repeatDelete: Timer?
     @ObservationIgnored private var noteTimer: Timer?
-    /// Watches for a dictated word being put right.
-    @ObservationIgnored private var dictionary = DictionaryOffer()
+    /// Watches for a dictated word being put right. iOS makes a new one of these each time the
+    /// keyboard opens, and what's come up already shouldn't again.
+    @ObservationIgnored private var dictionary = DictionaryOffer(offered: KeyboardTalker.offered)
+    @ObservationIgnored private static var offered: Set<String> = []
     @ObservationIgnored private var lookTimer: Timer?
     @ObservationIgnored private var offerTimer: Timer?
+    /// Words that someone has said no to.
+    @ObservationIgnored private var never: [String] = []
+    @ObservationIgnored private var soundFile: SoundFile?
     /// A word autocorrect changed that was changed back: offered once it's finished.
     @ObservationIgnored private var keptWord: String?
     /// The keys as drawn, told straight away which are pressed.
@@ -198,7 +207,6 @@ final class KeyboardTalker {
         #if KEYBOARD_MIC
         ear.trace = { [weak self] in self?.trace($0) }
         ear.changed = { [weak self] in self?.refresh() }
-        ear.heardLevel = { [weak self] in self?.level = min(1, max(0, $0)) }
         ear.heardWords = { [weak self] in self?.heard = $0 }
         ear.failed = { [weak self] in self?.show($0) }
         ear.wrote = { [weak self] in self?.typeOwn($0) }
@@ -224,12 +232,13 @@ final class KeyboardTalker {
         onScreen = true
         shown = nil
         page = keyboard?.textDocumentProxy.keyboardType == .numbersAndPunctuation ? .numbers : .letters
-        showsTones = false
+        showsMore = false
         hasTyped = false
         tapFeel.prepare()
         if keyboard?.hasFullAccess == true, let store = Shared.store { tone = store.tone() }
         updateShift()
         prepareTyping()
+        watchAgain()
         Bell.listen(for: Bell.toKeyboard)
         if observer == nil {
             observer = NotificationCenter.default.addObserver(forName: Bell.toKeyboard, object: nil, queue: .main) { [weak self] _ in
@@ -248,6 +257,10 @@ final class KeyboardTalker {
         if let keyboard { ear.appeared(in: keyboard.view, fullAccess: keyboard.hasFullAccess) }
         #endif
         refresh()
+        if let unseen = Self.unseen {
+            Self.unseen = nil
+            show(unseen)
+        }
     }
 
     func disappeared() {
@@ -258,9 +271,11 @@ final class KeyboardTalker {
         poll = nil
         letGoOfKeys()
         typing = KeyTyping()
-        lookTimer?.invalidate()
-        // Nothing that was typed is kept once it's closed.
+        // One last look at what was put right. Nothing that was typed is kept once it's closed.
+        let seen = offer?.entry
+        lookForOffer(finished: true)
         dictionary.forget()
+        if let offer, offer.isLearnt, offer.entry != seen { Self.unseen = offer }
         clearOffer()
         keptWord = nil
         onScreen = false
@@ -277,6 +292,7 @@ final class KeyboardTalker {
         let newAppState = KeyboardLink.state(of: status, now: .now, fullAccess: fullAccess)
         if appState != newAppState { appState = newAppState }
         #if KEYBOARD_MIC
+        if onScreen { ear.follow(appState) }
         let newState = KeyboardEar.state(app: appState, ear: ear.phase)
         #else
         let newState = appState
@@ -292,8 +308,6 @@ final class KeyboardTalker {
         } else if state == appState, heard != status?.heard {
             heard = status?.heard
         }
-        let newLevel: Float = if state != .listening { 0 } else if appState == .listening { min(1, max(0, status?.level ?? 0)) } else { level }
-        if level != newLevel { level = newLevel }
         if let change = screen.keepOn(ScreenAwake.inKeyboard(state, onScreen: onScreen) || (earIsGettingReady && onScreen)) { trace(change) }
 
         typeLive()
@@ -354,7 +368,7 @@ final class KeyboardTalker {
         guard shown != state else { return }
         if Listening.screen(in: state) != nil {
             letGoOfKeys()
-            showsTones = false
+            showsMore = false
             clearOffer()
             landedFeel.prepare()
         }
@@ -390,7 +404,7 @@ final class KeyboardTalker {
     #endif
 
     func talk() {
-        showsTones = false
+        showsMore = false
         refresh()
         #if KEYBOARD_MIC
         if KeyboardEar.takesTap(app: appState, ear: ear.phase) {
@@ -424,7 +438,7 @@ final class KeyboardTalker {
 
     /// ✨: listen for an instruction about the selected text (SPEC.md 9.7).
     func command() {
-        showsTones = false
+        showsMore = false
         refresh()
         guard showsCommand else { return }
         tapFeel.impactOccurred()
@@ -437,7 +451,7 @@ final class KeyboardTalker {
     /// "again": the last dictation, typed again where the cursor is now (SPEC.md 9.4).
     func typeAgain() {
         tapFeel.impactOccurred()
-        showsTones = false
+        showsMore = false
         guard keyboard?.hasFullAccess == true else {
             show("Vesper needs Full Access: open the Vesper app and follow Setting up.")
             return
@@ -467,7 +481,7 @@ final class KeyboardTalker {
     /// The "turn mic off" button: ends the session, so the orange dot goes.
     func turnMicOff() {
         tapFeel.impactOccurred()
-        showsTones = false
+        showsMore = false
         send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .turnOff))
         show("Microphone off. Tap the mic to turn Vesper on again.")
     }
@@ -486,6 +500,15 @@ final class KeyboardTalker {
         updateShift()
         updateSuggestions()
         trace(undo.retype.isEmpty ? "undid a dictation" : "undid a command, selected text put back")
+    }
+
+    /// The voice, for the bars: the keyboard's own, or what the app hears.
+    func sound() -> SoundTail? {
+        #if KEYBOARD_MIC
+        if ear.phase == .listening { return ear.sound }
+        #endif
+        if soundFile == nil { soundFile = Shared.store.flatMap { SoundFile(in: $0.folder, writing: false) } }
+        return soundFile?.read()
     }
 
     /// Type as I speak (SPEC.md 9.4): the words so far, typed and corrected as the app hears more.
@@ -675,6 +698,7 @@ final class KeyboardTalker {
     /// the app's choices, and the names and text replacements iOS gives keyboards.
     private func prepareTyping() {
         settings = keyboard?.hasFullAccess == true ? Shared.store?.keyboardSettings() : nil
+        never = keyboard?.hasFullAccess == true ? Shared.store?.neverLearnt() ?? [] : []
         // Words added here that the app hasn't seen yet.
         if settings != nil { settings?.words += Shared.store?.addedWords().map(\.written) ?? [] }
         useSettings()
@@ -752,22 +776,32 @@ final class KeyboardTalker {
         seeChange()
     }
 
-    // MARK: Tones (SPEC.md 4.7)
+    /// The keyboard was away for a moment, perhaps for another one to put a word right with.
+    private func watchAgain() {
+        guard onScreen, !dictionary.isWatching, keyboard?.hasFullAccess == true, let store = Shared.store,
+              let date = store.lastWritten(), date.timeIntervalSinceNow > -DictionaryOffer.watched, let text = store.last() else { return }
+        dictionary.watchAgain(text, from: date, at: .now)
+    }
 
-    func toggleTones() {
+    // MARK: Holding the mic, and tones (SPEC.md 4.7)
+
+    func toggleMore() {
         feelTap()
-        showsTones.toggle()
+        showsMore.toggle()
     }
 
     func pick(_ tone: Tone) {
         feelTap()
         self.tone = tone
-        showsTones = false
+        if showsMore { showsMore = false }
+        #if KEYBOARD_MIC
+        ear.tone = tone
+        #endif
         Shared.store?.save(tone)
         trace("tone \(tone.rawValue)")
     }
 
-    // MARK: Adding to the dictionary (SPEC.md 4.2)
+    // MARK: Learning words (SPEC.md 4.2)
 
     /// Vesper typed this, or something that can't be put right (nil).
     private func watch(_ text: String?) {
@@ -782,60 +816,111 @@ final class KeyboardTalker {
         if let word = keptWord {
             keptWord = nil
             let before = keyboard?.textDocumentProxy.documentContextBeforeInput ?? ""
-            if before.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).hasSuffix(word), let known, let entry = dictionary.kept(word, known) { show(entry) }
+            if before.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).hasSuffix(word), names[word.lowercased()] == nil,
+               let known, let entry = dictionary.kept(word, known) { show(Offer(entry: entry, isLearnt: false)) }
         }
-        lookForOffer()
+        lookForOffer(finished: true)
     }
 
-    /// Looks at what a dictation has become, now if the message has been sent, or after a pause.
+    /// Looks at what a dictation has become: now if the message has been sent, or after a pause, or
+    /// a longer one at a word that may be half typed.
     private func seeChange() {
         let proxy = keyboard?.textDocumentProxy
-        if dictionary.changed(before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now) { return lookForOffer() }
+        if dictionary.changed(before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now) { return lookForOffer(finished: true) }
         guard dictionary.isWatching, repeatDelete == nil else { return }
+        look(after: 2, finished: false)
+    }
+
+    private func look(after seconds: TimeInterval, finished: Bool) {
         lookTimer?.invalidate()
-        lookTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.lookForOffer() }
+        lookTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.lookForOffer(finished: finished)
+                if !finished, self.dictionary.isWatching { self.look(after: 3, finished: true) }
+            }
         }
     }
 
-    private func lookForOffer() {
+    private func lookForOffer(finished: Bool) {
         lookTimer?.invalidate()
-        guard onScreen, dictionary.isWatching, let known, let entry = dictionary.look(known) else { return }
-        show(entry)
+        guard onScreen, dictionary.isWatching, let known, let found = dictionary.look(known, finished: finished) else { return }
+        if found.isLearnt {
+            if let slip = found.replacing { takeOut(slip) }
+            learn(found.entry)
+            trace("learnt a word")
+        } else {
+            trace("offered a word for the dictionary")
+        }
+        show(Offer(entry: found.entry, isLearnt: found.isLearnt))
     }
 
+    /// Not the names iOS gives keyboards: the speech model doesn't know those.
     private var known: DictionaryOffer.Known? {
         guard keyboard?.hasFullAccess == true, let autocorrect else { return nil }
-        return DictionaryOffer.Known(words: autocorrect.words, own: (settings?.words ?? []) + names.values, isReal: { [spelling] in spelling.isReal($0) })
+        return DictionaryOffer.Known(words: autocorrect.words, own: settings?.words ?? [], never: never, isReal: { [spelling] in spelling.isReal($0) })
     }
 
-    private func show(_ entry: WordEntry) {
-        offer = entry
-        trace("offered a word for the dictionary")
+    private func show(_ offer: Offer) {
+        self.offer = offer
+        Self.offered = dictionary.offered
         offerTimer?.invalidate()
         offerTimer = Timer.scheduledTimer(withTimeInterval: 8, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.clearOffer() }
         }
     }
 
-    func clearOffer() {
+    private func clearOffer() {
         offerTimer?.invalidate()
         if offer != nil { offer = nil }
     }
 
     /// The app puts it in the dictionary next time it's used; the keyboard knows it from now.
-    func addOffer() {
-        guard let entry = offer, let store = Shared.store else { return }
-        feelTap()
-        clearOffer()
-        store.add(entry)
+    private func learn(_ entry: WordEntry) {
+        Shared.store?.add(entry)
         settings?.words.append(entry.written)
         useSettings()
         #if KEYBOARD_MIC
         ear.learn(entry)
         #endif
+    }
+
+    private func takeOut(_ entry: WordEntry) {
+        Shared.store?.remove(entry)
+        settings?.words.removeAll { $0 == entry.written }
+        useSettings()
+        #if KEYBOARD_MIC
+        ear.unlearn(entry)
+        #endif
+    }
+
+    /// Add.
+    func addOffer() {
+        guard let offer else { return }
+        feelTap()
+        clearOffer()
+        learn(offer.entry)
         show("Added. It\u{2019}s in your dictionary.")
         trace("added a word to the dictionary")
+    }
+
+    /// Undo.
+    func unlearn() {
+        guard let offer else { return }
+        takeOut(offer.entry)
+        dismissOffer(forGood: true)
+        show("Undone. Vesper won\u{2019}t learn it again.")
+        trace("took a word back out of the dictionary")
+    }
+
+    /// The cross: fine if it's been learnt, or no if it hasn't, so it isn't asked again.
+    func dismissOffer(forGood: Bool = false) {
+        guard let offer else { return }
+        feelTap()
+        clearOffer()
+        guard forGood || !offer.isLearnt else { return }
+        never.append(offer.entry.written)
+        Shared.store?.neverLearn(offer.entry.written)
     }
 
     /// A light tap, kept ready so it comes at once.

@@ -40,7 +40,7 @@ The project's memory: how the pieces fit, where things live, and why each choice
 | iPhone app and keyboard code | iPhone/ (the Xcode project, App, Keyboard, Shared, Config) |
 | iPhone speech model | Inside the app on the phone, Application Support/FluidAudio |
 | iPhone settings, word list and recent | The app's own preferences on the phone |
-| iPhone shared files | App Group group.com.judelewis.murmur, in Library/Murmur: status.json, request.json, last.txt, keyboard.json (the English choice, the autocorrect switch and the word list, for typing on the keys), tone.json, added.json (words added to the dictionary on the keyboard, until the app takes them), stats.json, trace-app.txt, trace-keyboard.txt |
+| iPhone shared files | App Group group.com.judelewis.murmur, in Library/Murmur: status.json, request.json, last.txt, keyboard.json (the English choice, the autocorrect switch and the word list, for typing on the keys), tone.json, added.json and removed.json (words added to the dictionary on the keyboard, or taken out again, until the app takes them), never.json (words not to learn), sound.dat (the last second or so of loudness, for the bars), stats.json, trace-app.txt, trace-keyboard.txt |
 
 ## Changing things safely
 
@@ -133,7 +133,7 @@ Until then the iPhone app could only be installed from a Mac with Xcode and an A
 
 ## The word list fixes text afterwards
 
-The simplest approach that works: plain find and replace on whole words. FluidAudio can also use the list to guide the model as it listens (custom vocabulary boosting), at the cost of a second model; that is in TODO.md for if the simple version isn't enough.
+Plain find and replace on whole words, which is simple and never surprises. It only mends what has gone wrong before, so since 8 Dec 2026 a second model also listens for the words themselves ("Listening for word list words", below).
 
 ## iPhone: a keyboard that asks the app (decided 2 Nov 2026)
 
@@ -276,7 +276,7 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 ## The last dictation, corrections, Contacts and kept recordings (added 18 Nov 2026)
 
 - **LastDictation** (VesperCore) holds what went in, exactly as typed or pasted. Undo (⌃⌘Z, SPEC 2.11) and "make that more formal" (2.7) both read the text before the cursor again and only delete if it still ends with the dictation; Command Mode checks again after the AI answers, as the cursor may have moved in those seconds. Key repeat is ignored, and only one undo runs at a time.
-- **Corrections** (4.2): the box the dictation went into (an AXUIElement in a `Field`) is read once, at the next dictation or after 30 seconds. LastDictation.asItStands finds the dictation's words in the box (three quarters still there, in order) and WordFix.suggest picks out the changed words; one or two changes are offered in the menu, more count as rewriting. Searched off the main thread.
+- **Corrections** (4.2): the box the dictation went into (an AXUIElement in a `Field`) is read at the times in `CorrectionWatch`, over two minutes, and as the next dictation starts. LastDictation.asItStands finds the dictation's words in the box (three quarters still there, in order) and the changed words are picked out. Ones that sound alike are learnt ("Learning from corrections", below); one or two others are offered in the menu, and more count as rewriting. Searched off the main thread.
 - **Names from Contacts** (4.2): each first and last name is said by `say -v Daniel` into a file and transcribed with the chosen model; NameLearning keeps a fix only if what was heard isn't an English word (NSSpellChecker) or another contact. It waits while you dictate, and reads the word list again before saving.
 - **Kept recordings** (3.5): 16-bit WAV at the microphone's rate plus a JSON note of the model and what it heard, newest 20 for 7 days, in Application Support/Vesper/Recordings. `scripts/check-recordings.sh` runs Tidy and Ultra over them. Off unless ticked; unticking deletes them.
 - **Code** (4.6, 4.7): CodeWords runs in every app with the other fixed rules ("main dot swift", "camel case user name", but not "camel case for variables"); the Code style is As said plus casual.
@@ -309,27 +309,28 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 - **Whether the keyboard is on** comes from iOS's own list of keyboards (`AppleKeyboards` in the app's defaults, which other keyboard apps also read). **Full Access** can't be asked about from the app, so the keyboard writes the time it opened in the shared folder, which it can only do with Full Access.
 - **One text box** for the switch and all the practice, so the keyboard stays up between screens.
 - **The email practice says "new paragraph"**, as laying out emails by itself (SPEC.md 4.9) needs to know the app in front, which iOS doesn't tell a keyboard.
-- **The Milky Way** behind it is the listening view's (next section).
+- **The Milky Way** behind it is the app's own (`MilkyWay` in VesperCore says where each star is at a moment, and MilkyWayView draws them). On Home, the same sound as the keyboard's bars (next section) moves it.
 
 ## iPhone: the listening view, sounds and Dynamic Island (8 Dec 2026)
 
-- **Why**: while you talked, the keyboard looked almost the same as while you typed, with keys that did nothing useful and a thin row of bars. Wispr Flow's takes over the whole keyboard and shows it's hearing you (docs/rivals.md). The idea is the same; the sky, the stars and the sounds are Vesper's own.
-- **ListeningView** takes the keys' place rather than covering them, as covered keys could still be found by VoiceOver. `Listening` (VesperCore) decides when. It shares the first run's Dusk and MilkyWayView.
-- **The Milky Way** replaced the first version's starlings the same day: dots like stars suit the logo's sunset, and a band of them can move like a wave of sound. `MilkyWay` (VesperCore) says where each star is at a moment, and MilkyWayView draws them. `HeardVoice` turns the microphone's level into 0 to 1: in decibels, as ears work, against the quietest and loudest it has lately been, as a fixed scale left most people's stars hardly moving.
+- **Why**: while you talked, the keyboard looked almost the same as while you typed, with keys that did nothing useful and a thin row of bars. Wispr Flow's takes over the whole keyboard and shows it's hearing you (docs/rivals.md). The idea is the same; the look and the sounds are Vesper's own.
+- **ListeningView** takes the keys' place rather than covering them, as covered keys could still be found by VoiceOver. `Listening` (VesperCore) decides when. It sits on the keyboard's own background: a sky of its own looked like a box, as iOS leaves 17 points above a keyboard and a strip below that it can't colour.
+- **The bars** replaced the Milky Way on the keyboard the same day. The stars drifted by themselves, and all that reached the keyboard was one loudness at a time, in status.json, so a word didn't show as a word: it didn't look as if it was listening. Now `SoundMeter` measures every fiftieth of a second in decibels, the app writes the last 64 of those to sound.dat, and `VoicePlayer` in the keyboard plays them back at their own speed, as they come a few at a time. Only loudness is passed on, never the sound. `VoiceLoudness` sets them against the room's own noise and the voice's own loudness. `VoiceBars` is how tall each bar is: the middle one is now, and the further out, the longer ago. Nothing moves in silence, which is what makes it believable.
 - **The words as you talk** come from the readings ReadAhead already makes, through `show`: every 1.5 seconds, or four times as long as a reading took. Once a recording is over 15 seconds and reading it all takes over a second, only the last 15 are kept and read, for showing. The AI works alongside, so the words don't wait for it. They go to the keyboard in `PhoneStatus.heard`, as `live` does, and only the last 80 characters.
 - **Sounds** are system sounds, which the iPhone's silent switch is meant to quieten, and the start one plays in the keyboard, not the app, as the app is in the background. iOS quietens a phone's taps and system sounds while something records, so the app's audio session asks it not to (`setAllowHapticsAndSystemSoundsDuringRecording`). The microphone hears them, which the speech model ignores; but in Whisper mode the quiet voice is made louder to match the loudest thing heard, so there are none. `scripts/make-sounds.py` made them.
 - **The Dynamic Island** is a Live Activity: the app says what to show (IslandGlance, from VesperCore; `Island.swift`) and the widget, VesperIsland, draws it. It has no words in it, as anyone can see a Lock Screen. Its buttons run in the app (LiveActivityIntent), whose `IslandButtons` says what they do. iOS only lets one start with the app on screen, which is where sessions start.
 
 ## A new look for the iPhone (8 Dec 2026)
 
-- **The keyboard is as close to the iPhone's own as it can be.** People know that one with their eyes shut, so every difference is a mistake waiting to happen. KeyboardLayout holds the sizes, measured on iOS 26. The full stop key went, as the iPhone's has none; what was on keys of its own (again, undo, mic off) moved to the bar and behind the tone button.
-- **The bar is shorter than the iPhone's** (42 points, not 51). iOS 26 puts 17 points of its own above every keyboard that isn't Apple's, and the bar can't go there, so a full-height bar made it stand 22 points taller. It's now about 13 taller.
+- **The keyboard is as close to the iPhone's own as it can be.** People know that one with their eyes shut, so every difference is a mistake waiting to happen. KeyboardLayout holds the sizes, measured on iOS 26. The full stop key went, as the iPhone's has none; what was on keys of its own (again, undo, mic off) moved to the bar, and to holding the mic.
+- **The mic is the one thing that's bigger.** At 34 points in a 42 point bar it was hard to hit and looked like an afterthought; it's 50 in 56. iOS 26 puts 17 points of its own above every keyboard that isn't Apple's, and the bar can't go there, so the keyboard stands about 27 points taller than Apple's.
+- **No tone button.** The first version had one on the left, with a sky for each tone, which also led to three things that had nothing to do with tones. Nobody could tell what it was. The tones are now words, shown while you talk, when you know what you're writing; the rest is behind holding the mic.
 - **A keyboard has no width the first time it's drawn.** Dividing that into ten keys gave sizes below nothing, which crashed it every time it opened. KeyboardLayout takes any width under 200 as 200; a test draws one at no width.
 - **An emoji page of its own**, as iOS won't let a keyboard open Apple's. The list is Unicode's 15.1 (scripts/make-emoji.py), which every iPhone Vesper runs on can show. In the simulator the keyboard takes 45 to 50 MB, and 67 for a moment on that page.
 - **Next words come from a list** (iPhone/Keyboard/next-words.txt, made by scripts/make-next-words.py from Tatoeba's sentences): which words most often follow each word or pair. Apple learns from what each person types; Vesper's keyboard keeps nothing, so it doesn't. The file is read where it lies, by halves, so it takes next to no memory. One spelling of each word is kept, and BritishSpelling gives the other.
 - **Tones** grew out of the styles for each app. Casual was too casual for most chats and Normal too stiff: people tend to keep the capital and drop the last full stop, which is Relaxed. Wispr Flow has tones too; the names, what they do and how they look are Vesper's own. Only the end of the text changes, by fixed rules, so it costs no time and works without the AI. `Tone` is the iPhone's four, each one of the Mac's `WritingStyle`s. The saved names on the Mac are the old ones, so nobody's choices were lost.
 - **The tone is in tone.json**, which both the app and the keyboard write, unlike the other shared files. It's one word, and the last one to change it is right.
-- **The dictionary offer** (`DictionaryOffer`) compares the text box with the last dictation, as the Mac does, but on the phone the box can be seen changing, so it looks 2 seconds after the last change and when the box empties (sent). A word is worth offering if the keyboard's own list hasn't got it. The keyboard can't write the dictionary, which is in the app's settings, so it leaves words in added.json for the app to take.
+- **Learning words** (`DictionaryOffer`) compares the text box with the last dictation, as the Mac does, but on the phone the box can be seen changing, so it looks 2 seconds after the last change when the box empties (sent), and as the keyboard closes. What's learnt and what's asked about is in "Learning from corrections", below. The keyboard can't write the dictionary, which is in the app's settings, so it leaves words in added.json for the app to take.
 - **The app's look** is in iPhone/App/Look.swift: the logo's sunset along the top of each page and cards below, with the colours in Dusk, which the keyboard and first run share. It was one long iOS list, with the dictionary far down it.
 
 ## Statistics (8 Dec 2026)
@@ -344,13 +345,37 @@ iOS refuses a keyboard the microphone, so the first dictation of a session jumps
 
 - **The microphone is a web page's.** The keyboard shows a page of its own, 2 points wide and all but invisible, and iOS lets that page use the microphone if the app has been allowed it. The page is a string in `iPhone/Keyboard/KeyboardEar.swift`, never goes online, and hands the sound to Swift.
 - **The speech model runs in the keyboard.** A keyboard can't read the app's files, so the app puts a copy of the model in the shared folder: a clone, which takes no more space. A keyboard may use far less memory than an app (about 177 MB has been measured); the model runs on the Neural Engine, so most of it isn't counted. On a Mac, Ultra peaked at 64 to 66 MB. Whether it fits on an iPhone, and how long it takes to get ready there, is what the test is for. If it doesn't, FluidAudio's 110M model is known to (its issue 1179).
-- **A crash guard.** iOS closes a keyboard that uses too much memory without telling it. `KeyboardEarNote` is written before the model is used and crossed out afterwards, so the keyboard can tell, and stops trying after two.
+- **A crash guard.** iOS closes a keyboard that uses too much memory without telling it. `KeyboardEarNote` is written before the model is used and crossed out afterwards, so the keyboard can tell. After two it leaves an hour, then four, 16 and a day: at first it stayed off until the next install, so one bad minute ended the test.
+- **Why iOS closed it** (8 Dec 2026, from the trace of a real iPhone): twice, straight after an install, while the keyboard loaded the model as the app was getting the same one ready. Each time it was opened again there was less memory free, as loading the model afresh didn't give back all of the last one's. So now it waits until the app has got the model ready in this build, doesn't load it at all while the app has a session, keeps it once loaded, and checks how much memory is free first.
 - **Its own targets, VesperPhoneTest and VesperKeyboardTest**, with the same bundle ids, so it installs over the ordinary app and keeps its settings. Linking the speech code made the ordinary keyboard four times bigger even unused, and this way the test can't reach the App Store by mistake. Everything is behind `KEYBOARD_MIC`; RulesTests checks that only the test targets have it.
 - **Before it could be released**: Apple hasn't been seen to refuse an app for it, but it could, and could close the way round in any iOS update. Today's way would have to stay as the fallback. Music probably stops while it listens.
 
-## Listening out for word list words: tried, not kept (17 Nov 2026)
+## Listening for word list words (8 Dec 2026)
 
-FluidAudio can check the recording for the word list's words with a second, smaller model (Parakeet CTC 110M, about 100 MB) and swap them in. Tried with FluidAudio's safer setting. On a one-minute clip it turned "MAMA" into "Vesper" but also "ums" into "Vesper", gave an ordinary word a capital, and added 2.2 seconds (0.3 to 0.5 s on short clips). The word list's fixes afterwards do the first without the others, so it was taken out.
+FluidAudio can check a recording for the word list's words with a second, smaller model (Parakeet CTC 110M, 98 MB) and swap them in. Tried on 17 Nov 2026 and not kept: it turned "ums" into "Vesper", gave an ordinary word a capital, and added 2.2 seconds to a one-minute clip. But the word list alone only mends mishearings that someone has already put right, and an unusual name is misheard a new way each time. So it's back, with Vesper checking its answers:
+
+- **`ListenFor.words`** picks what to listen for: the words in the list that are long enough, and unusual enough, not to be heard everywhere. `ListenFor.candidates` then keeps up to ten that something in this dictation sounds like, as the small model works best with few; if there are none, it isn't run.
+- **`ListenFor.checked`** compares its answer with what the main model wrote. A word is only changed to a listed one that sounds like it (`SoundAlike`), and everything else stays as it was.
+- **Measured with computer voices**, as there were no recordings of real ones: of 126 unusual words said, 42 came out right without it. With it, 109 did with 3 words in the list, 109 with 14 and 113 with 80. Of 150 sentences without any of those words, 0, 11 and 16 changed, nearly all where something sounded just like a listed word ("Vespa", "Neve"). No other words were lost. FluidAudio's own answer, unchecked, changed 17 to 46 of the 150, and harmed other words in 8 to 33 sentences.
+- **Time**: 10 to 24 thousandths of a second for a dictation on a Mac, and under half a second for one of 68 seconds, with loading the small model. The small model is kept loaded, and runs on the Neural Engine.
+- **Only the person's own words.** Listening for "Vesper" for everyone was considered, but it would turn some people's "Vespa" into it.
+- **Not in the keyboard's own listening** (SPEC.md 9.8): it takes about 64 MB more memory than a keyboard can spare.
+- `Vesper --transcribe file.wav --listen-for "Siobhan,Vesper"` tries it.
+
+## Learning from corrections (8 Dec 2026)
+
+The first version offered a fix only if the new word was one the keyboard's list didn't have, only on the iPhone within one opening of the keyboard, and on the Mac only as a line in the menu. So most corrections went by unnoticed, and the same mistake came back.
+
+- **Sounding alike is what tells a mishearing from a change of mind.** `SoundAlike` spells both words roughly as they sound and says how close they are, from 0 to 1. Over the line, it's learnt without asking; under it, it's asked about, as before.
+- **Common words aren't learnt.** The speech model knows them well, so changing "their" to "there" or "Monday" to "Tuesday" says nothing about the next dictation. The list is the keyboard's words.txt, which make-app.sh also puts in the Mac app. Without it, nothing is learnt by itself.
+- **Undo, rather than asking first.** A question has to be answered each time, at a moment when someone is busy with a message; a wrong guess is rare and one tap to put right. Undo also means never again.
+- **The Mac looks often, as it can't be told.** Watching for changes through Accessibility works differently in each app, and reading the box now and then works in all of them. A half-typed word that looks like a fix is replaced by the finished one.
+
+## Words said twice (8 Dec 2026)
+
+Ultra writes down "to this, to this version", which Bark Clean leaves out. The AI tidy-up is told to take such slips out but often doesn't, and on many phones there is no AI. `Repeats` does it by rule, only for phrases that start with a small word, as that's where people pick a sentence up again.
+
+Run over two million ordinary sentences (Tatoeba's), where it should change next to nothing, the first version changed 174, nearly all wrongly ("call a spade a spade", "what he does, he does well"). It now changes 13, most of them real slips.
 
 ## UK or US English (added 30 Nov 2026)
 

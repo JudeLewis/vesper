@@ -41,6 +41,7 @@ enum Settings {
             "ignoreQuieterVoices": false,
             "whisperMode": false,
             "keepRecordings": false,
+            "listensForWords": true,
         ])
     }
 
@@ -125,6 +126,18 @@ enum Settings {
     static var ignoreQuieterVoices: Bool {
         get { defaults.bool(forKey: "ignoreQuieterVoices") }
         set { defaults.set(newValue, forKey: "ignoreQuieterVoices") }
+    }
+
+    /// The word list's words listened for by their sound (SPEC.md 4.2).
+    static var listensForWords: Bool {
+        get { defaults.bool(forKey: "listensForWords") }
+        set { defaults.set(newValue, forKey: "listensForWords") }
+    }
+
+    /// Words learnt from corrections and then taken out again (SPEC.md 4.2): not learnt twice.
+    static var neverLearnt: [String] {
+        get { defaults.stringArray(forKey: "neverLearnt") ?? [] }
+        set { defaults.set(newValue, forKey: "neverLearnt") }
     }
 
     /// Keep the last 20 recordings for 7 days, for testing (SPEC.md 3.5).

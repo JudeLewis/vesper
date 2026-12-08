@@ -18,12 +18,12 @@ final class KeyboardEarModel {
     @ObservationIgnored var wrote: (Dictation) -> Void = { _ in }
     @ObservationIgnored var failed: (String) -> Void = { _ in }
     @ObservationIgnored var changed: () -> Void = {}
-    @ObservationIgnored var heardLevel: (Float) -> Void = { _ in }
     @ObservationIgnored var heardWords: (String) -> Void = { _ in }
     @ObservationIgnored var trace: (String) -> Void = { _ in }
 
     /// One for as long as iOS keeps the keyboard running, though it's opened many times.
     private static var transcriber: Transcriber?
+    private static var loadedModel: String?
     private static var loading: Task<Bool, Never>?
     /// Something went wrong in this keyboard, so the app does the listening.
     private static var broken = false
@@ -33,10 +33,19 @@ final class KeyboardEarModel {
     @ObservationIgnored private var settings: KeyboardEarSettings?
     @ObservationIgnored private var samples: [Float] = []
     @ObservationIgnored private var sampleRate = 16_000.0
+    /// For the bars.
+    @ObservationIgnored private var meter = SoundMeter()
+    var sound: SoundTail { meter.tail }
+    /// How it's written, which can be changed while you talk (SPEC.md 4.7).
+    @ObservationIgnored var tone = Tone.polished
     @ObservationIgnored private var ahead: ReadAhead?
     @ObservationIgnored private var tapped = ContinuousClock.now
     /// Counts dictations, so a late answer about an old one is ignored.
     @ObservationIgnored private var turn = 0
+    /// Where the page goes, if the keyboard may listen by itself.
+    @ObservationIgnored private weak var home: UIView?
+    /// Ready to listen, or getting ready.
+    @ObservationIgnored private var isUp = false
     @ObservationIgnored private var opening: Task<Void, Never>?
 
     /// The keyboard's memory is limited, so recordings are too.
@@ -58,13 +67,35 @@ final class KeyboardEarModel {
         // Unless it's still loading from the last time it was open, which isn't a crash.
         if Self.loading == nil {
             Self.note = (fullAccess ? Shared.store?.earNote() : nil) ?? KeyboardEarNote(build: Self.build)
-            Self.note.opened(build: Self.build)
+            Self.note.opened(build: Self.build, at: .now)
         }
-        guard let settings, settings.on, settings.model != nil, !Self.broken, !Self.note.isOff else {
-            if Self.note.isOff { trace("ear: off, as iOS closed the keyboard \(Self.note.closedMidway) times") }
-            return set(.off)
-        }
+        home = nil
+        guard let settings, settings.on, settings.model != nil, !Self.broken else { return set(.off) }
         save()
+        guard !Self.note.isOff(at: .now) else { return trace("ear: off for now, as iOS closed the keyboard \(Self.note.closedMidway) times") }
+        guard settings.readyIn == Self.build else { return trace("ear: the app hasn't got the model ready yet") }
+        home = view
+    }
+
+    /// What the app is doing, as often as the keyboard looks. While it has the microphone, it does
+    /// the listening, and the keyboard stays small: iOS closed it twice when it got ready to as well
+    /// (8 Dec 2026).
+    func follow(_ app: KeyboardState) {
+        guard let home, phase != .listening, phase != .writing else { return }
+        if app == .needsApp, !isUp { getUp(in: home) }
+        if app != .needsApp, isUp { lieDown() }
+    }
+
+    private func lieDown() {
+        isUp = false
+        opening?.cancel()
+        page.close()
+        set(.off)
+    }
+
+    private func getUp(in view: UIView) {
+        isUp = true
+        guard hasRoom() else { return }
         set(isPrepared ? .ready : .gettingReady)
         // Once the keyboard has finished opening.
         opening = Task {
@@ -76,28 +107,37 @@ final class KeyboardEarModel {
         }
     }
 
-    func disappeared() {
-        opening?.cancel()
-        if phase == .listening { trace("ear: the keyboard closed, recording thrown away") }
-        let isWriting = phase == .writing
-        turn += 1
-        letGo()
-        page.close()
-        Self.note.stopped()
-        save()
-        set(.off)
-        // Something else may need the memory; loading it again is quick.
-        if Self.loading == nil, !isWriting { Self.transcriber = nil }
+    /// If not, the app does the listening until the keyboard is next opened.
+    private func hasRoom() -> Bool {
+        if KeyboardEar.hasRoom(os_proc_available_memory(), modelLoaded: Self.transcriber != nil) { return true }
+        trace("ear: not enough memory. \(Self.freeMemory)")
+        home = nil
+        lieDown()
+        return false
     }
 
-    /// A word was added to the dictionary.
+    func disappeared() {
+        home = nil
+        if phase == .listening { trace("ear: the keyboard closed, recording thrown away") }
+        turn += 1
+        letGo()
+        Self.note.stopped()
+        save()
+        // The model stays loaded: loading it each time left less memory every time.
+        lieDown()
+    }
+
+    /// A word was added to the dictionary, or taken out.
     func learn(_ word: WordEntry) { settings?.words.append(word) }
+    func unlearn(_ word: WordEntry) { settings?.words.removeAll { $0 == word } }
 
     // MARK: Listening
 
     func start(tone: Tone, before: String?) {
         guard phase == .ready, let settings else { return }
+        self.tone = tone
         turn += 1
+        meter = SoundMeter(recording: Int64(Date.now.timeIntervalSince1970 * 1000))
         tapped = .now
         samples = []
         set(.listening)
@@ -119,9 +159,10 @@ final class KeyboardEarModel {
         let ahead = ReadAhead(
             fix: settings.fixCorrections, tidy: settings.aiTidy, british: british, before: before, triggers: snippets.map(\.trigger),
             protected: settings.aiTidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
-            write: { raw, fix, tidy in
-                await Tidy.dictation(
-                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: tone.style, before: before,
+            write: { [weak self] raw, fix, tidy in
+                let style = await self?.tone.style ?? tone.style
+                return await Tidy.dictation(
+                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: style, before: before,
                     fix: fix, tidy: tidy)
             })
         self.ahead = ahead
@@ -138,7 +179,7 @@ final class KeyboardEarModel {
             show: { [weak self] raw in
                 guard let self, self.turn == turn, self.phase == .listening else { return }
                 let dictation = Tidy.dictation(
-                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: tone.style, before: before)
+                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: self.tone.style, before: before)
                 self.heardWords(Listening.lastWords(of: dictation.text))
             })
     }
@@ -177,6 +218,7 @@ final class KeyboardEarModel {
             save()
             letGo()
             set(.ready)
+            _ = hasRoom()
             wrote(dictation)
             trace("ear: \(Self.seconds(spoken)) of speech, read in \(Self.seconds(read - ticked)), AI took \(Self.seconds(.now - read)), \(report.pieces) pieces, \(report.early) done early, \(report.changed) changed, \(report.late) not done\(report.problem.map { ", problem: \($0)" } ?? ""). \(Self.freeMemory)")
         }
@@ -208,7 +250,7 @@ final class KeyboardEarModel {
         if samples.isEmpty { trace("ear: first sound \(Self.seconds(.now - tapped)) after the tap, at \(Int(rate)) Hz") }
         sampleRate = rate
         samples += new
-        heardLevel(KeyboardEarSound.level(new))
+        meter.hear(new, rate: rate)
         if Double(samples.count) / rate > Self.longest {
             trace("ear: longest recording")
             finish()
@@ -220,7 +262,7 @@ final class KeyboardEarModel {
     private var isPrepared: Bool { Self.note.prepared != nil && Self.note.prepared == settings?.model }
 
     private func load() async -> Bool {
-        if Self.transcriber != nil, Self.loading == nil { return true }
+        if Self.transcriber != nil, Self.loading == nil, Self.loadedModel == settings?.model { return true }
         guard let name = settings?.model, let model = SpeechModel(rawValue: name), let folder = Self.modelFolder else { return false }
         // Marked even when an earlier opening of the keyboard began the loading, as closing it unmarked it.
         Self.note.started()
@@ -244,6 +286,7 @@ final class KeyboardEarModel {
             do {
                 try await transcriber.prepare(model)
                 Self.transcriber = transcriber
+                Self.loadedModel = model.rawValue
                 trace("ear: model loaded in \(Self.seconds(.now - began)). \(Self.freeMemory)")
                 return true
             } catch {
@@ -276,10 +319,11 @@ final class KeyboardEarModel {
         trace("ear: went wrong: \(why). \(Self.freeMemory)")
         turn += 1
         Self.broken = true
+        home = nil
         Self.note.stopped()
         save()
         letGo()
-        set(.off)
+        lieDown()
         failed("That didn't work here. Tap the mic to use the Vesper app instead.")
     }
 

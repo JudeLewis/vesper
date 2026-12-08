@@ -28,7 +28,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | build | `swift build` |
 | unit tests | `swift test` |
 | check the speech model end to end | `./scripts/check-speech.sh` (makes speech with `say`, transcribes it, prints OK or NOT OK) |
-| try any recording | `.build/debug/Vesper --transcribe file.wav [--exact] [--whisper] [--ignore-quieter]` |
+| try any recording | `.build/debug/Vesper --transcribe file.wav [--exact] [--whisper] [--ignore-quieter] [--listen-for "Siobhan,Vesper"]` |
 | try Type as I speak on a recording | `.build/debug/Vesper --live file.wav` (what would be on screen each second, how much was corrected, then the finished text and the all-at-once text) |
 | check the AI tidy-up end to end | `./scripts/check-tidy.sh` (made-up dictations through Apple's model, prints OK or NOT OK; run after a macOS update) |
 | try the AI tidy-up on any text | `.build/debug/Vesper --tidy "so i was thinking we could go to the park what do you think"` or `--tidy-file lines.txt` (each line as if the speech model wrote it, with timings) |
@@ -58,6 +58,10 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   English.swift            UK or US English: which a new copy starts on
   WordList.swift           The user's own word list (words.txt), and writing it back
   WordFix.swift            Spotting word list fixes in a corrected dictation
+  CorrectionWatch.swift    Mac: when to look at a corrected dictation again, and which words to learn
+  SoundAlike.swift         How alike two words sound: a mishearing, or a change of mind
+  ListenFor.swift          Word list words to listen for by their sound, and the check on what was heard
+  Repeats.swift            Words said twice by accident, taken out ("to this, to this version")
   Snippets.swift           Say a phrase, get saved text
   Clipboard.swift          When to put the old clipboard back after a paste
   SpokenCommands.swift     "new line", "new paragraph", "press enter"; Tidy.dictation, the whole order
@@ -76,7 +80,8 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Stats.swift              Words dictated, words a minute and days in a row: only numbers
   SetUp.swift              The Mac's set-up window: each step's state and button, and when it opens
   FirstRun.swift           iPhone: the first run's screens, and which comes next
-  MilkyWay.swift           iPhone: the stars that move with your voice, and how loud it is
+  MilkyWay.swift           iPhone: the stars in the app's skies, which move with your voice
+  VoiceBars.swift          iPhone: the keyboard's bars, and how loud your voice is from moment to moment
   HomePage.swift           iPhone: the app's greeting, its one-word status and the newest words
   Listening.swift          iPhone: the keyboard's listening view and sounds, and what the Dynamic Island shows
   PhoneLink.swift          iPhone: what the keyboard shows, sends and types; the letters page's shift and capitals; the 10 minute session
@@ -86,7 +91,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   TypingWords.swift        iPhone keyboard: reading and searching its word list
   NextWords.swift          iPhone keyboard: the words likeliest to come next
   Emoji.swift              iPhone keyboard: the emoji page's list, and the ones used lately
-  DictionaryOffer.swift    iPhone keyboard: spotting a corrected word to add to the dictionary
+  DictionaryOffer.swift    iPhone keyboard: learning words from corrections, or asking about them
   SwipeTyping.swift        iPhone keyboard: the word most likely meant by a swipe across the letters
   KeyboardEar.swift        iPhone, a test: the keyboard listening by itself, its crash guard and its settings
   KeyTyping.swift          iPhone keyboard: what each key, or a swipe, deletes and types; suggestions
@@ -170,6 +175,8 @@ Format: **Rule**: why it matters.
 - **Over SSH a Mac can't sign**: codesign gave errSecInternalComponent on 29 Nov 2026, even after unlocking the keychain in another SSH session. install.sh, install-phone.sh and release.sh therefore run themselves again through tmux (scripts/logged-in-session.zsh), in the Mac's logged-in session where the keychain is open. If tmux isn't running (after a restart, before login), log in on that Mac first. Builds that don't sign (the pre-commit hook, `swift build`) are fine over SSH.
 - **If Xcode won't make the Developer ID certificate, make it on developer.apple.com**: on 1 Dec 2026 Xcode said "only the account holder" can, though the Apple ID was the Account Holder (Xcode showed it as Admin). A certificate request uploaded at developer.apple.com worked; then allow codesign to use the key once (Always Allow), or release.sh waits on a hidden box. Signing that waits minutes for that box fails with "timestamps differ"; just run it again.
 - **A keyboard has no width the first time it's drawn**: working key sizes out from it crashed the iPhone keyboard every time it opened (8 Dec 2026). KeyboardLayout takes any width under 200 as 200. Enforced by the 9.2 tests.
+- **Never load a speech model in the keyboard while the app is using one**: iOS closed the iPhone keyboard twice on 8 Dec 2026, as a keyboard may use little memory. The test keyboard waits until the app has got the model ready and has no session, keeps the model once loaded, and checks the free memory first (docs/architecture.md).
+- **Try a rule that changes words on lots of ordinary sentences first**: the first version of Repeats passed its tests but wrongly changed 174 of two million sentences from Tatoeba, and FluidAudio's word listening, unchecked, harmed other words (8 Dec 2026).
 - **Wake Apple's model before asking it**: cold, the first answer after a pause took over the 2.5 second limit and the dictation wasn't tidied (17 Nov 2026). OnDeviceAI.warmUpTidy runs when listening starts.
 - **Judge a sentence by its loudest word when leaving out quieter voices**: averaging a whole sentence cut off the trailing-off end of the user's own dictation (30 Nov 2026). QuietVoices keeps a sentence if its loudest word is at least a quarter of the voice's usual loudness, and cuts nothing if more than half would go. Enforced by the "4.10" tests.
 

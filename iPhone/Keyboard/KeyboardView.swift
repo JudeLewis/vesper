@@ -2,7 +2,7 @@ import SwiftUI
 import VesperCore
 
 /// The keyboard's look (SPEC.md 9.2): the iPhone's own, as near as it can be, with a round mic in
-/// the bar and the tone opposite it. While you talk, the night sky.
+/// the bar. While you talk, bars that move with your voice.
 struct KeyboardView: View {
     let talker: KeyboardTalker
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -18,7 +18,7 @@ struct KeyboardView: View {
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.85, anchor: .topTrailing).combined(with: .opacity))
                 } else {
                     VStack(spacing: 0) {
-                        TopBar(talker: talker, isWide: KeyboardLayout.isWide(whole.size.width))
+                        TopBar(talker: talker, micSize: KeyboardLayout.micSize(width: whole.size.width))
                             .frame(height: KeyboardLayout.barHeight(width: whole.size.width))
                             .padding(.horizontal, 8)
                         Page(talker: talker, width: whole.size.width)
@@ -33,16 +33,16 @@ struct KeyboardView: View {
     }
 }
 
-/// Below the bar: the keys, emoji or the tones. Apart from the bar, so a change in one doesn't
-/// draw the other again.
+/// Below the bar: the keys, emoji, or what holding the mic shows. Apart from the bar, so a change
+/// in one doesn't draw the other again.
 private struct Page: View {
     let talker: KeyboardTalker
     let width: CGFloat
 
     var body: some View {
         Group {
-            if talker.showsTones {
-                TonePanel(talker: talker, isWide: KeyboardLayout.isWide(width))
+            if talker.showsMore {
+                MorePanel(talker: talker, isWide: KeyboardLayout.isWide(width))
             } else if talker.page == .emoji {
                 EmojiPage(talker: talker)
             } else {
@@ -59,7 +59,7 @@ private struct Page: View {
 
 private struct TopBar: View {
     let talker: KeyboardTalker
-    let isWide: Bool
+    let micSize: CGFloat
 
     var body: some View {
         HStack(spacing: 6) {
@@ -70,23 +70,20 @@ private struct TopBar: View {
                 }
                 .padding(.leading, 6)
             } else {
-                if showsTone { ToneButton(talker: talker) }
                 middle.frame(maxWidth: .infinity)
-                if talker.state != .needsFullAccess { mic }
+                if talker.state != .needsFullAccess { Mic(talker: talker, size: micSize) }
             }
         }
         .transaction { $0.animation = nil }
     }
 
-    private var showsTone: Bool { talker.state != .needsFullAccess && (talker.showsTones || talker.offer == nil) }
-
     @ViewBuilder private var middle: some View {
         if let note = talker.note {
             line(note)
-        } else if talker.showsTones {
-            Text("Tone").font(.system(size: 16, weight: .semibold))
+        } else if talker.showsMore {
+            back
         } else if let offer = talker.offer {
-            OfferBar(talker: talker, word: offer.written)
+            OfferBar(talker: talker, offer: offer)
         } else if let status, !talker.hasTyped {
             line(status)
         } else if talker.canCommandSelection {
@@ -104,6 +101,18 @@ private struct TopBar: View {
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
+    }
+
+    private var back: some View {
+        Button { talker.toggleMore() } label: {
+            Label("Back to the keys", systemImage: "keyboard")
+                .font(.system(size: 16, weight: .medium))
+                .padding(.horizontal, 10)
+                .frame(maxHeight: .infinity)
+                .contentShape(.rect)
+        }
+        .buttonStyle(Press())
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Text is selected: say what to do with it (SPEC.md 9.7).
@@ -125,31 +134,40 @@ private struct TopBar: View {
         case .needsApp where talker.earIsGettingReady: "Getting ready to listen here. Keep this keyboard open for a few minutes, just this once."
         case .ready(_?): "The speech model is getting ready. Open Vesper and keep it on screen until it says Ready."
         case .needsApp where !hasWords: "Tap the mic to turn Vesper on"
-        case .ready(nil) where !hasWords: "Tap the mic to talk"
+        case .ready(nil) where !hasWords: "Tap the mic to talk. Hold it for more."
         case .needsApp, .ready, .listening, .writing: nil
         }
     }
 
     private var hasWords: Bool { !talker.suggestions.isEmpty || talker.canUndo || talker.canCommandSelection }
-
-    private var mic: some View {
-        Button { talker.talk() } label: {
-            Image(systemName: "mic.fill")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: size, height: size)
-                .background(Dusk.button, in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(Press())
-        .accessibilityLabel(talker.state == .needsApp ? "Turn Vesper on" : "Talk")
-    }
-
-    private var size: CGFloat { isWide ? 34 : 38 }
 }
 
-/// A little smaller while it's pressed.
-private struct Press: ButtonStyle {
+/// Tapped to talk, and held for the few things used too rarely for a button of their own.
+private struct Mic: View {
+    let talker: KeyboardTalker
+    let size: CGFloat
+    @State private var isPressed = false
+
+    var body: some View {
+        Image(systemName: "mic.fill")
+            .font(.system(size: size * 0.46, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Dusk.button, in: .circle)
+            .contentShape(.circle)
+            .opacity(isPressed ? 0.7 : 1)
+            .onTapGesture { talker.talk() }
+            .onLongPressGesture(minimumDuration: 0.4) { talker.toggleMore() } onPressingChanged: { isPressed = $0 }
+            .accessibilityElement()
+            .accessibilityLabel(talker.state == .needsApp ? "Turn Vesper on" : "Talk")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { talker.talk() }
+            .accessibilityAction(named: "More") { talker.toggleMore() }
+    }
+}
+
+/// A little fainter while it's pressed.
+struct Press: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
     }
@@ -164,30 +182,25 @@ private struct Suggestions: View {
     }
 }
 
-/// "Add Siobhan to your dictionary?", after it was put right (SPEC.md 4.2).
+/// A word that was put right (SPEC.md 4.2): learnt, with a way to take that back, or a question.
 private struct OfferBar: View {
     let talker: KeyboardTalker
-    let word: String
+    let offer: KeyboardTalker.Offer
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("Add \u{201C}\(word)\u{201D} to your dictionary?")
+            Text(offer.isLearnt ? "Learnt \u{201C}\(word)\u{201D}" : "Add \u{201C}\(word)\u{201D} to your dictionary?")
                 .font(.system(size: 15))
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 6)
-            Button { talker.addOffer() } label: {
-                Text("Add")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Dusk.night)
-                    .padding(.horizontal, 16)
-                    .frame(height: 36)
-                    .background(Dusk.coral, in: .capsule)
+            if offer.isLearnt {
+                button("Undo", says: "Undo: don\u{2019}t learn \(word)", background: Color(KeyColours.key), colour: .primary) { talker.unlearn() }
+            } else {
+                button("Add", says: "Add \(word) to your dictionary", background: Dusk.coral, colour: Dusk.night) { talker.addOffer() }
             }
-            .buttonStyle(Press())
-            .accessibilityLabel("Add \(word) to your dictionary")
-            Button { talker.clearOffer() } label: {
+            Button { talker.dismissOffer() } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -195,97 +208,92 @@ private struct OfferBar: View {
                     .contentShape(.rect)
             }
             .buttonStyle(Press())
-            .accessibilityLabel("No")
+            .accessibilityLabel(offer.isLearnt ? "Close" : "No")
         }
     }
-}
 
-// MARK: The tone (SPEC.md 4.7)
+    private var word: String { offer.entry.written }
 
-/// Its place in the sky: a star, a sunset, the moon or the sun.
-private struct ToneButton: View {
-    let talker: KeyboardTalker
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        Button { talker.toggleTones() } label: {
-            Image(systemName: talker.tone.symbol)
-                .font(.system(size: 17))
-                .foregroundStyle(scheme == .dark ? Dusk.peach : Dusk.plum)
-                .frame(width: 34, height: 34)
-                .background(Color(KeyColours.key), in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(Press())
-        .accessibilityLabel("Tone: \(talker.tone.name)")
-        .accessibilityHint(talker.showsTones ? "Back to the keys" : "Shows the tones")
-    }
-}
-
-/// In place of the keys: the four tones, and the few things used too rarely for the bar.
-private struct TonePanel: View {
-    let talker: KeyboardTalker
-    let isWide: Bool
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        VStack(spacing: 8) {
-            ForEach(isWide ? [Tone.allCases] : [Array(Tone.allCases.prefix(2)), Array(Tone.allCases.suffix(2))], id: \.self) { row in
-                HStack(spacing: 8) {
-                    ForEach(row, id: \.self) { card($0) }
-                }
-            }
-            HStack(spacing: 8) {
-                if talker.showsCommand { small("Command", symbol: "sparkles", says: "Command Mode: say what to write") { talker.command() } }
-                small("Last again", symbol: "arrow.clockwise", says: "Type the last dictation again") { talker.typeAgain() }
-                if KeyboardLink.canTurnOff(in: talker.appState) { small("Mic off", symbol: "mic.slash", says: "Turn the microphone off") { talker.turnMicOff() } }
-            }
-            .frame(height: 36)
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 2)
-        .padding(.bottom, 5)
-    }
-
-    private func card(_ tone: Tone) -> some View {
-        let chosen = tone == talker.tone
-        return Button { talker.pick(tone) } label: {
-            HStack(spacing: 10) {
-                Image(systemName: tone.symbol)
-                    .font(.system(size: 22))
-                    .foregroundStyle(chosen || scheme == .dark ? Dusk.peach : Dusk.plum)
-                    .frame(width: 30)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tone.styledName).font(.system(size: 17, weight: .semibold))
-                    Text(tone.shortSample).font(.system(size: 14)).opacity(0.8)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .foregroundStyle(chosen ? .white : .primary)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                if chosen { Dusk.sky } else { Color(KeyColours.key) }
-            }
-            .clipShape(.rect(cornerRadius: 16))
-        }
-        .buttonStyle(Press())
-        .accessibilityLabel("\(tone.name): \(tone.line)")
-        .accessibilityAddTraits(chosen ? .isSelected : [])
-    }
-
-    private func small(_ name: String, symbol: String, says: String, action: @escaping () -> Void) -> some View {
+    private func button(_ name: String, says: String, background: some ShapeStyle, colour: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(name, systemImage: symbol)
-                .font(.system(size: 14, weight: .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(KeyColours.key), in: .capsule)
+            Text(name)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(colour)
+                .padding(.horizontal, 16)
+                .frame(height: 36)
+                .background(background, in: .capsule)
         }
         .buttonStyle(Press())
         .accessibilityLabel(says)
+    }
+}
+
+// MARK: More
+
+/// In place of the keys while you hold the mic's extras open: each says what it does.
+private struct MorePanel: View {
+    let talker: KeyboardTalker
+    let isWide: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            let rows = isWide ? AnyLayout(HStackLayout(spacing: 7)) : AnyLayout(VStackLayout(spacing: 7))
+            rows {
+                if talker.showsCommand { row("Say what to write", symbol: "sparkles") { talker.command() } }
+                row("Type the last dictation again", symbol: "arrow.clockwise") { talker.typeAgain() }
+                if KeyboardLink.canTurnOff(in: talker.appState) { row("Turn the microphone off", symbol: "mic.slash") { talker.turnMicOff() } }
+            }
+            Spacer(minLength: 0)
+            Text("How your words are written")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .padding(.leading, 8)
+            ToneRow(talker: talker)
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 2)
+        .padding(.bottom, 4)
+    }
+
+    private func row(_ name: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).frame(width: 24)
+                Text(name).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .font(.system(size: 16))
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 42)
+            .background(Color(KeyColours.key), in: .rect(cornerRadius: 12))
+        }
+        .buttonStyle(Press())
+    }
+}
+
+/// The four tones by name (SPEC.md 4.7), each written the way it writes.
+struct ToneRow: View {
+    let talker: KeyboardTalker
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(Tone.allCases, id: \.self) { tone in
+                let chosen = tone == talker.tone
+                Button { talker.pick(tone) } label: {
+                    Text(tone.styledName)
+                        .font(.system(size: 15, weight: chosen ? .semibold : .regular))
+                        .foregroundStyle(chosen ? .primary : .secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 38)
+                        .background(chosen ? Color(KeyColours.key) : .clear, in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(Press())
+                .accessibilityLabel("\(tone.name): \(tone.line)")
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
     }
 }

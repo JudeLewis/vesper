@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var ducked: (original: Float, lowered: Float, device: AudioDeviceID)?
     private var quitSignal: DispatchSourceSignal?
     private var wordsWindow: NSWindow?
+    private var wordsModel: WordsModel?
     /// The set-up window (SPEC.md 7.5), made the first time it opens.
     private var setUpWindow: SetUpWindow?
     /// Automatic updates (SPEC.md 10.1); does nothing in a copy without an update key.
@@ -58,6 +59,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastDictation: LastDictation?
     private var lastField: Field?
     private var correctionCheck: Task<Void, Never>?
+    private var corrections: CorrectionWatch?
+    /// Words learnt from corrections, and when, which the menu can undo (SPEC.md 4.2).
+    private var learntWords: [(entry: WordEntry, at: Date)] = []
+    private var commonWords: TypingWords?
+    /// The word list as it was when the speech model was last told which words to listen for.
+    private var listenedFor: [WordEntry]?
     /// Word list fixes spotted in your corrections, offered at the top of the menu (SPEC.md 4.2).
     private var offeredFixes: [WordEntry] = []
     /// The AI tidy-up was skipped last time, so the pill doesn't say it again and again (SPEC.md 4.11).
@@ -332,6 +339,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         dictatingInto = front?.bundleIdentifier
         // Before anything new goes in, look at what happened to the last dictation (SPEC.md 4.2).
         checkForCorrections()
+        listenForWords()
         spotEmail(in: front)
         readTextBeforeCursor()
         playSound("Tink")
@@ -485,50 +493,123 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: The last dictation (SPEC.md 2.11, 2.7, 4.2)
 
     /// Keeps what just went in, and the box it went into, to undo it, rewrite it, or spot
-    /// corrections to it later (once, at the next dictation or after 30 seconds).
+    /// corrections to it over the next couple of minutes.
     private func remember(_ inserted: String) {
         guard !inserted.isEmpty else { return }
-        lastDictation = LastDictation(text: inserted, app: dictatingInto)
+        let last = LastDictation(text: inserted, app: dictatingInto)
+        lastDictation = last
         lastField = nil
+        corrections = CorrectionWatch(last)
         correctionCheck?.cancel()
         let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
         correctionCheck = Task { [weak self] in
             let field = await Task.detached { Selection.focusedField(in: pid) }.value
-            guard let self, !Task.isCancelled else { return }
+            guard let field, let self, !Task.isCancelled else { return }
             self.lastField = field
-            try? await Task.sleep(for: .seconds(30))
-            guard !Task.isCancelled else { return }
-            self.checkForCorrections()
+            var waited = 0.0
+            for look in CorrectionWatch.looks {
+                try? await Task.sleep(for: .seconds(look - waited))
+                waited = look
+                guard !Task.isCancelled else { return }
+                await self.lookForCorrections(in: field, offering: look == CorrectionWatch.offersAt)
+            }
+            // That's long enough: the next dictation may be hours away.
+            if !Task.isCancelled { self.lastField = nil }
         }
     }
 
-    /// Reads the box the last dictation went into, once, and offers any word you corrected.
+    /// As the next dictation starts: one last look at the box the last one went into.
     private func checkForCorrections() {
         correctionCheck?.cancel()
         correctionCheck = nil
-        guard let last = lastDictation, let field = lastField else { return }
+        guard let field = lastField else { return }
         lastField = nil
-        Task { [weak self] in
-            // Off the main thread: searching a long box can take a moment.
-            let found = await Task.detached { field.text().map { last.corrections(in: $0) } ?? [] }.value
-                .filter { !Settings.words().contains($0) }
-            guard let self else { return }
-            guard !found.isEmpty else { return }
-            // Never the words in the log.
-            log.notice("Spotted \(found.count) possible word list fixes")
-            self.offeredFixes = found
-            if self.flow.phase == .idle, let first = found.first {
-                self.pill.flash("Spotted a fix: \(first.heard) \u{2192} \(first.written). Add it from the menu.", seconds: 4)
-            }
+        Task { await lookForCorrections(in: field, offering: true, finished: true) }
+    }
+
+    /// Reads the box, learns the words put right in it, and offers any others (SPEC.md 4.2).
+    private func lookForCorrections(in field: Field, offering: Bool, finished: Bool = false) async {
+        guard var watch = corrections else { return }
+        // Off the main thread: reading and searching a long box can take a moment.
+        let reading = await Task.detached { [watch] in
+            field.text().map { watch.read($0, before: field.textBeforeCursor(limit: 50_000)) }
+        }.value
+        guard let reading, !reading.isEmpty else { return }
+        let known = await known()
+        // It may have been undone meanwhile, or (when finished) the next dictation is in.
+        if !finished, corrections?.dictation != watch.dictation { return }
+        let list = Settings.words()
+        if let known { learn(watch.learn(reading, finished: finished, known).filter { !list.contains($0.entry) }) }
+        let offers = offering ? watch.offers(reading, never: Settings.neverLearnt).filter { !list.contains($0) } : []
+        if corrections?.dictation == watch.dictation { corrections = watch }
+        guard !offers.isEmpty else { return }
+        // Never the words in the log.
+        log.notice("Spotted \(offers.count) possible word list fixes")
+        offeredFixes = offers
+        if flow.phase == .idle, let first = offers.first {
+            pill.flash("Spotted a fix: \(first.heard) \u{2192} \(first.written). Add it from the menu.", seconds: 4)
+        }
+    }
+
+    /// What Vesper knows already: how common words are (the iPhone keyboard's list, which make-app.sh
+    /// puts in the app) and the word list. With no list of words, nothing is learnt by itself.
+    private func known() async -> DictionaryOffer.Known? {
+        if commonWords == nil {
+            commonWords = await Task.detached {
+                TypingWords(Bundle.main.url(forResource: "words", withExtension: "txt").flatMap { try? Data(contentsOf: $0) } ?? Data())
+            }.value
+        }
+        guard let commonWords, commonWords.count > 0 else { return nil }
+        return DictionaryOffer.Known(words: commonWords, own: Settings.words().map(\.written), never: Settings.neverLearnt, isReal: Self.isWord)
+    }
+
+    private static func isWord(_ word: String) -> Bool {
+        NSSpellChecker.shared.checkSpelling(of: word, startingAt: 0).location == NSNotFound
+    }
+
+    private func learn(_ found: [DictionaryOffer.Found]) {
+        let words = found.map(\.entry)
+        guard let last = words.last else { return }
+        let slips = found.compactMap(\.replacing)
+        removeFromWordList(slips)
+        learntWords.removeAll { slips.contains($0.entry) }
+        addToWordList(words)
+        learntWords = Array((learntWords + words.map { ($0, .now) }).suffix(3))
+        log.notice("Learnt \(words.count) words from corrections")
+        if flow.phase == .idle { pill.flash("Learnt \u{201C}\(last.written)\u{201D}. To undo it, click the Vesper icon in the menu bar.", seconds: 4) }
+    }
+
+    /// A word learnt by itself that shouldn't have been: it's taken out, and isn't learnt again.
+    @objc private func unlearn(_ sender: NSMenuItem) {
+        guard let index = sender.representedObject as? Int, learntWords.indices.contains(index) else { return }
+        let entry = learntWords.remove(at: index).entry
+        Settings.neverLearnt.append(entry.written)
+        removeFromWordList([entry])
+        pill.flash("Forgotten.", seconds: 1.5)
+    }
+
+    private func removeFromWordList(_ entries: [WordEntry]) {
+        guard !entries.isEmpty else { return }
+        if let wordsModel, wordsWindow?.isVisible == true {
+            wordsModel.remove(entries)
+        } else {
+            Settings.saveWords(Settings.words().filter { !entries.contains($0) })
+        }
+    }
+
+    /// Through the word list's window if it's open, as its own copy would be saved over these.
+    private func addToWordList(_ entries: [WordEntry]) {
+        if let wordsModel, wordsWindow?.isVisible == true {
+            wordsModel.add(entries)
+        } else {
+            let words = Settings.words()
+            Settings.saveWords(words + entries.filter { !words.contains($0) })
         }
     }
 
     @objc private func addOfferedFix(_ sender: NSMenuItem) {
         guard let index = sender.representedObject as? Int, offeredFixes.indices.contains(index) else { return }
-        var words = Settings.words()
-        let entry = offeredFixes.remove(at: index)
-        if !words.contains(entry) { words.append(entry) }
-        Settings.saveWords(words)
+        addToWordList([offeredFixes.remove(at: index)])
         pill.flash("Added to the word list.", seconds: 1.5)
     }
 
@@ -559,6 +640,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             Paster.deleteBackward(count)
             lastField = nil
+            corrections = nil
             correctionCheck?.cancel()
             log.notice("Undid the last dictation")
         }
@@ -604,9 +686,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if index % 10 == 0 { pill.flash("Learning names from Contacts: \(index) of \(names.count)", seconds: 10) }
                 guard let samples = await Task.detached(operation: { Self.spoken(name, british: british) }).value,
                       let heard = try? await transcriber.transcribe(samples, sampleRate: 16_000, model: model) else { continue }
-                let spellChecker = NSSpellChecker.shared
-                let isWord: (String) -> Bool = { spellChecker.checkSpelling(of: $0, startingAt: 0).location == NSNotFound }
-                if let entry = NameLearning.entry(name: name, heard: heard, isWord: isWord, names: allNames), !words.contains(entry) {
+                if let entry = NameLearning.entry(name: name, heard: heard, isWord: Self.isWord, names: allNames), !words.contains(entry) {
                     learned.append(entry)
                     added += 1
                 }
@@ -657,7 +737,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     raw = model.withoutFillers(try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model))
                 }
                 unsent = nil
-                if Settings.model == model { loading = .ready }
+                if Settings.model == model {
+                    loading = .ready
+                    listenForWords()
+                }
                 if Settings.keepRecordings, !command {
                     let heard = raw, folder = Settings.recordingsFolder
                     Task.detached { Self.keep(samples, sampleRate: sampleRate, model: model, heard: heard, in: folder) }
@@ -961,6 +1044,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Tells the speech model which of the word list's words to listen for (SPEC.md 4.2). Not until
+    /// it's ready: the small model that listens for them would hold it up.
+    private func listenForWords() {
+        guard loading == .ready else { return }
+        let list = Settings.listensForWords ? Settings.words() : []
+        guard list != listenedFor else { return }
+        listenedFor = list
+        let wanted = ListenFor.words(in: list, isWord: Self.isWord)
+        Task {
+            if await transcriber.listen(for: wanted) {
+                log.notice("Listening for \(wanted.count) words from the word list")
+            } else {
+                // Tried again at the next dictation.
+                if listenedFor == list { listenedFor = nil }
+                log.notice("Can't listen for the word list's words yet")
+            }
+        }
+    }
+
     // MARK: Menu bar
 
     private func updateIcon() {
@@ -1008,6 +1110,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if let version = updates?.waiting {
             menu.addItem(item("Install Vesper \(version)…", #selector(checkForUpdates)))
+        }
+        for (index, learnt) in learntWords.enumerated() where learnt.at.timeIntervalSinceNow > -60 * 60 {
+            let undo = item("Undo learning \u{201C}\(learnt.entry.written)\u{201D}", #selector(unlearn(_:)))
+            undo.representedObject = index
+            menu.addItem(undo)
         }
         for (index, fix) in offeredFixes.enumerated() {
             let offer = item("Add to word list: \(fix.heard) \u{2192} \(fix.written)", #selector(addOfferedFix(_:)))
@@ -1139,6 +1246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         submenu.addItem(item("Ignore quieter voices (people nearby)", #selector(toggleIgnoreQuieterVoices), on: Settings.ignoreQuieterVoices))
         submenu.addItem(speechModelMenu())
         submenu.addItem(englishMenu())
+        submenu.addItem(item("Listen for the word list\u{2019}s words (98 MB download)", #selector(toggleListensForWords), on: Settings.listensForWords))
         submenu.addItem(item("Fix \u{201C}no wait, I mean\u{201D} (Apple Intelligence)", #selector(toggleFixCorrections), on: Settings.fixCorrections))
         submenu.addItem(item("Spoken edits, like \u{201C}delete that, start again\u{201D} (asks first)", #selector(toggleSpokenEdits), on: Settings.spokenEdits))
         submenu.addItem(item("Whisper mode (for speaking quietly)", #selector(toggleWhisperMode), on: Settings.whisperMode))
@@ -1192,6 +1300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let model = WordsModel(
             words: Settings.words(), snippets: Settings.snippets, recent: { Settings.recent.items },
             saveWords: { Settings.saveWords($0) }, saveSnippets: { Settings.snippets = $0 })
+        wordsModel = model
         let content = NSHostingController(rootView: WordsView(model: model).frame(minWidth: 460, minHeight: 520))
         if let window = wordsWindow {
             window.contentViewController = content
@@ -1224,6 +1333,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleFixCorrections() { Settings.fixCorrections.toggle() }
 
     @objc private func toggleSpokenEdits() { Settings.spokenEdits.toggle() }
+
+    @objc private func toggleListensForWords() {
+        Settings.listensForWords.toggle()
+        listenForWords()
+    }
 
     @objc private func toggleWhisperMode() { Settings.whisperMode.toggle() }
 

@@ -18,6 +18,7 @@ struct SettingsView: View {
                     choice("Tidy speech", "Drops um and er", $vesper.tidy)
                     choice("AI tidy-up", "Punctuation and small slips, with Apple Intelligence", $vesper.aiTidy)
                     choice("Fix \u{201C}no wait, I mean\u{201D}", "Keeps only what you meant, with Apple Intelligence", $vesper.fixCorrections)
+                    choice("Listen for your dictionary words", "Hears them by their sound. A 98 MB download", $vesper.listensForWords)
                     choice("Whisper mode", "For speaking quietly", $vesper.whisper)
                     HStack {
                         Text("English")

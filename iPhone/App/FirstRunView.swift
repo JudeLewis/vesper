@@ -76,7 +76,7 @@ struct FirstRunView: View {
         ScrollView {
             VStack(spacing: 18) {
                 if [.welcome, .gettingReady, .done].contains(run.step) {
-                    MilkyWayView(moves: .breathing)
+                    MilkyWayView()
                         .frame(height: 260)
                         .padding(.top, 20)
                         // Out to the sides.

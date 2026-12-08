@@ -24,7 +24,7 @@ public actor Transcriber {
 
     /// Samples are mono at `sampleRate`; they are resampled to the 16 kHz the model needs.
     public func transcribe(_ samples: [Float], sampleRate: Double, model: SpeechModel) async throws -> String {
-        try await result(samples, sampleRate: sampleRate, model: model).0.text
+        try await result(samples, sampleRate: sampleRate, model: model).text
     }
 
     /// For Type as I speak: each word heard, with when it was said (seconds from the start of `samples`).
@@ -34,15 +34,18 @@ public actor Transcriber {
 
     /// The text, and each word with when and how loud it was said.
     public func heard(_ samples: [Float], sampleRate: Double, model: SpeechModel) async throws -> (text: String, words: [HeardWord]) {
-        let (result, audio) = try await self.result(samples, sampleRate: sampleRate, model: model)
-        let words = buildWordTimings(from: result.tokenTimings ?? []).map { word in
+        let (text, timings, audio, isBetter) = try await result(samples, sampleRate: sampleRate, model: model)
+        let words = buildWordTimings(from: timings).map { word in
             HeardWord(word.word, start: word.startTime, end: word.endTime,
                       loudness: Self.loudness(of: audio, from: word.startTime, to: word.endTime))
         }
-        return (result.text, words)
+        return (text, isBetter ? HeardWord.rewritten(words, as: text) : words)
     }
 
-    private func result(_ samples: [Float], sampleRate: Double, model: SpeechModel) async throws -> (ASRResult, [Float]) {
+    /// `isBetter` if a word from the dictionary was heard (below), so the text isn't as timed.
+    private func result(
+        _ samples: [Float], sampleRate: Double, model: SpeechModel
+    ) async throws -> (text: String, timings: [TokenTiming], audio: [Float], isBetter: Bool) {
         let manager = try await manager(for: model)
         var audio = try AudioConverter().resample(samples, from: sampleRate)
 
@@ -50,7 +53,60 @@ public actor Transcriber {
         if audio.count < 16_000 { audio += [Float](repeating: 0, count: 16_000 - audio.count) }
 
         var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
-        return (try await manager.transcribe(audio, decoderState: &state), audio)
+        let result = try await manager.transcribe(audio, decoderState: &state)
+        let timings = result.tokenTimings ?? []
+        guard let better = await hearingWords(result.text, timings, audio) else { return (result.text, timings, audio, false) }
+        return (better, timings, audio, true)
+    }
+
+    // MARK: Words to listen for (SPEC.md 4.2)
+
+    /// A second, small model that hears whether a word was said, and the words it can listen for.
+    private var ear: (words: [String], models: CtcModels)?
+    private var gettingEar: Task<CtcModels, Error>?
+    private var wanted: [String] = []
+    /// The small model listening for the few words that what was said sounds like.
+    private var session: (words: [String], listening: VocabularyBoostingSession)?
+
+    /// Listens for these from now on, such as a name the speech model doesn't know. The small model
+    /// (98 MB) downloads the first time there are any. Safe to call often. False if it couldn't be had.
+    @discardableResult
+    public func listen(for words: [String]) async -> Bool {
+        wanted = words
+        guard !words.isEmpty else {
+            ear = nil
+            session = nil
+            return true
+        }
+        if let ear {
+            self.ear = (words, ear.models)
+            return true
+        }
+        if gettingEar == nil { gettingEar = Task.detached { try await CtcModels.downloadAndLoad() } }
+        let models = try? await gettingEar?.value
+        gettingEar = nil
+        guard let models else { return false }
+        // As they are by now.
+        ear = wanted.isEmpty ? nil : (wanted, models)
+        return true
+    }
+
+    /// What was said, if it has words listened for that the speech model heard as something else.
+    private func hearingWords(_ text: String, _ timings: [TokenTiming], _ audio: [Float]) async -> String? {
+        guard let ear else { return nil }
+        let words = ListenFor.candidates(in: text, from: ear.words)
+        guard !words.isEmpty else { return nil }
+        if session?.words != words {
+            let vocabulary = CustomVocabularyContext(terms: words.map { CustomVocabularyTerm(text: $0) })
+            // Between missing words that were said and finding ones that weren't (docs/architecture.md).
+            guard let new = try? await VocabularyBoostingSession(
+                vocabulary: vocabulary, ctcModels: ear.models, thresholds: .init(cbw: 2, minSimilarity: 0.55)) else { return nil }
+            session = (words, new)
+        }
+        guard let session, session.words == words,
+              let heard = await session.listening.rescore(text: text, tokenTimings: timings, audioSamples: audio), heard.wasModified else { return nil }
+        let better = ListenFor.checked(text, heard: heard.text, listeningFor: words)
+        return better == text ? nil : better
     }
 
     /// How loud a word was: its loudest 30 ms. A word's timing runs on to the

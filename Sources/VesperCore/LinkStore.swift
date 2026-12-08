@@ -29,11 +29,28 @@ public struct LinkStore: Sendable {
     public func add(_ word: WordEntry) {
         let old = addedWords()
         if !old.contains(word) { write(old + [word], to: "added.json") }
+        // Taken out a moment ago, and now wanted after all.
+        if removedWords().contains(word) { write(removedWords().filter { $0 != word }, to: "removed.json") }
     }
     public func takeAddedWords() -> [WordEntry] {
         defer { try? FileManager.default.removeItem(at: folder.appending(path: "added.json")) }
         return addedWords()
     }
+
+    /// Words taken out again on the keyboard, until the app takes them out.
+    public func remove(_ word: WordEntry) {
+        write(addedWords().filter { $0 != word }, to: "added.json")
+        write(removedWords() + [word], to: "removed.json")
+    }
+    private func removedWords() -> [WordEntry] { read("removed.json") ?? [] }
+    public func takeRemovedWords() -> [WordEntry] {
+        defer { try? FileManager.default.removeItem(at: folder.appending(path: "removed.json")) }
+        return removedWords()
+    }
+
+    /// Words that someone has said no to, so they don't come up again.
+    public func neverLearnt() -> [String] { read("never.json") ?? [] }
+    public func neverLearn(_ word: String) { write(Array((neverLearnt().filter { $0 != word } + [word]).suffix(500)), to: "never.json") }
 
     /// When the keyboard last came up with Full Access, as without it it can't write this
     /// (SPEC.md 9.5).
@@ -68,6 +85,9 @@ public struct LinkStore: Sendable {
     /// The last dictation, for the keyboard's "again" key. Written once per
     /// dictation, not with every status, since it can be long.
     public func last() -> String? { try? String(contentsOf: folder.appending(path: "last.txt"), encoding: .utf8) }
+    public func lastWritten() -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: folder.appending(path: "last.txt").path))?[.modificationDate] as? Date
+    }
     public func saveLast(_ text: String) {
         try? text.write(to: folder.appending(path: "last.txt"), atomically: true, encoding: .utf8)
     }

@@ -14,6 +14,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/Vesper" "$APP/Contents/MacOS/Vesper"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [[ -f Resources/AppIcon.icns ]]; then cp Resources/AppIcon.icns "$APP/Contents/Resources/"; fi
+# How common words are, to tell a misheard word from a change of mind (SPEC.md 4.2).
+cp iPhone/Keyboard/words.txt iPhone/Keyboard/words-licence.txt "$APP/Contents/Resources/"
 
 # Sparkle, for automatic updates (SPEC.md 10.1), goes in Contents/Frameworks, where the app looks for it.
 mkdir -p "$APP/Contents/Frameworks"

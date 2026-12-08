@@ -83,6 +83,13 @@ struct WordListTests {
         let entries = WordList.parse("c plus plus -> C++\n$5 -> five dollars")
         #expect(WordList.apply(entries, to: "I write c plus plus") == "I write C++")
     }
+
+    @Test func aWordInSmallLettersKeepsASentencesCapital() {
+        let entries = WordList.parse("payslip\npay slip -> payslip\niPhone\nmy email -> sam@example.com")
+        #expect(WordList.apply(entries, to: "Payslip first. Pay slip next? Then my Payslip.") == "Payslip first. Payslip next? Then my payslip.")
+        #expect(WordList.apply(entries, to: "\u{201C}Payslip,\u{201D} he said.") == "\u{201C}Payslip,\u{201D} he said.")
+        #expect(WordList.apply(entries, to: "Iphone. My email.") == "iPhone. sam@example.com.")
+    }
 }
 
 @Suite("4.3 Tidying")
