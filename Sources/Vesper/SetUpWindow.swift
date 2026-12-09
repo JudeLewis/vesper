@@ -63,6 +63,8 @@ final class SetUpWindow: NSObject, NSWindowDelegate {
         ]
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (name, state) in states {
+            var state = state
+            state.accessibilityName = SetUp.accessibilityName(macOS: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
             for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
                 let model = SetUpModel(state: state, act: { _, _ in })
                 let view = NSHostingView(rootView: SetUpView(model: model, close: {})
@@ -100,7 +102,7 @@ private struct SetUpView: View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Welcome to Vesper").font(.title.weight(.semibold))
+                Text("Talk. Vesper types.").font(.title.weight(.semibold))
                 Text(model.state.headline).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 14) {
@@ -111,7 +113,7 @@ private struct SetUpView: View {
             if model.state.ready {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Try it").font(.headline)
-                    Text("Click in the box, double-tap Fn, say a sentence, then double-tap Fn again.")
+                    Text("Click in the box, double-tap Fn, talk, then double-tap Fn again.")
                         .foregroundStyle(.secondary)
                     TextEditor(text: $model.tryText)
                         .font(.body)
@@ -125,7 +127,7 @@ private struct SetUpView: View {
             HStack {
                 Text("Vesper lives in the menu bar: look for the wave.").font(.footnote).foregroundStyle(.secondary)
                 Spacer()
-                Button(model.state.ready ? "Done" : "Later", action: close)
+                Button(model.state.ready ? "Start talking" : "Not now", action: close)
                     .keyboardShortcut(model.state.ready ? .defaultAction : .cancelAction)
             }
         }

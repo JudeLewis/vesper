@@ -72,6 +72,9 @@ xcrun simctl terminate "$SIM" "$APP" 2>/dev/null || true
 GROUP="$(xcrun simctl get_app_container "$SIM" "$APP" groups | awk -F'\t' '$1 == "group.com.judelewis.murmur" {print $2}')"
 [[ -d "$GROUP" ]] || { echo "Couldn't find the app's shared folder in the simulator."; exit 1; }
 mkdir -p "$GROUP/Library/Murmur"
+# The keyboard has opened with Full Access, as test1 sets up, so Home doesn't show
+# "Finish setting up" (SPEC.md 9.5). Dates are saved as seconds since 2001.
+echo "$(($(date +%s) - 978307200))" > "$GROUP/Library/Murmur/opened.json"
 echo "{\"words\":12480,\"timedWords\":12480,\"timedSeconds\":5160,\"lastDay\":$(($(date +%s) / 86400)),\"daysInARow\":12}" > "$GROUP/Library/Murmur/stats.json"
 xcrun simctl spawn "$SIM" defaults write "$APP" recent -array \
   "Running ten minutes late, save me a seat." \

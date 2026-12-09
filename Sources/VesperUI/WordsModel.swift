@@ -7,7 +7,7 @@ public struct WordRow: Identifiable, Equatable, Sendable {
     public let id: UUID
     /// "Write it as".
     public var written: String
-    /// "When it hears", empty when it's the same as `written`.
+    /// "Sounds like", empty when it's the same as `written`.
     public var heard: String
 
     public init(id: UUID = UUID(), written: String = "", heard: String = "") {

@@ -112,7 +112,7 @@ public struct WordsView: View {
                     .foregroundStyle(Self.accent)
             }
             let rows = model.rows.reversed().filter { matches($0.written, $0.heard) }
-            listing(empty: rows.isEmpty ? (search.isEmpty ? "No words yet. Add the names and words Vesper gets wrong." : "Nothing found.") : nil) {
+            listing(empty: rows.isEmpty ? (search.isEmpty ? "Nothing here yet. Add the names Vesper should always get right." : "Nothing found.") : nil) {
                 ForEach(rows) { row in wordLine(row) }
             }
         }
@@ -170,7 +170,7 @@ public struct WordsView: View {
                 hint: "Say the phrase and Vesper writes the saved text instead. For longer text, click a snippet to change it.")
             listTop(count: model.snippets.count, things: "snippets") { EmptyView() }
             let found = model.snippets.reversed().filter { matches($0.trigger, $0.text) }
-            listing(empty: found.isEmpty ? (search.isEmpty ? "No snippets yet. Try \u{201C}my email\u{201D}." : "Nothing found.") : nil) {
+            listing(empty: found.isEmpty ? (search.isEmpty ? "No snippets yet. Try one for \u{201C}my email\u{201D}." : "Nothing found.") : nil) {
                 ForEach(found) { item in
                     line(id: item.id, title: "\u{201C}\(item.trigger)\u{201D}", detail: item.text, symbol: nil,
                          open: { editingSnippet = item }, delete: { model.delete(item) }) { EmptyView() }
@@ -369,10 +369,10 @@ struct WordForm: View {
                     .plainTyping()
             } header: { Text("Write it as") }
             Section {
-                TextField("When it hears", text: $row.heard, prompt: Text("shiv on (optional)"))
+                TextField("Sounds like", text: $row.heard, prompt: Text("shiv on, optional"))
                     .plainTyping()
-            } header: { Text("When it hears") } footer: {
-                Text("Leave this empty to just fix the spelling and capitals. To remove a word, leave Write it as empty and put the word here.")
+            } header: { Text("Sounds like") } footer: {
+                Text("Optional: fill it in if Vesper keeps mishearing it. To stop a word being written, leave the top box empty and put the word here.")
             }
         }
     }
@@ -397,7 +397,7 @@ struct SnippetForm: View {
                 TextEditor(text: $snippet.text)
                     .frame(minHeight: 120)
                     .plainTyping()
-            } header: { Text("Write") }
+            } header: { Text("Vesper writes") }
         }
     }
 }
@@ -417,7 +417,7 @@ struct FixFromRecent: View {
             Form {
                 if let suggestions {
                     Section {
-                        if suggestions.isEmpty { Text("No changed words found. Change a word or name, then try again.") }
+                        if suggestions.isEmpty { Text("Nothing changed yet. Correct a word or name first.") }
                         ForEach(Array(suggestions.enumerated()), id: \.offset) { index, entry in
                             Toggle(isOn: Binding(get: { chosen.contains(index) }, set: { on in
                                 if on { chosen.insert(index) } else { chosen.remove(index) }
@@ -430,7 +430,7 @@ struct FixFromRecent: View {
                 } else if original != nil {
                     Section {
                         TextEditor(text: $edited).frame(minHeight: 140).plainTyping()
-                    } header: { Text("Correct the words Vesper got wrong") }
+                    } header: { Text("Correct what Vesper got wrong") }
                 } else {
                     Section {
                         if recent.isEmpty { Text("Nothing dictated yet.").foregroundStyle(.secondary) }
@@ -443,7 +443,7 @@ struct FixFromRecent: View {
                     } header: { Text("Pick a recent dictation") }
                 }
             }
-            .navigationTitle("Add a fix")
+            .navigationTitle("Fix a word")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

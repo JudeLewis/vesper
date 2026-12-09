@@ -262,6 +262,7 @@ private final class KeyFace: UIView {
             let name = shift == .off ? "shift" : shift == .once ? "shift.fill" : "capslock.fill"
             show(symbol: name, as: shift == .locked ? "Caps lock on" : shift == .once ? "Shift on" : "Shift")
         case .delete: show(symbol: "delete.left", as: "Delete")
+        // Blank, as on Apple's keyboard since iOS 26 (checked side by side on 9 Dec 2026).
         case .space: accessibilityLabel = "space"
         case .newLine:
             let action = Self.action(returnKey)

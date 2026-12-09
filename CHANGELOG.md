@@ -12,7 +12,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Vesper listens for the words in your word list by their sound, so unusual names come out right far more often. A 98 MB download, the first time; in Settings.
 - With the Ultra model, words said twice by accident are taken out ("to this, to this version").
 - A word list entry in small letters gets a capital at the start of a sentence.
-- Statistics in the menu: how many words you've dictated, how fast you talk and how many days in a row. Only the numbers are kept, on the Mac.
+- Statistics in the menu: how many words you've dictated, how fast you talk and your day streak. Only the numbers are kept, on the Mac.
 - Tones in place of styles: "Tone in Messages" in the menu now has Relaxed (no full stop at the end) and Bright (an exclamation mark at the end). Normal is now called Polished and Very casual Low-key. Messages and WhatsApp start as Relaxed, unless you've already chosen a style for any app.
 - Spoken edits: say "delete all that, let's start again", "take out that last bit" or "change Monday to Tuesday" while dictating, in your own words. Vesper asks before changing anything: tap Fn for yes, Escape for no. On to start with; in Settings.
 - "One point one" is written as 1.1 and "two point five percent" as 2.5%, by Vesper's own rules (no Apple Intelligence needed).
@@ -21,18 +21,22 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - "Open brackets" (plural) opens a bracket when a closing one is said later.
 - A new Dictionary window (in place of "Word list and snippets"): type a word and press Return to add it, with an optional "sounds like" box. The newest come first, words learnt from corrections can be undone there, and a word is deleted with the ✕ that shows on hover.
 - Select a word or name in any app, then click the Vesper icon: "Add “Siobhan” to your dictionary".
+- The Mac and the iPhone now use the same names and words. Each tone in the menu has its symbol and a line saying what it's for, and most of Settings has a short line in grey. Casual is gone, as it was too close to Low-key: apps set to Casual are Low-key now.
+- On macOS 27 the set-up window says "Device Control and Data Access", as System Settings now calls Accessibility.
 
 ### iPhone
+- A new first run, built around the keyboard: add it, switch to it and practise with it, while Vesper downloads in the background from the first screen. There's no Skip in the corner any more; "Not now" sits under the button where you might want to stop, and Home shows "Finish setting up" until the keyboard works. "Walk me through it" in Settings runs it again.
+- Shorter, friendlier words on every screen and on the keyboard.
 - The bars on the keyboard show every time you tap the mic: they sometimes didn't appear.
 - "Keep the mic ready" in Settings: 10 minutes after your last dictation (as before), 1 hour, or until you turn it off, so the keyboard's mic opens the Vesper app less often.
-- When Apple Intelligence can't tidy your writing, Home says why: the iPhone can't run it (older than an iPhone 15 Pro), it's turned off, iOS needs updating, or it's still downloading. "What's different" lists what works on every iPhone. In Settings, the switches that need it are greyed out and say why.
+- When Apple Intelligence can't tidy your writing, Home says why: the iPhone can't run it (older than an iPhone 15 Pro), it's turned off, iOS needs updating, or it's still downloading. "What works without it" lists what works on every iPhone. In Settings, the switches that need it are greyed out and say why.
 - The keyboard now looks like the iPhone's own, in light and dark, with a big round sunset mic. It has an emoji page, and all the numbers and marks.
 - Next-word suggestions: between words, the keyboard offers the three likeliest to come next. Nothing is learnt from what you type.
 - Four tones for how your words are written, in place of the Aa switch: Polished, Relaxed (no full stop at the end), Low-key (small letters) and Bright (an exclamation mark). Choose one by name while you talk, or in the app.
 - Vesper learns from your corrections: put a misheard word right and, if yours sounds like it, it goes in your dictionary by itself, with an Undo. For other words, the keyboard asks.
 - Vesper listens for your dictionary's words by their sound, so unusual names come out right far more often. A 98 MB download, the first time; in Settings.
 - Words said twice by accident are taken out ("to this, to this version").
-- Hold the mic for more: type the last dictation again, say what to write, or turn the microphone off.
+- Hold the mic for more: type your last dictation again, tell Vesper what to write, or turn off the mic.
 - A new look for the app, with Home, Dictionary, Tone and Settings along the bottom.
 - Letters on the keyboard: shift, caps lock and a capital at the start of a sentence, with 123 for numbers and punctuation.
 - Autocorrect and word suggestions on the keyboard, in UK or US English. Delete takes a correction back; "Autocorrect" in the app's Settings turns both off. Your dictionary and contacts' names are left alone, and nothing you type is kept.
@@ -40,15 +44,14 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Swipe typing on the keyboard: slide a finger through a word's letters and lift. Other words it could have been show above the keys, and one delete takes it out.
 - A smoother keyboard: keys respond faster and no longer stutter in quick typing.
 - Parakeet Ultra, the Mac's speech model, on the iPhone too: fewer mistakes, for a 600 MB download.
-- A first run, one thing on each screen: the microphone, the keyboard (each ticks itself when it's done), then practice with a message, an email and a whisper. "Show me, step by step" in the app runs it again.
 - A listening view: while you talk, bars in sunset colours move with every sound you make, with the last few words you said below.
 - Soft sounds as it starts and stops listening ("Sounds" in the app turns them off), and a tap you can feel as your words land.
 - The Dynamic Island and Lock Screen show when Vesper's microphone is on and how long it's been listening, with a button to finish or turn it off.
-- Statistics in the app: how many words you've dictated, how fast you talk and how many days in a row. Only the numbers are kept, on the iPhone.
+- Statistics in the app: how many words you've dictated, how fast you talk and your day streak. Only the numbers are kept, on the iPhone.
 - Long dictations finish sooner: the AI tidy-up works on each sentence while you're still talking, so there's only the last to wait for.
 - The screen stays on while you dictate.
 - The app and keyboard work on iPhones without Apple Intelligence (no AI tidy-up there).
-- The "Getting Vesper ready" card no longer says the wait is only after an update: the first open takes a few minutes too. Once ready with the keyboard on, the app now says "Ready. Keyboard on…", so it's clear when to go back.
+- The "Tuning in" card no longer says the wait is only after an update: the first open takes a few minutes too. Once ready with the keyboard on, the app says the mic is ready in the keyboard, so it's clear when to go back.
 
 ### Project
 - Ready for TestFlight and the App Store: privacy manifests, a privacy policy ([PRIVACY.md](PRIVACY.md)) and `scripts/release-phone.sh`.

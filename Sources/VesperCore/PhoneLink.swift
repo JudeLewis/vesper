@@ -171,7 +171,7 @@ public enum KeyboardState: Equatable, Sendable {
 /// library counts each model file from 0 to 1 in turn, so its own jumps back.
 public enum AppGettingReady {
     public static let explanation =
-        "The first time, and after each update, this takes a few minutes. Keep this screen open; it stays awake by itself."
+        "A few minutes the first time and after updates. Keep this screen open."
 }
 
 /// Keeping the iPhone's screen on (SPEC.md 9.1 and 9.4): you don't touch it while you talk,
@@ -264,7 +264,7 @@ public enum KeyboardLink {
         guard let result, let id, result.id == id else { return .nothing }
         if let problem = result.problem { return .note(problem) }
         let pressEnter = result.pressEnter ?? false
-        if result.text.isEmpty && !pressEnter { return .note("Didn't catch that.") }
+        if result.text.isEmpty && !pressEnter { return .note("Didn't catch that. Try again?") }
         if result.replacesSelection == true { return .replace(result.text) }
         return .type(result.text, pressEnter: pressEnter)
     }
@@ -364,22 +364,22 @@ public enum MicReady: String, CaseIterable, Sendable {
         }
     }
 
-    /// Home, while a session is on. It starts with "Ready", as the getting-ready card and the
+    /// Home, while a session is on. It says the mic is ready, as the getting-ready card and the
     /// keyboard say to wait until the app says Ready.
     public var homeLine: String {
         switch self {
-        case .tenMinutes: "Ready. Keyboard on: it turns off 10 minutes after your last dictation."
-        case .oneHour: "Ready. Keyboard on: it turns off an hour after your last dictation."
-        case .untilOff: "Ready. Keyboard on until you turn it off."
+        case .tenMinutes: "Mic ready in the keyboard until 10 minutes after you last talk."
+        case .oneHour: "Mic ready in the keyboard until an hour after you last talk."
+        case .untilOff: "Mic ready in the keyboard until you turn it off."
         }
     }
 
     /// The end of the first run, with the keyboard's session on.
     public var firstRunLine: String {
         switch self {
-        case .tenMinutes: "Vesper is on for the next 10 minutes, so have a go now."
-        case .oneHour: "Vesper is on for the next hour, so have a go now."
-        case .untilOff: "Vesper is on until you turn it off, so have a go now."
+        case .tenMinutes: "Your mic stays ready for 10 minutes. Go try it in Messages."
+        case .oneHour: "Your mic stays ready for an hour. Go try it in Messages."
+        case .untilOff: "Your mic stays ready until you turn it off. Go try it in Messages."
         }
     }
 

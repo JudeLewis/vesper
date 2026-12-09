@@ -5,7 +5,11 @@ import VesperUI
 /// Home (SPEC.md 9.1): the mic, what's been dictated, and the newest words in the dictionary.
 struct HomeView: View {
     let vesper: PhoneVesper
+    let firstRun: FirstRunModel
     let openDictionary: () -> Void
+    /// "Finish setting up", until the keyboard has worked (SPEC.md 9.5).
+    @State private var setUpCard: FinishSettingUp?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var addingWord: WordRow?
     /// The Apple Intelligence card "Got it" last hid (SPEC.md 9.1).
     @AppStorage("aiNoticeHidden") private var aiNoticeHidden = ""
@@ -29,6 +33,10 @@ struct HomeView: View {
             }
         }
         .wordForms(vesper.words, word: $addingWord, snippet: .constant(nil), fixing: .constant(false))
+        // Back from Settings or another app: the keyboard may have been turned on meanwhile.
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { setUpCard = firstRun.finishSettingUp() }
+        }
     }
 
     // MARK: The sky
@@ -86,19 +94,37 @@ struct HomeView: View {
     private var talkLine: String {
         switch vesper.phase {
         case .idle: "Tap to talk"
-        case .recording: "Listening. Tap to stop."
-        case .transcribing: "Writing"
+        case .recording: "Listening\u{2026} tap to stop"
+        case .transcribing: "Writing\u{2026}"
         }
     }
 
     // MARK: What's going on
 
     @ViewBuilder private var notices: some View {
+        if let card = setUpCard {
+            Card {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "keyboard.fill")
+                            .font(.title3)
+                            .foregroundStyle(Look.icon)
+                            .frame(width: 40, height: 40)
+                            .background(Look.disc, in: .rect(cornerRadius: 12))
+                            .accessibilityHidden(true)
+                        Text(card.title).font(.headline)
+                    }
+                    Text(card.line).foregroundStyle(Look.soft)
+                }
+                .row()
+                link(card.button) { firstRun.carryOn() }
+            }
+        }
         if let since = vesper.preparingSince, vesper.preparing != nil {
             GettingReady(since: since, fromKeyboard: vesper.openedFromKeyboard)
         } else if vesper.openedFromKeyboard, vesper.sessionOn {
             Card {
-                Label("Vesper is on. Tap \u{25C0} at the top left to go back.", systemImage: "arrow.uturn.backward.circle.fill")
+                Label("You\u{2019}re live. Tap \u{25C0} at the top left to jump back.", systemImage: "arrow.uturn.backward.circle.fill")
                     .font(.headline)
                     .foregroundStyle(Look.on)
                     .row()
@@ -114,7 +140,7 @@ struct HomeView: View {
         if vesper.sessionOn, vesper.preparing == nil {
             Card {
                 Text(vesper.micReady.homeLine).row()
-                link("Turn off now") { vesper.endSession("turned off in the app") }
+                link("Turn off") { vesper.endSession("turned off in the app") }
             }
         }
         if vesper.lastText != nil || vesper.note != nil {
@@ -155,7 +181,7 @@ struct HomeView: View {
                 .row()
                 if notice.canHide {
                     HStack {
-                        if notice.explains { Button("What\u{2019}s different") { showsDifference = true } }
+                        if notice.explains { Button("What works without it") { showsDifference = true } }
                         Spacer()
                         Button("Got it") { aiNoticeHidden = state.rawValue }.fontWeight(.bold)
                     }
@@ -331,7 +357,7 @@ private struct GettingReady: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text("Getting Vesper ready").font(.headline)
+                    Text("Tuning in").font(.headline)
                     Spacer()
                     TimelineView(.periodic(from: since, by: 1)) { context in
                         let seconds = max(0, Int(context.date.timeIntervalSince(since)))
@@ -343,7 +369,7 @@ private struct GettingReady: View {
                 Text(AppGettingReady.explanation)
                     .font(.subheadline)
                 if fromKeyboard {
-                    Text("Once it says Ready, tap \u{25C0} at the top left to go back.")
+                    Text("When it says Ready, tap \u{25C0} at the top left.")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Look.on)
                 }

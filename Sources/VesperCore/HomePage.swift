@@ -13,8 +13,8 @@ public enum HomePage {
 
     /// In a word or two, at the top. The keyboard says to wait until it says Ready.
     public static func status(problem: Bool, gettingReady: Bool) -> String {
-        if problem { return "Not ready" }
-        return gettingReady ? "Getting ready" : "Ready"
+        if problem { return "Needs a hand" }
+        return gettingReady ? "Tuning in" : "Ready"
     }
 
     /// The last few words in the dictionary, newest first and each once.

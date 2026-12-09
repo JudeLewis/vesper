@@ -189,8 +189,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .ready: .ready
         case .failed: .failed
         }
-        return SetUp(microphone: Permissions.microphone, watchingKeys: keys.isRunning, accessibilityAllowed: AXIsProcessTrusted(),
-                     fnKeyDoesNothing: Permissions.fnKeyDoesNothing, model: model, askedForAccessibility: Settings.askedForAccessibility)
+        var state = SetUp(microphone: Permissions.microphone, watchingKeys: keys.isRunning, accessibilityAllowed: AXIsProcessTrusted(),
+                          fnKeyDoesNothing: Permissions.fnKeyDoesNothing, model: model, askedForAccessibility: Settings.askedForAccessibility)
+        state.accessibilityName = SetUp.accessibilityName(macOS: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+        return state
     }
 
     @objc private func openSetUp() {
@@ -482,7 +484,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if live.lostTheEnd {
             pill.flash("Couldn't write the last few words.", seconds: 4)
         } else if text.isEmpty && !dictation.pressEnter {
-            pill.flash("Didn't catch that.", seconds: 1.5)
+            pill.flash("Didn't catch that. Try again?", seconds: 1.5)
         } else {
             if dictation.pressEnter { Paster.pressReturn() }
             remember(live.typed)
@@ -784,7 +786,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let words = Settings.words()
         let instruction = Tidy.finish(raw, words: words, british: Settings.british)
         guard !instruction.isEmpty else {
-            finishCommand(problem: "Didn't catch that.")
+            finishCommand(problem: "Didn't catch that. Try again?")
             return
         }
         pill.show(.working("Thinking"))
@@ -929,7 +931,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         guard !text.isEmpty else {
-            pill.flash("Didn't catch that.", seconds: 1.5)
+            pill.flash("Didn't catch that. Try again?", seconds: 1.5)
             return
         }
         var recent = Settings.recent
@@ -1189,15 +1191,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if let front = NSWorkspace.shared.frontmostApplication, let id = front.bundleIdentifier,
            id != Bundle.main.bundleIdentifier {
-            // Tone in Messages ▸ Polished, Relaxed and the rest (SPEC.md 4.7).
+            // Tone in Messages ▸ Polished, Relaxed and the rest (SPEC.md 4.7): the iPhone's four, each
+            // with its symbol and its line in grey, then the Mac's own two below a line.
             let chosen = Settings.appStyles.style(for: id)
             let styles = NSMenu()
             for style in WritingStyle.allCases {
-                let entry = item(style.title, #selector(chooseStyle(_:)), on: style == chosen)
+                if style.isMacOnly, style == WritingStyle.allCases.first(where: \.isMacOnly) { styles.addItem(.separator()) }
+                let entry = item(style.name, #selector(chooseStyle(_:)), on: style == chosen)
+                entry.subtitle = style.line
+                entry.image = NSImage(systemSymbolName: style.symbol, accessibilityDescription: nil)
                 entry.representedObject = [id, style.rawValue]
                 styles.addItem(entry)
             }
-            let styleItem = NSMenuItem(title: "Tone in \(front.localizedName ?? "this app"): \(chosen.shortName)", action: nil, keyEquivalent: "")
+            let styleItem = NSMenuItem(title: "Tone in \(front.localizedName ?? "this app"): \(chosen.name)", action: nil, keyEquivalent: "")
             styleItem.submenu = styles
             menu.addItem(styleItem)
         }
@@ -1234,17 +1240,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Which speech model (SPEC.md 3.1).
     private func speechModelMenu() -> NSMenuItem {
         let submenu = NSMenu()
-        let choices: [(SpeechModel, String)] = [
-            (.tidy, "Tidy (drops um and er)"),
-            (.ultra, "Ultra (fewer mistakes, 600 MB download)"),
-            (.exact, "Word for word"),
+        // The same words as the iPhone's "Tidy speech" switch, with the Mac's two other choices.
+        let choices: [(SpeechModel, String, String)] = [
+            (.tidy, "Tidy speech", "Cuts the ums and ers"),
+            (.ultra, "Ultra", "Fewer mistakes. A 600 MB download"),
+            (.exact, "Word for word", "Every word, ums and all"),
         ]
-        for (model, title) in choices {
-            let entry = item(title, #selector(chooseSpeechModel(_:)), on: Settings.model == model)
+        for (model, title, line) in choices {
+            let entry = item(title, #selector(chooseSpeechModel(_:)), on: Settings.model == model, line: line)
             entry.representedObject = model.rawValue
             submenu.addItem(entry)
         }
-        let menuItem = NSMenuItem(title: "Speech model", action: nil, keyEquivalent: "")
+        let menuItem = NSMenuItem(title: "Speech", action: nil, keyEquivalent: "")
         menuItem.submenu = submenu
         return menuItem
     }
@@ -1252,8 +1259,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// UK or US English (SPEC.md 4.1).
     private func englishMenu() -> NSMenuItem {
         let submenu = NSMenu()
-        for (british, title) in [(true, "UK English (colour, 30 November 2026)"), (false, "US English (color, November 30, 2026)")] {
-            let entry = item(title, #selector(chooseEnglish(_:)), on: Settings.british == british)
+        for (british, title, line) in [(true, "UK English", "colour, 30 November 2026"), (false, "US English", "color, November 30, 2026")] {
+            let entry = item(title, #selector(chooseEnglish(_:)), on: Settings.british == british, line: line)
             entry.representedObject = british
             submenu.addItem(entry)
         }
@@ -1266,23 +1273,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let submenu = NSMenu()
         // Apple's model can be missing for a while, such as after a macOS update (SPEC.md 4.11).
         let waiting = Settings.aiTidy && !OnDeviceAI.isAvailable
-        submenu.addItem(item(waiting ? "AI tidy-up (waiting for Apple Intelligence)" : "AI tidy-up (Apple Intelligence)",
-                             #selector(toggleAITidy), on: Settings.aiTidy))
-        submenu.addItem(item("Type as I speak (turns AI tidy-up off)", #selector(toggleTypeAsISpeak), on: Settings.typeAsISpeak))
-        submenu.addItem(item("Lay out emails", #selector(toggleLayOutEmails), on: Settings.layOutEmails))
-        submenu.addItem(item("Ignore quieter voices (people nearby)", #selector(toggleIgnoreQuieterVoices), on: Settings.ignoreQuieterVoices))
+        // Each with a line in grey, in the same words as the iPhone's Settings where it has the same switch.
+        submenu.addItem(item("AI tidy-up", #selector(toggleAITidy), on: Settings.aiTidy,
+                             line: waiting ? "Waiting for Apple Intelligence" : "Punctuation and small slips, fixed by Apple Intelligence"))
+        submenu.addItem(item("Type as I speak", #selector(toggleTypeAsISpeak), on: Settings.typeAsISpeak, line: "Words appear as you talk. Turns AI tidy-up off"))
+        submenu.addItem(item("Lay out emails", #selector(toggleLayOutEmails), on: Settings.layOutEmails, line: "Greeting, paragraphs and sign-off, each on its own line"))
+        submenu.addItem(item("Ignore quieter voices", #selector(toggleIgnoreQuieterVoices), on: Settings.ignoreQuieterVoices, line: "Leaves out people talking nearby"))
         submenu.addItem(speechModelMenu())
         submenu.addItem(englishMenu())
-        submenu.addItem(item("Listen for your dictionary words (98 MB download)", #selector(toggleListensForWords), on: Settings.listensForWords))
-        submenu.addItem(item("Fix \u{201C}no wait, I mean\u{201D} (Apple Intelligence)", #selector(toggleFixCorrections), on: Settings.fixCorrections))
-        submenu.addItem(item("Spoken edits, like \u{201C}delete that, start again\u{201D} (asks first)", #selector(toggleSpokenEdits), on: Settings.spokenEdits))
-        submenu.addItem(item("Whisper mode (for speaking quietly)", #selector(toggleWhisperMode), on: Settings.whisperMode))
-        submenu.addItem(item("Keep recordings for testing (7 days)", #selector(toggleKeepRecordings), on: Settings.keepRecordings))
+        submenu.addItem(item("Listen for your dictionary words", #selector(toggleListensForWords), on: Settings.listensForWords,
+                             line: "Gets your names right more often. A 98 MB download"))
+        submenu.addItem(item("Fix \u{201C}no wait, I mean\u{201D}", #selector(toggleFixCorrections), on: Settings.fixCorrections,
+                             line: "Keeps only what you meant, with Apple Intelligence"))
+        submenu.addItem(item("Spoken edits", #selector(toggleSpokenEdits), on: Settings.spokenEdits,
+                             line: "Say \u{201C}delete that, start again\u{201D}. Vesper asks first"))
+        submenu.addItem(item("Whisper mode", #selector(toggleWhisperMode), on: Settings.whisperMode, line: "For when you can\u{2019}t be loud"))
+        submenu.addItem(item("Keep recordings for testing", #selector(toggleKeepRecordings), on: Settings.keepRecordings, line: "For 7 days, on this Mac only"))
         submenu.addItem(.separator())
         submenu.addItem(item("Hold Fn to talk", #selector(toggleHoldToTalk), on: Settings.holdToTalk))
         submenu.addItem(item("Command Mode: hold Fn and Control", #selector(toggleCommandMode), on: Settings.commandMode))
         submenu.addItem(item("Turn music down while listening", #selector(toggleDuckMusic), on: Settings.duckMusic))
-        submenu.addItem(item("Sounds", #selector(toggleSounds), on: Settings.sounds))
+        submenu.addItem(item("Sounds", #selector(toggleSounds), on: Settings.sounds, line: "A soft chime as it starts and stops"))
         submenu.addItem(item("Open at login", #selector(toggleOpenAtLogin), on: SMAppService.mainApp.status == .enabled))
         if let updates, updates.isOn {
             submenu.addItem(item("Check for updates automatically", #selector(toggleAutomaticUpdates), on: updates.checksAutomatically))
@@ -1292,10 +1303,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return menuItem
     }
 
-    private func item(_ title: String, _ action: Selector, on: Bool? = nil, key: String = "") -> NSMenuItem {
+    /// A menu item; `line` shows under the title in smaller grey text.
+    private func item(_ title: String, _ action: Selector, on: Bool? = nil, key: String = "", line: String? = nil) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
         if let on { item.state = on ? .on : .off }
+        if let line { item.subtitle = line }
         return item
     }
 
@@ -1351,7 +1364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func chooseStyle(_ sender: NSMenuItem) {
         guard let pair = sender.representedObject as? [String], pair.count == 2,
-              let style = WritingStyle(rawValue: pair[1]) else { return }
+              let style = WritingStyle(saved: pair[1]) else { return }
         var styles = Settings.appStyles
         styles.set(style, for: pair[0])
         Settings.appStyles = styles

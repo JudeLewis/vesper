@@ -64,7 +64,7 @@ public struct Stats: Codable, Equatable, Sendable {
         var all = [figure(words, words == 1 ? "word" : "words")]
         if let wordsAMinute { all.append(figure(wordsAMinute, "words a minute")) }
         let streak = streak(at: now, in: zone)
-        if streak > 1 { all.append(figure(streak, "days in a row")) }
+        if streak > 1 { all.append(figure(streak, "day streak")) }
         return all
     }
 

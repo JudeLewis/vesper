@@ -13,7 +13,7 @@ struct ToneView: View {
         } content: {
             VStack(spacing: 14) {
                 Card { ForEach(Tone.allCases, id: \.self) { row($0) } }
-                Text("You can also change it from the keyboard, in the middle of a chat.")
+                Text("Switch tone from the keyboard too, mid-chat.")
                     .font(.footnote)
                     .foregroundStyle(Look.soft)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -31,7 +31,7 @@ struct ToneView: View {
             Text("Tone")
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
-            Text("How your words look once they\u{2019}re written").opacity(0.85)
+            Text("How your words come out").opacity(0.85)
             Spacer()
             Text(vesper.tone.sample)
                 .font(.title3.weight(.medium))

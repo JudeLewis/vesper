@@ -26,7 +26,7 @@ public struct AINotice: Equatable, Sendable {
     public let steps: [String]
     /// "Got it" hides it; one that can't be hidden goes by itself.
     public let canHide: Bool
-    /// "What's different" opens the list of what works and what needs it.
+    /// "What works without it" opens the list of what works and what needs it.
     public let explains: Bool
 }
 
@@ -52,27 +52,27 @@ public enum AppleIntelligence {
         case .cantRun:
             AINotice(
                 symbol: "cpu",
-                title: "This iPhone can\u{2019}t run Apple Intelligence",
-                body: "Vesper still turns your speech into text on the phone. The extra tidy-up needs Apple Intelligence, which needs an iPhone 15 Pro or newer.",
+                title: "No Apple Intelligence on this iPhone",
+                body: "Vesper still types everything you say. The extra polish needs an iPhone 15 Pro or newer.",
                 steps: [], canHide: true, explains: true)
         case .turnedOff:
             AINotice(
                 symbol: "sparkles",
-                title: "Apple Intelligence is turned off",
-                body: "This iPhone can run it. Turn it on and Vesper will tidy grammar and fix \u{201C}no wait, I mean\u{201D} too.",
-                steps: ["Open the Settings app.", "Tap Apple Intelligence & Siri.", "Turn on Apple Intelligence."],
+                title: "Turn on Apple Intelligence for extra polish",
+                body: "Vesper will tidy grammar and fix \u{201C}no wait, I mean\u{201D} too.",
+                steps: ["Open Settings.", "Tap Apple Intelligence & Siri.", "Turn it on."],
                 canHide: true, explains: false)
         case .needsUpdate:
             AINotice(
                 symbol: "arrow.down.circle",
-                title: "Update iOS for tidier writing",
-                body: "This iPhone can run Apple Intelligence, but Vesper needs iOS 26 or newer to use it. Open Settings, tap General, then Software Update.",
+                title: "Update iOS for extra polish",
+                body: "Vesper needs iOS 26 to use Apple Intelligence: Settings, General, Software Update.",
                 steps: [], canHide: true, explains: false)
         case .gettingReady:
             AINotice(
                 symbol: "hourglass",
-                title: "Apple Intelligence is getting ready",
-                body: "It\u{2019}s downloading to this iPhone and needs about 7 GB free. Until then, Vesper writes without the tidy-up. This note goes by itself.",
+                title: "Apple Intelligence is downloading",
+                body: "It needs about 7 GB free. Vesper types as usual meanwhile; this note goes by itself.",
                 steps: [], canHide: false, explains: false)
         }
     }
@@ -88,10 +88,10 @@ public enum AppleIntelligence {
     public static func settingsLine(for state: AIState) -> String? {
         switch state {
         case .on: nil
-        case .cantRun: "This iPhone can\u{2019}t run Apple Intelligence"
-        case .turnedOff: "Turn on Apple Intelligence in Settings first"
+        case .cantRun: "Needs an iPhone 15 Pro or newer"
+        case .turnedOff: "Turn on Apple Intelligence first"
         case .needsUpdate: "Needs iOS 26 or newer"
-        case .gettingReady: "Apple Intelligence is getting ready"
+        case .gettingReady: "Apple Intelligence is downloading"
         case .unavailable: "Apple Intelligence isn\u{2019}t available right now"
         }
     }
@@ -101,7 +101,7 @@ public enum AppleIntelligence {
         state == .cantRun ? "Apple Intelligence needs an iPhone 15 Pro or newer. Everything else works the same." : nil
     }
 
-    // MARK: What's different
+    // MARK: What works without it
 
     public static let differenceIntro =
         "Vesper turns speech into text on every iPhone. Its tidy-up uses Apple Intelligence, which needs an iPhone 15 Pro or newer."
@@ -113,5 +113,5 @@ public enum AppleIntelligence {
         "Tidying grammar and small slips", "Fixing \u{201C}no wait, I mean\u{201D}", "Rewriting text by voice",
     ]
     public static let differenceNote =
-        "Vesper never sends your words online to make up for it. Everything stays on the phone."
+        "Vesper never sends your words to the cloud to make up for it. Everything stays on your iPhone."
 }

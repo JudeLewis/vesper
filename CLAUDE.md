@@ -74,7 +74,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   WrittenNumbers.swift     Numbers as digits by fixed rules: money, percentages, years, times, over ten
   SpokenEdits.swift        "Delete all that, start again" in a dictation: spotting it, the question, and the change
   SpokenExtras.swift       "Literal" before a command, emoji by name, lists from "one ... two ..."
-  Styles.swift             Tones: for each app on the Mac, and the iPhone's four
+  Styles.swift             Tones: names, symbols and lines shared by Mac and iPhone; for each app on the Mac
   LiveTyping.swift         Type as I speak: which words to show, corrections, and what to delete and type
   Context.swift            Emails laid out as emails, "scratch that", and quieter voices left out
   Stats.swift              Words dictated, words a minute and days in a row: only numbers
@@ -124,7 +124,7 @@ iPhone/                    The iPhone app and keyboard
   Vesper.xcodeproj         VesperPhone (the app), VesperKeyboard and VesperIsland (the Dynamic Island); VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
   App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the four pages (ContentView, HomeView, DictionaryView, ToneView, SettingsView) and their look (Look), AIDifferenceSheet (what works without Apple Intelligence), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
   Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit), SuggestionBar, EmojiPage and ListeningView; KeyboardEar (the test only); words.txt, next-words.txt and emoji.txt, its lists (made by scripts/make-word-list.py, make-next-words.py and make-emoji.py)
-  Shared/                  The shared folder, Bell (nudges between app and keyboard), MilkyWayView (the stars, and the dusk colours), ToneLook (each tone's symbol) and Sounds
+  Shared/                  The shared folder, Bell (nudges between app and keyboard), MilkyWayView (the stars, and the dusk colours) and Sounds
   Activity/, Island/       The Dynamic Island and Lock Screen: what's shared by app and widget, and the widget
   Config/                  Info.plist and entitlements for each target
   Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh
@@ -137,6 +137,7 @@ docs/architecture.md       How a dictation works step by step, where things live
 docs/rivals.md             What other dictation apps do; a monthly check adds to it
 docs/app-store.md          The iPhone app's App Store and TestFlight text, and the notes for Apple's review
 PRIVACY.md, SECURITY.md, CONTRIBUTING.md, CHANGELOG.md   The usual public pages; CHANGELOG gets each release
+BRAND_GUIDE.md             Vesper's voice, names and colours: check new wording against it
 .github/ISSUE_TEMPLATE/    The form for reporting a problem
 archive/                   Finished TODO items
 ```

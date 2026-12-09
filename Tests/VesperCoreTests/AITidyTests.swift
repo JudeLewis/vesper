@@ -98,9 +98,10 @@ struct AITidyOrderTests {
     @Test func lineBreaksCasualStyleAndSnippetsComeAfter() async {
         let snippets = [Snippet(trigger: "my email", text: "sam@example.com")]
         let dictation = await Tidy.dictation(
-            "hello new line send it to my email", words: [], snippets: snippets, british: true, style: .casual,
+            "hello new line send it to my email", words: [], snippets: snippets, british: true, style: .veryCasual,
             fix: { _ in nil }, tidy: { _ in "Hello. New line. Send it to my email." })
-        #expect(dictation.text == "hello.\nSend it to sam@example.com")
+        // Low-key makes every word small, the snippet's text aside.
+        #expect(dictation.text == "hello.\nsend it to sam@example.com")
     }
 
     @Test func aPoundSignOnATimeComesOff() async {

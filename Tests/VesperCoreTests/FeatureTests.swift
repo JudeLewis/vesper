@@ -120,7 +120,7 @@ struct CasualTests {
     }
 
     @Test func onlyWhenAskedFor() {
-        #expect(Tidy.dictation("sounds good", words: [], british: true, style: .casual).text == "sounds good")
+        #expect(Tidy.dictation("sounds good", words: [], british: true, style: .code).text == "sounds good")
         #expect(Tidy.dictation("sounds good.", words: [], british: true).text == "Sounds good.")
     }
 }
@@ -346,7 +346,9 @@ struct WritingStyleTests {
     @Test func savedStylesAndTheOldCasualListAreRead() {
         #expect(AppStyles(saved: ["com.apple.Notes": "asSaid"]).style(for: "com.apple.Notes") == .asSaid)
         #expect(AppStyles(saved: ["com.apple.Notes": "asSaid"]).style(for: "com.apple.MobileSMS") == .normal)
-        #expect(AppStyles(saved: nil, casualApps: ["com.tinyspeck.slackmacgap"]).style(for: "com.tinyspeck.slackmacgap") == .casual)
+        #expect(AppStyles(saved: nil, casualApps: ["com.tinyspeck.slackmacgap"]).style(for: "com.tinyspeck.slackmacgap") == .veryCasual)
+        // Casual went on 9 Dec 2026: it's Low-key now.
+        #expect(AppStyles(saved: ["com.apple.MobileSMS": "casual"]).style(for: "com.apple.MobileSMS") == .veryCasual)
         var styles = AppStyles(saved: nil)
         styles.set(.normal, for: "com.apple.MobileSMS")
         #expect(styles.saved["com.apple.MobileSMS"] == nil)
@@ -376,14 +378,21 @@ struct WritingStyleTests {
         #expect(Tidy.bright("Great!") == "Great!")
     }
 
-    @Test func theMenuSaysEachTone() {
-        #expect(Set(WritingStyle.allCases.map(\.shortName)).count == WritingStyle.allCases.count)
-        for style in WritingStyle.allCases { #expect(style.title.hasPrefix(style.shortName)) }
+    @Test func theMacAndTheIPhoneShareNamesSymbolsAndLines() {
+        #expect(WritingStyle.allCases.map(\.name) == ["Polished", "Relaxed", "Low-key", "Bright", "As said", "Code"])
+        #expect(Set(WritingStyle.allCases.map(\.symbol)).count == WritingStyle.allCases.count)
+        #expect(WritingStyle.allCases.filter(\.isMacOnly) == [.asSaid, .code])
+        // The iPhone's four are the Mac's first four, word for word.
+        #expect(Tone.allCases.map(\.style) == WritingStyle.allCases.filter { !$0.isMacOnly })
+        for tone in Tone.allCases {
+            #expect(tone.line == tone.style.line)
+            #expect(tone.symbol == tone.style.symbol)
+        }
     }
 
     @Test func theStyleIsUsedInTheWholeOrder() {
         #expect(Tidy.dictation("Sounds good. See you soon.", words: [], british: true, style: .veryCasual).text == "sounds good, see you soon")
-        #expect(Tidy.dictation("Sounds good.", words: [], british: true, style: .casual).text == "sounds good")
+        #expect(Tidy.dictation("Sounds good.", words: [], british: true, style: .code).text == "sounds good")
         #expect(Tidy.dictation("Sounds good. See you soon.", words: [], british: true, style: .relaxed).text == "Sounds good. See you soon")
         #expect(Tidy.dictation("Sounds good. See you soon.", words: [], british: true, style: .bright).text == "Sounds good. See you soon!")
         #expect(Tidy.dictation("Sounds good.", words: [], british: true, style: .normal).text == "Sounds good.")

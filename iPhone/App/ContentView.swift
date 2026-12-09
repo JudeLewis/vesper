@@ -10,7 +10,7 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $page) {
-            Tab("Home", systemImage: "house", value: .home) { HomeView(vesper: vesper) { page = .dictionary } }
+            Tab("Home", systemImage: "house", value: .home) { HomeView(vesper: vesper, firstRun: firstRun) { page = .dictionary } }
             Tab("Dictionary", systemImage: "character.book.closed", value: .dictionary) { DictionaryView(vesper: vesper, model: vesper.words) }
             Tab("Tone", systemImage: "sparkles", value: .tone) { ToneView(vesper: vesper) }
             Tab("Settings", systemImage: "slider.horizontal.3", value: .settings) { SettingsView(vesper: vesper, firstRun: firstRun) }

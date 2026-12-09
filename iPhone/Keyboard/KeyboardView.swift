@@ -66,7 +66,7 @@ private struct TopBar: View {
             if case .writing(_?) = talker.state {
                 HStack(spacing: 10) {
                     ProgressView()
-                    line(talker.note ?? "Writing once the speech model is ready. Open Vesper and keep it on screen.")
+                    line(talker.note ?? "Got it. Open Vesper to finish warming up and it\u{2019}ll type")
                 }
                 .padding(.leading, 6)
             } else {
@@ -115,25 +115,25 @@ private struct TopBar: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Text is selected: say what to do with it (SPEC.md 9.7).
+    /// Text is selected: change it with your voice (SPEC.md 9.7).
     private var command: some View {
         Button { talker.command() } label: {
-            Label("Say what to do with it", systemImage: "sparkles")
+            Label("Change it with your voice", systemImage: "sparkles")
                 .font(.system(size: 16))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Command Mode: say what to do with the selected text")
+        .accessibilityLabel("Command Mode: change the selected text with your voice")
     }
 
     /// What someone needs to know before they type.
     private var status: String? {
         switch talker.state {
-        case .needsFullAccess: "Vesper needs Full Access: open the Vesper app and follow Setting up."
+        case .needsFullAccess: "Turn on Full Access to talk. Open Vesper to see how"
         case .needsApp where talker.earIsGettingReady: "Getting ready to listen here. Keep this keyboard open for a few minutes, just this once."
-        case .ready(_?): "The speech model is getting ready. Open Vesper and keep it on screen until it says Ready."
-        case .needsApp where !hasWords: "Tap the mic to turn Vesper on"
+        case .ready(_?): "Warming up. Keep Vesper open for a minute"
+        case .needsApp where !hasWords: "Tap the mic to start"
         case .ready(nil) where !hasWords: "Tap the mic to talk. Hold it for more."
         case .needsApp, .ready, .listening, .writing: nil
         }
@@ -159,7 +159,7 @@ private struct Mic: View {
             .onTapGesture { talker.talk() }
             .onLongPressGesture(minimumDuration: 0.4) { talker.toggleMore() } onPressingChanged: { isPressed = $0 }
             .accessibilityElement()
-            .accessibilityLabel(talker.state == .needsApp ? "Turn Vesper on" : "Talk")
+            .accessibilityLabel(talker.state == .needsApp ? "Start" : "Talk")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { talker.talk() }
             .accessibilityAction(named: "More") { talker.toggleMore() }
@@ -239,12 +239,12 @@ private struct MorePanel: View {
         VStack(alignment: .leading, spacing: 7) {
             let rows = isWide ? AnyLayout(HStackLayout(spacing: 7)) : AnyLayout(VStackLayout(spacing: 7))
             rows {
-                if talker.showsCommand { row("Say what to write", symbol: "sparkles") { talker.command() } }
-                row("Type the last dictation again", symbol: "arrow.clockwise") { talker.typeAgain() }
-                if KeyboardLink.canTurnOff(in: talker.appState) { row("Turn the microphone off", symbol: "mic.slash") { talker.turnMicOff() } }
+                if talker.showsCommand { row("Tell Vesper what to write", symbol: "sparkles") { talker.command() } }
+                row("Type my last dictation", symbol: "arrow.clockwise") { talker.typeAgain() }
+                if KeyboardLink.canTurnOff(in: talker.appState) { row("Turn off the mic", symbol: "mic.slash") { talker.turnMicOff() } }
             }
             Spacer(minLength: 0)
-            Text("How your words are written")
+            Text("Tone")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .padding(.leading, 8)

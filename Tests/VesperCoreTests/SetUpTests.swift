@@ -25,7 +25,7 @@ struct SetUpTests {
         #expect(allSet.ready)
         #expect(allSet.next == nil)
         #expect(SetUpStep.allCases.allSatisfy { allSet.action(for: $0) == .none && allSet.buttonTitle(for: $0) == nil })
-        #expect(allSet.headline == "You're all set. Try it in the box below.")
+        #expect(allSet.headline == "You're in! Try it in the box below.")
     }
 
     @Test func theStepsGoInOrder() {
@@ -63,8 +63,8 @@ struct SetUpTests {
         #expect(!state.opensAtLaunch)
         #expect(!state.ready)
         #expect(state.state(of: .speechModel) == .working)
-        #expect(state.headline == "Nearly there: the speech model is getting ready.")
-        #expect(state.detail(of: .speechModel) == "Getting ready. The first time includes a download, so it can take a few minutes.")
+        #expect(state.headline == "Almost there. Vesper is tuning in.")
+        #expect(state.detail(of: .speechModel) == "Getting ready. A few minutes the first time, as it includes a download.")
     }
 
     /// After an update the model is already here and only gets ready for the chip, so the
@@ -81,7 +81,7 @@ struct SetUpTests {
         #expect(state.action(for: .speechModel) == .tryAgain)
         #expect(state.buttonTitle(for: .speechModel) == "Try Again")
         #expect(state.next == .speechModel)
-        #expect(state.headline.contains("couldn't get ready"))
+        #expect(state.headline.contains("The download stopped"))
         #expect(state.detail(of: .speechModel).contains("free space"))
     }
 
@@ -117,5 +117,18 @@ struct SetUpTests {
         state.watchingKeys = true
         #expect(!state.needsInputMonitoring)
         #expect(state.title(of: .accessibility) == "Accessibility")
+    }
+
+    /// macOS 27 calls it Device Control and Data Access, so the window says what the Mac shows.
+    @Test func accessibilityGoesByTheNameThisMacUses() {
+        #expect(SetUp.accessibilityName(macOS: 26) == "Accessibility")
+        #expect(SetUp.accessibilityName(macOS: 27) == "Device Control and Data Access")
+        var state = newMac
+        state.accessibilityName = SetUp.accessibilityName(macOS: 27)
+        state.askedForAccessibility = true
+        #expect(state.title(of: .accessibility) == "Device Control and Data Access")
+        #expect(state.detail(of: .accessibility).contains("under Device Control and Data Access"))
+        state.accessibilityAllowed = true
+        #expect(state.detail(of: .accessibility).hasPrefix("Device Control and Data Access is on"))
     }
 }

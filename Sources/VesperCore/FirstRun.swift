@@ -1,16 +1,17 @@
 import Foundation
 
 /// The iPhone app's first run (SPEC.md 9.5): one thing on each screen, set-up steps that tick
-/// themselves, then practice with the real keyboard.
+/// themselves, then practice with the real keyboard. The speech model downloads from the first
+/// screen, so the wait for it comes only if it isn't ready by the practice.
 public enum FirstRunStep: String, CaseIterable, Sendable {
     case welcome
     case microphone
     /// Turning the keyboard on in Settings.
     case keyboard
+    /// Switching to the Vesper keyboard with 🌐. Ticks once it opens with Full Access.
+    case switching
     /// The speech model getting ready, if it isn't by now.
     case gettingReady
-    /// Switching to the Vesper keyboard with 🌐.
-    case switching
     // Practice.
     case message
     case email
@@ -24,6 +25,10 @@ public enum FirstRunStep: String, CaseIterable, Sendable {
 
     /// Once it's done, the next screen comes by itself.
     public var goesOnByItself: Bool { [.microphone, .keyboard, .gettingReady, .switching].contains(self) }
+
+    /// A quiet "Not now" under the main button: the set-up screens someone may not want to finish
+    /// yet (Apple's review expects a way into the app without them). There's no Skip in the corner.
+    public var hasNotNow: Bool { [.microphone, .keyboard, .switching, .gettingReady].contains(self) }
 
     /// How far along the line at the top, 0 to 1.
     public var progress: Double {
@@ -45,6 +50,28 @@ public struct FirstRunFacts: Equatable, Sendable {
     public init() {}
 
     var canDictate: Bool { microphone == .allowed && keyboardOn }
+    /// The keyboard has worked here, so Vesper can type in other apps.
+    var isSetUp: Bool { canDictate && keyboardOpened }
+}
+
+/// Home's card until the keyboard has worked (SPEC.md 9.1): it carries on with the first run.
+public struct FinishSettingUp: Equatable, Sendable {
+    public let title = "Finish setting up"
+    public let line: String
+    public let button: String
+
+    /// Nil once the microphone is allowed and the keyboard has opened with Full Access at least once.
+    public init?(microphone: SetUp.Microphone, keyboardOn: Bool, keyboardEverOpened: Bool) {
+        if microphone != .allowed {
+            line = "Vesper needs your mic and its keyboard to type for you."
+            button = "Turn on the mic"
+        } else if !keyboardOn || !keyboardEverOpened {
+            line = "Add the Vesper keyboard to talk in any app."
+            button = "Add the keyboard"
+        } else {
+            return nil
+        }
+    }
 }
 
 public enum FirstRun {
@@ -69,8 +96,8 @@ public enum FirstRun {
     /// nothing to practise with, so that's skipped too.
     public static func next(after step: FirstRunStep, _ facts: FirstRunFacts) -> FirstRunStep {
         for next in FirstRunStep.allCases.drop(while: { $0 != step }).dropFirst() where shows(next, facts) {
-            // Skipped the wait, or never switched to the keyboard.
-            if next.hasTextBox, !facts.modelReady || (next.isPractice && !facts.keyboardOpened) { continue }
+            // Not now on the wait, or never switched to the keyboard.
+            if next.isPractice, !facts.modelReady || !facts.keyboardOpened { continue }
             return next
         }
         return .done
@@ -86,7 +113,8 @@ public enum FirstRun {
         switch step {
         case .welcome, .done: true
         case .microphone, .keyboard: !isDone(step, facts)
-        case .gettingReady: facts.canDictate && !facts.modelReady
+        // Only worth the wait if there's a keyboard to practise with.
+        case .gettingReady: facts.isSetUp && !facts.modelReady
         case .switching, .message, .email, .whisper: facts.canDictate
         }
     }
@@ -96,38 +124,52 @@ public enum FirstRun {
     public static func resume(_ saved: String?, _ facts: FirstRunFacts) -> FirstRunStep {
         guard let saved = saved.flatMap(FirstRunStep.init), saved != .welcome else { return .welcome }
         let step = saved.isPractice ? .switching : saved
-        return step == .done || (shows(step, facts) && !(step.hasTextBox && !facts.modelReady)) ? step : next(after: .welcome, facts)
+        return step == .done || shows(step, facts) ? step : next(after: .welcome, facts)
     }
+
+    /// Carrying on from Home's card: the first screen still to do, past the welcome.
+    public static func carryOn(_ facts: FirstRunFacts) -> FirstRunStep { next(after: .welcome, facts) }
 
     public static func title(of step: FirstRunStep, _ facts: FirstRunFacts) -> String {
         switch step {
-        case .welcome: "Say it, and it's typed"
-        case .microphone: "Let Vesper hear you"
-        case .keyboard: "Turn on the keyboard"
-        case .gettingReady: "Nearly there"
+        case .welcome: "Talk. Vesper types."
+        case .microphone: "First, your mic"
+        case .keyboard: "Add the Vesper keyboard"
+        case .gettingReady: "Tuning in"
         case .switching: "Switch to Vesper"
         case .message: "Try a message"
         case .email: "Now an email"
         case .whisper: "Now whisper it"
-        case .done: facts.canDictate ? "You're all set" : "Nearly set up"
+        case .done: facts.isSetUp ? "You're in!" : "Almost there"
         }
     }
 
     public static func line(for step: FirstRunStep, _ facts: FirstRunFacts) -> String {
         switch step {
-        case .welcome: "In any app. Your voice never leaves your iPhone."
-        case .microphone where facts.microphone == .refused: "The microphone is turned off for Vesper. Turn it on in Settings to dictate."
-        case .microphone: "Vesper only writes what you say after you tap the mic, and it all stays on your iPhone."
-        case .keyboard: "Full Access lets the keyboard and this app share a few small files. The keyboard sends nothing online."
-        case .gettingReady: "Vesper is getting ready to understand you. The first time, it takes a few minutes. Keep this screen open; it stays awake by itself."
-        case .switching: "Hold 🌐 at the bottom of the keyboard, then choose Vesper."
-        case .message: "Tap the round mic, say this, then tap the tick."
-        case .email: "Say the gaps between paragraphs out loud."
-        case .whisper: "You can keep it down. Say this under your breath."
-        case .done where facts.canDictate: "In any app, hold 🌐 and choose Vesper. Tap the mic, talk, then tap the tick."
-        case .done: "To dictate, Vesper needs the microphone and its keyboard. You can carry on any time from Setting up, in the Vesper app."
+        case .welcome: "Speak in any app and it's written for you. Nothing leaves your iPhone."
+        case .microphone where facts.microphone == .refused: "Your mic is off for Vesper. Turn it on in Settings to talk."
+        case .microphone: "Vesper only listens after you tap the mic, and what you say stays on this iPhone."
+        case .keyboard: "Full Access only lets the keyboard talk to this app. It never sends anything online."
+        case .gettingReady: "Vesper sets itself up on your iPhone, so nothing goes to the cloud. A few minutes, just this once. Keep this screen open."
+        case .switching: "Hold 🌐 under the keys and pick Vesper."
+        case .message: "Tap the mic, read this out, then tap the tick."
+        case .email: "Say \u{201C}new paragraph\u{201D} where you want one."
+        case .whisper: "Keep it down. Vesper still hears you."
+        case .done where facts.isSetUp: "Anywhere you type: hold 🌐, pick Vesper, tap the mic and talk."
+        case .done: "Vesper needs your mic and its keyboard to type for you. Finish any time from Home."
         }
     }
+
+    /// The last screen's button: no "Start talking" while the mic or keyboard is still to do.
+    public static func doneButton(_ facts: FirstRunFacts) -> String {
+        facts.isSetUp ? "Start talking" : "Got it"
+    }
+
+    /// The keyboard screen's three steps, which tick together once Vesper is on in Settings.
+    public static let keyboardSteps = ["Open Settings and tap Keyboards", "Turn on Vesper", "Turn on Allow Full Access"]
+
+    /// While the speech model downloads, at the bottom of the first screens.
+    public static let downloading = "Downloading in the background. Wi-Fi is best for this bit."
 
     /// What to say.
     public static func phrase(for step: FirstRunStep) -> String? {

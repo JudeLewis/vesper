@@ -126,7 +126,7 @@ struct StatsTests {
         #expect(stats.figures(at: time("2026-12-06 09:00"), in: london, locale: british).line == "1 word")
         stats.dictate(words(1_200), seconds: 500, "2026-12-07 09:00")
         #expect(stats.figures(at: time("2026-12-07 09:00"), in: london, locale: british).line
-            == "1,201 words \u{00B7} 144 words a minute \u{00B7} 2 days in a row")
+            == "1,201 words \u{00B7} 144 words a minute \u{00B7} 2 day streak")
         // A run that's over is left out rather than shown as nothing.
         #expect(stats.labels("2026-12-20 09:00") == ["words", "words a minute"])
     }

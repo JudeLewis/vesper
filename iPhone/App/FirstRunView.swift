@@ -57,18 +57,14 @@ struct FirstRunView: View {
                 .tint(.white)
                 .animation(.snappy, value: run.step)
                 .accessibilityLabel("Progress")
-            Button("Skip") { run.goOn() }
-                .font(.subheadline.weight(.semibold))
-                .frame(width: 52, height: 44)
-                .opacity(canSkip ? 1 : 0)
-                .disabled(!canSkip)
+            // Balances the back button, so the line sits in the middle.
+            Color.clear.frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 12)
     }
 
     private var canGoBack: Bool { FirstRun.back(from: run.step, run.facts) != nil }
-    private var canSkip: Bool { run.step != .welcome && run.step != .done && !run.isDone }
 
     // MARK: The screens without a text box
 
@@ -120,7 +116,7 @@ struct FirstRunView: View {
 
     private var keyboardSteps: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(["Tap Open Settings, then Keyboards", "Turn on Vesper", "Turn on Allow Full Access, then come back here"].enumerated()), id: \.offset) { number, step in
+            ForEach(Array(FirstRun.keyboardSteps.enumerated()), id: \.offset) { number, step in
                 HStack(spacing: 14) {
                     Image(systemName: run.isDone ? "checkmark.circle.fill" : "\(number + 1).circle.fill")
                         .font(.title2)
@@ -161,7 +157,7 @@ struct FirstRunView: View {
                         .background(.white.opacity(0.12), in: .rect(cornerRadius: 16))
                 }
                 // One text box for them all, so the keyboard stays where it is.
-                TextField(run.step == .switching ? "The keyboard is below" : "Your words go here", text: $run.text, axis: .vertical)
+                TextField(run.step == .switching ? "Tap here if the keyboard\u{2019}s hidden" : "Your words land here", text: $run.text, axis: .vertical)
                     .lineLimit(2...7)
                     .focused($isTyping)
                     .tint(.white)
@@ -169,11 +165,11 @@ struct FirstRunView: View {
                     .background(.black.opacity(0.25), in: .rect(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(run.isDone ? 0.8 : 0.25)))
                 if run.isDone {
-                    Label("That worked", systemImage: "checkmark.circle.fill")
+                    Label("Nailed it", systemImage: "checkmark.circle.fill")
                         .font(.headline)
                         .transition(.opacity)
                 } else if run.step == .switching {
-                    Button("If it says it needs Full Access, open Settings") { run.openSettings() }
+                    Button("Asked for Full Access? Turn it on in Settings") { run.openSettings() }
                         .font(.footnote)
                         .underline()
                         .buttonStyle(.plain)
@@ -200,7 +196,7 @@ struct FirstRunView: View {
             if [.welcome, .microphone, .keyboard].contains(run.step), vesper.preparing != nil {
                 HStack(spacing: 8) {
                     ProgressView().tint(.white)
-                    Text("Getting ready while you do this. It's a big download the first time, so Wi-Fi is best.")
+                    Text(FirstRun.downloading)
                 }
                 .font(.footnote)
             }
@@ -208,6 +204,13 @@ struct FirstRunView: View {
                 Text(vesper.micReady.firstRunLine).font(.footnote)
             }
             if let button { big(button.label, action: button.action) }
+            if run.step.hasNotNow, !run.isDone {
+                Button("Not now") { run.goOn() }
+                    .font(.subheadline.weight(.semibold))
+                    .opacity(0.8)
+                    .frame(minHeight: 32)
+                    .buttonStyle(.plain)
+            }
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 24)
@@ -216,15 +219,16 @@ struct FirstRunView: View {
 
     private var button: (label: String, action: () -> Void)? {
         switch run.step {
-        case .welcome: return ("Get started", { run.goOn() })
+        case .welcome: return ("Let\u{2019}s go", { run.goOn() })
         case .microphone:
             if run.isDone { return nil }
-            return run.facts.microphone == .refused ? ("Open Settings", { run.openSettings() }) : ("Allow the microphone", { run.allowMicrophone() })
+            // "Continue", not "Allow": iOS asks the real question next, and Apple's review prefers it.
+            return run.facts.microphone == .refused ? ("Open Settings", { run.openSettings() }) : ("Continue", { run.allowMicrophone() })
         case .keyboard: return run.isDone ? nil : ("Open Settings", { run.openSettings() })
         case .gettingReady: return vesper.modelProblem == nil ? nil : ("Try again", { vesper.loadModel() })
         case .switching: return nil
         case .message, .email, .whisper: return run.isDone ? ("Next", { run.goOn() }) : nil
-        case .done: return ("Done", { run.goOn() })
+        case .done: return (FirstRun.doneButton(run.facts), { run.goOn() })
         }
     }
 

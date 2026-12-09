@@ -85,7 +85,7 @@ struct DictionaryView: View {
     @ViewBuilder private var words: some View {
         let rows = model.rows.filter { matches($0.written, $0.heard) }.sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending }
         if rows.isEmpty {
-            empty(search.isEmpty ? "No words yet. Add the names and words Vesper gets wrong." : "Nothing found.")
+            empty(search.isEmpty ? "Nothing here yet. Add the names Vesper should always get right." : "Nothing found.")
         } else {
             Card {
                 ForEach(rows) { row in
@@ -111,13 +111,13 @@ struct DictionaryView: View {
     @ViewBuilder private var snippets: some View {
         let found = model.snippets.filter { matches($0.trigger, $0.text) }
         if found.isEmpty {
-            empty(search.isEmpty ? "No snippets yet. Try \u{201C}my email\u{201D}." : "Nothing found.")
+            empty(search.isEmpty ? "No snippets yet. Try one for \u{201C}my email\u{201D}." : "Nothing found.")
         } else {
             Card {
                 ForEach(found) { item in line("\u{201C}\(item.trigger)\u{201D}", item.text) { snippet = item } }
             }
         }
-        foot("Say the phrase and Vesper writes the saved text instead, exactly as saved.")
+        foot("Say the phrase, get the whole text. Handy for addresses and sign-offs.")
     }
 
     // MARK: Rows
@@ -128,7 +128,7 @@ struct DictionaryView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).fontWeight(.medium)
                     if let detail { Text(detail).font(.subheadline).foregroundStyle(Look.soft).lineLimit(2) }
-                    if new { Text("Added today from the keyboard").font(.subheadline.weight(.medium)).foregroundStyle(Look.on) }
+                    if new { Text("New: learnt from your fix").font(.subheadline.weight(.medium)).foregroundStyle(Look.on) }
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)

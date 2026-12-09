@@ -134,7 +134,7 @@ private struct Act: View {
             Button(intent: IslandTurnOff()) { Image(systemName: "mic.slash.fill").font(.headline).frame(width: 32, height: 32) }
                 .tint(.white)
                 .buttonBorderShape(.circle)
-                .accessibilityLabel("Turn the microphone off")
+                .accessibilityLabel("Turn off the mic")
         case .transcribing:
             EmptyView()
         }

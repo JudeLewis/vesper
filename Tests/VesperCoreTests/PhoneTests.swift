@@ -45,13 +45,13 @@ struct AppGettingReadyTests {
 
     /// A new copy shows the card on its very first open, so it mustn't say it's only after an update.
     @Test func theCardCoversTheFirstOpen() {
-        #expect(AppGettingReady.explanation.hasPrefix("The first time"))
+        #expect(AppGettingReady.explanation.contains("the first time"))
     }
 
     /// The card and the keyboard say to wait until it says Ready; with the keyboard's session
-    /// on, the line must still start with it.
+    /// on, the line must still say the mic is ready.
     @Test func withTheKeyboardOnItStillSaysReady() {
-        for ready in MicReady.allCases { #expect(ready.homeLine.hasPrefix("Ready.")) }
+        for ready in MicReady.allCases { #expect(ready.homeLine.hasPrefix("Mic ready")) }
     }
 }
 
@@ -65,9 +65,9 @@ struct HomePageTests {
 
     @Test func onlyReadyWhenItIs() {
         #expect(HomePage.status(problem: false, gettingReady: false) == "Ready")
-        #expect(HomePage.status(problem: false, gettingReady: true) == "Getting ready")
-        #expect(HomePage.status(problem: true, gettingReady: false) == "Not ready")
-        #expect(HomePage.status(problem: true, gettingReady: true) == "Not ready")
+        #expect(HomePage.status(problem: false, gettingReady: true) == "Tuning in")
+        #expect(HomePage.status(problem: true, gettingReady: false) == "Needs a hand")
+        #expect(HomePage.status(problem: true, gettingReady: true) == "Needs a hand")
     }
 
     @Test func theNewestWordsComeFirst() {
@@ -108,7 +108,7 @@ struct AppleIntelligenceTests {
     @Test func anOlderIPhoneIsToldWhatNeedsANewerOne() throws {
         let notice = try #require(AppleIntelligence.notice(for: .cantRun))
         #expect(notice.body.contains("iPhone 15 Pro or newer"))
-        #expect(notice.body.contains("still turns your speech into text"))
+        #expect(notice.body.contains("still types everything you say"))
         #expect(notice.explains && notice.canHide)
         #expect(AppleIntelligence.settingsNote(for: .cantRun)?.contains("iPhone 15 Pro or newer") == true)
         #expect(!AppleIntelligence.works.isEmpty && !AppleIntelligence.needsIt.isEmpty)
@@ -323,7 +323,7 @@ struct KeyboardTalkTests {
     }
 
     @Test func silenceAndProblemsShowANote() {
-        #expect(KeyboardLink.delivery(of: PhoneResult(id: 7, text: ""), waitingFor: 7) == .note("Didn't catch that."))
+        #expect(KeyboardLink.delivery(of: PhoneResult(id: 7, text: ""), waitingFor: 7) == .note("Didn't catch that. Try again?"))
         let failed = PhoneResult(id: 7, text: "", problem: "Couldn't write that.")
         #expect(KeyboardLink.delivery(of: failed, waitingFor: 7) == .note("Couldn't write that."))
     }

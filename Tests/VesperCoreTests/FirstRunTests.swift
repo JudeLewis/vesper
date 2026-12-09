@@ -34,11 +34,13 @@ struct FirstRunTests {
         facts.microphone = .allowed
         #expect(FirstRun.next(after: .microphone, facts) == .keyboard)
         facts.keyboardOn = true
-        #expect(FirstRun.next(after: .keyboard, facts) == .gettingReady)
-        facts.modelReady = true
-        #expect(FirstRun.next(after: .gettingReady, facts) == .switching)
+        // The keyboard before any wait: the speech model downloads meanwhile.
+        #expect(FirstRun.next(after: .keyboard, facts) == .switching)
         facts.keyboardOpened = true
-        #expect(FirstRun.next(after: .switching, facts) == .message)
+        #expect(FirstRun.next(after: .switching, facts) == .gettingReady)
+        facts.modelReady = true
+        #expect(FirstRun.next(after: .gettingReady, facts) == .message)
+        #expect(FirstRun.next(after: .switching, facts) == .message, "no wait once it's ready")
     }
 
     @Test func setUpAlreadyDoneIsLeftOut() {
@@ -60,6 +62,40 @@ struct FirstRunTests {
         var notSwitched = allDone
         notSwitched.keyboardOpened = false
         #expect(FirstRun.next(after: .switching, notSwitched) == .done)
+        notSwitched.modelReady = false
+        #expect(FirstRun.next(after: .switching, notSwitched) == .done, "no wait without a keyboard to practise with")
+        #expect(FirstRun.title(of: .done, notSwitched) == "Almost there")
+        #expect(FirstRun.title(of: .done, allDone) == "You're in!")
+    }
+
+    @Test func noSkipButNotNowWhereSomeoneCouldGetStuck() {
+        let notNow = FirstRunStep.allCases.filter(\.hasNotNow)
+        #expect(notNow == [.microphone, .keyboard, .switching, .gettingReady])
+        // Each one leads on, so no screen holds anyone in.
+        var waiting = allDone
+        waiting.modelReady = false
+        for step in notNow {
+            for facts in [FirstRunFacts(), waiting, allDone] { #expect(FirstRun.next(after: step, facts) != step) }
+        }
+    }
+
+    @Test func homeCarriesOnUntilTheKeyboardHasWorked() throws {
+        let micOff = try #require(FinishSettingUp(microphone: .notAsked, keyboardOn: false, keyboardEverOpened: false))
+        #expect(micOff.button == "Turn on the mic")
+        let noKeyboard = try #require(FinishSettingUp(microphone: .allowed, keyboardOn: true, keyboardEverOpened: false))
+        #expect(noKeyboard.title == "Finish setting up")
+        #expect(noKeyboard.button == "Add the keyboard")
+        #expect(FinishSettingUp(microphone: .allowed, keyboardOn: true, keyboardEverOpened: true) == nil)
+        // Carrying on starts at the first thing still to do, past the welcome.
+        #expect(FirstRun.carryOn(FirstRunFacts()) == .microphone)
+        var micOn = FirstRunFacts()
+        micOn.microphone = .allowed
+        #expect(FirstRun.carryOn(micOn) == .keyboard)
+        micOn.keyboardOn = true
+        #expect(FirstRun.carryOn(micOn) == .switching)
+        // The last screen only says "Start talking" once Vesper can type.
+        #expect(FirstRun.doneButton(micOn) == "Got it")
+        #expect(FirstRun.doneButton(allDone) == "Start talking")
     }
 
     @Test func practiceGoesOnOnceThereIsText() {
@@ -93,7 +129,8 @@ struct FirstRunTests {
         #expect(FirstRun.resume("email", allDone) == .switching)
         var waiting = allDone
         waiting.modelReady = false
-        #expect(FirstRun.resume("email", waiting) == .gettingReady)
+        #expect(FirstRun.resume("email", waiting) == .switching)
+        #expect(FirstRun.resume("gettingReady", waiting) == .gettingReady)
         #expect(FirstRun.resume("done", allDone) == .done)
     }
 

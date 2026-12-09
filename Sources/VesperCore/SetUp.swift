@@ -44,6 +44,13 @@ public struct SetUp: Equatable, Sendable {
     /// Accessibility's own question has been shown (kept across launches): macOS doesn't show
     /// it twice, so the button opens System Settings instead.
     public var askedForAccessibility: Bool
+    /// What this Mac's System Settings calls Accessibility (accessibilityName(macOS:)).
+    public var accessibilityName = "Accessibility"
+
+    /// macOS 27 renamed Accessibility, under Privacy & Security, to Device Control and Data Access.
+    public static func accessibilityName(macOS major: Int) -> String {
+        major >= 27 ? "Device Control and Data Access" : "Accessibility"
+    }
 
     public init(microphone: Microphone, watchingKeys: Bool, accessibilityAllowed: Bool = false,
                 fnKeyDoesNothing: Bool, model: Model, askedForAccessibility: Bool = false) {
@@ -101,44 +108,44 @@ public struct SetUp: Equatable, Sendable {
 
     /// The line under the window's title.
     public var headline: String {
-        if ready { return "You're all set. Try it in the box below." }
+        if ready { return "You're in! Try it in the box below." }
         if needsYou {
             let left = SetUpStep.allCases.filter { state(of: $0) == .needsYou }.count
             return left == 1 ? "One thing to set up, then double-tap Fn and talk." : "\(Self.number(left).capitalisedFirst) things to set up, then double-tap Fn and talk."
         }
-        if model == .failed { return "The speech model couldn't get ready. Check the internet and free space, then try again." }
-        return "Nearly there: the speech model is getting ready."
+        if model == .failed { return "The download stopped. Check your connection and free space, then try again." }
+        return "Almost there. Vesper is tuning in."
     }
 
     public func title(of step: SetUpStep) -> String {
         switch step {
         case .microphone: "Microphone"
-        case .accessibility: needsInputMonitoring ? "Input Monitoring" : "Accessibility"
+        case .accessibility: needsInputMonitoring ? "Input Monitoring" : accessibilityName
         case .fnKey: "The 🌐 Fn key"
-        case .speechModel: "Speech model"
+        case .speechModel: "Tuning in"
         }
     }
 
     /// The sentence under a step's title: why it's needed, or how it stands.
     public func detail(of step: SetUpStep) -> String {
         switch (step, state(of: step)) {
-        case (.microphone, .done): "Allowed. Vesper only listens while you dictate."
+        case (.microphone, .done): "Allowed. Vesper only listens while you talk."
         case (.microphone, _) where microphone == .refused:
-            "Turned off. In System Settings, turn on Vesper under Microphone."
-        case (.microphone, _): "So Vesper can hear you. Your voice never leaves this Mac."
+            "Your mic is off for Vesper. In System Settings, turn on Vesper under Microphone."
+        case (.microphone, _): "So Vesper can hear you. What you say stays on this Mac."
         case (.accessibility, .done): "Allowed, so Fn and pasting work."
         case (.accessibility, _) where needsInputMonitoring:
-            "Accessibility is on, but this Mac also wants Input Monitoring before Vesper can notice the Fn key. In System Settings, turn on Vesper under Input Monitoring."
+            "\(accessibilityName) is on, but this Mac also wants Input Monitoring before Vesper can notice the Fn key. In System Settings, turn on Vesper under Input Monitoring."
         case (.accessibility, _) where askedForAccessibility:
-            "In System Settings, turn on Vesper under Accessibility. This ticks itself once it's on."
-        case (.accessibility, _): "So Vesper can notice the Fn key and paste your words where you're typing."
+            "In System Settings, turn on Vesper under \(accessibilityName). This ticks itself once it's on."
+        case (.accessibility, _): "So Vesper can notice the Fn key and put your words where your cursor is."
         case (.fnKey, .done): "Set to Do Nothing, so Fn is Vesper's."
         case (.fnKey, _):
             "In Keyboard settings, set \u{201C}Press 🌐 key to\u{201D} to Do Nothing, so the emoji picker doesn't open."
-        case (.speechModel, .done): "Ready. It turns speech into text on this Mac."
-        case (.speechModel, .failed): "Couldn't get it ready. Check the internet and that this Mac has free space, then try again."
+        case (.speechModel, .done): "Ready. Vesper turns speech into text right here on this Mac."
+        case (.speechModel, .failed): "The download stopped. Check your connection and that this Mac has free space, then try again."
         // Not "downloading": after an update it's already here and only gets ready for the chip.
-        case (.speechModel, _): "Getting ready. The first time includes a download, so it can take a few minutes."
+        case (.speechModel, _): "Getting ready. A few minutes the first time, as it includes a download."
         }
     }
 

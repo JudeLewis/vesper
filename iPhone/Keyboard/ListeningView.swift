@@ -255,7 +255,7 @@ private struct Words: View {
                     .font(.system(size: 16))
                     .foregroundStyle(isWriting ? .secondary : .primary)
             } else if !isWriting {
-                Text("Tap the tick when you\u{2019}ve finished")
+                Text("Tap \u{2713} when you\u{2019}re done")
                     .font(.system(size: 14))
                     .foregroundStyle(.secondary)
             }

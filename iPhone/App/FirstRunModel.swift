@@ -43,6 +43,21 @@ final class FirstRunModel {
         show(.welcome)
     }
 
+    /// From Home's "Finish setting up" card: back in at the first thing still to do.
+    func carryOn() {
+        isShowing = true
+        began = .now
+        facts = look()
+        show(FirstRun.carryOn(facts))
+    }
+
+    /// Home's card, looked at afresh: nil once the microphone is allowed and the keyboard has
+    /// opened with Full Access.
+    func finishSettingUp() -> FinishSettingUp? {
+        let now = look()
+        return FinishSettingUp(microphone: now.microphone, keyboardOn: now.keyboardOn, keyboardEverOpened: vesper.keyboardOpened != nil)
+    }
+
     /// The keyboard opened the app from another one, so someone's in the middle of dictating.
     /// It's back the next time the app starts, if it isn't finished.
     func getOutOfTheWay() {

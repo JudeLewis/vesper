@@ -1,14 +1,14 @@
 import Foundation
 
-/// How dictations are written (SPEC.md 4.7): the tone for each app on the Mac. The iPhone has four
-/// of them (Tone).
+/// How dictations are written (SPEC.md 4.7): the tone for each app on the Mac. The iPhone has the
+/// first four (Tone), with the same names, symbols and lines; As said and Code are the Mac's own.
+/// Casual (no capital or full stop at the ends) went on 9 Dec 2026, as it was too close to
+/// Low-key: a saved Casual reads as Low-key.
 public enum WritingStyle: String, CaseIterable, Sendable {
     /// Capitals and full stops, tidied by the AI.
     case normal
     /// Capitals, but no full stop at the end: for chats.
     case relaxed
-    /// No capital at the start, no full stop at the end: for chats.
-    case casual
     /// All small letters ("I" and names kept), commas rather than full stops: for quick chats.
     case veryCasual
     /// Ends with an exclamation mark.
@@ -18,29 +18,49 @@ public enum WritingStyle: String, CaseIterable, Sendable {
     /// For code and the command line: no AI, no capital at the start, no full stop at the end.
     case code
 
-    public var title: String {
-        switch self {
-        case .normal: "Polished (capitals and full stops)"
-        case .relaxed: "Relaxed (no full stop at the end)"
-        case .casual: "Casual (no capital or full stop at the ends)"
-        case .veryCasual: "Low-key (small letters, no full stops)"
-        case .bright: "Bright (an exclamation mark at the end)"
-        case .asSaid: "As said (no AI tidy-up)"
-        case .code: "Code (no AI, no capital or full stop)"
-        }
-    }
-
-    /// For the menu item that holds the choice: "Tone in Messages: Relaxed".
-    public var shortName: String {
+    /// Also for the menu item that holds the choice: "Tone in Messages: Relaxed".
+    public var name: String {
         switch self {
         case .normal: "Polished"
         case .relaxed: "Relaxed"
-        case .casual: "Casual"
         case .veryCasual: "Low-key"
         case .bright: "Bright"
         case .asSaid: "As said"
         case .code: "Code"
         }
+    }
+
+    /// What it's for, written the way the tone writes: under its name on the Mac's menu and the
+    /// iPhone's Tone page.
+    public var line: String {
+        switch self {
+        case .normal: "Proper capitals and full stops. For work."
+        case .relaxed: "Capitals, no full stop at the end. For chats"
+        case .veryCasual: "all small letters, barely any punctuation, for your people"
+        case .bright: "Ends on a high. For good news!"
+        case .asSaid: "Exactly as you said it, no AI. For notes"
+        case .code: "For code and the Terminal. No AI, no capital, no full stop"
+        }
+    }
+
+    /// Its place in the sky (an SF Symbol), the same on the Mac and the iPhone.
+    public var symbol: String {
+        switch self {
+        case .normal: "star.fill"
+        case .relaxed: "sun.horizon.fill"
+        case .veryCasual: "moon.fill"
+        case .bright: "sun.max.fill"
+        case .asSaid: "quote.bubble.fill"
+        case .code: "chevron.left.forwardslash.chevron.right"
+        }
+    }
+
+    /// On the Mac only, below a line in its menu: the iPhone has no use for them.
+    public var isMacOnly: Bool { self == .asSaid || self == .code }
+
+    /// A saved choice, with Casual (gone on 9 Dec 2026) read as Low-key.
+    public init?(saved: String) {
+        self.init(rawValue: saved == "casual" ? WritingStyle.veryCasual.rawValue : saved)
     }
 
     /// Whether Apple Intelligence may tidy or fix the words.
@@ -61,19 +81,14 @@ public enum Tone: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    public var name: String { style.shortName }
+    public var name: String { style.name }
 
     /// The name, what it's for, and a message, each written the way the tone writes.
     public var styledName: String { write(name + ".") }
 
-    public var line: String {
-        switch self {
-        case .polished: "Capitals and full stops. For work and email."
-        case .relaxed: "Capitals, but no full stop at the end. For chats"
-        case .lowKey: "small letters and hardly any punctuation, for close friends"
-        case .bright: "Signs off with an exclamation mark. For good news!"
-        }
-    }
+    public var line: String { style.line }
+
+    public var symbol: String { style.symbol }
 
     public var sample: String { write("Hi, are you free on Friday? I\u{2019}d love to catch up.") }
 
@@ -91,12 +106,13 @@ public struct AppStyles: Equatable, Sendable {
     /// Messages and WhatsApp start relaxed (SPEC.md 4.7).
     public static let starting: [String: WritingStyle] = ["com.apple.MobileSMS": .relaxed, "net.whatsapp.WhatsApp": .relaxed]
 
-    /// From saved settings; before 18 Nov 2026 only a list of casual apps was saved.
+    /// From saved settings; before 18 Nov 2026 only a list of casual apps was saved. Casual is
+    /// Low-key now.
     public init(saved: [String: String]?, casualApps: [String]? = nil) {
         if let saved {
-            styles = saved.compactMapValues(WritingStyle.init(rawValue:))
+            styles = saved.compactMapValues(WritingStyle.init(saved:))
         } else if let casualApps {
-            styles = Dictionary(uniqueKeysWithValues: casualApps.map { ($0, WritingStyle.casual) })
+            styles = Dictionary(uniqueKeysWithValues: casualApps.map { ($0, WritingStyle.veryCasual) })
         } else {
             styles = Self.starting
         }
@@ -120,7 +136,7 @@ extension Tidy {
         switch style {
         case .normal, .asSaid: text
         case .relaxed: withoutLastStop(text)
-        case .casual, .code: casual(text, keeping: words)
+        case .code: casual(text, keeping: words)
         case .veryCasual: veryCasual(text, keeping: words)
         case .bright: bright(text)
         }

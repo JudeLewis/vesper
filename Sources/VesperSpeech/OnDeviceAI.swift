@@ -222,7 +222,8 @@ public enum OnDeviceAI {
         }
     }
 
-    /// What to show (the Mac's pill, the iPhone keyboard) when it didn't work.
+    /// What to show (the Mac's pill, the iPhone keyboard) when it didn't work: the same words on
+    /// both (BRAND_GUIDE.md), short enough for the keyboard's bar.
     public static func message(for error: Error) -> String {
         #if os(macOS)
         let settings = "System Settings"
@@ -230,12 +231,12 @@ public enum OnDeviceAI {
         let settings = "Settings"
         #endif
         return switch error as? Problem {
-        case .unavailable: "Command Mode needs Apple Intelligence: \(settings), Apple Intelligence & Siri."
-        case .tooLong: "That's too much text for the on-device AI. Select less and try again."
-        case .refused: "The on-device AI wouldn't do that one."
-        case .tooSlow: "The on-device AI took too long. Try again."
-        case .busy: "Apple Intelligence is busy. Try again in a moment."
-        default: "The on-device AI couldn't do that. Try again."
+        case .unavailable: "This needs Apple Intelligence. Turn it on in \(settings)"
+        case .tooLong: "That's a lot of text. Select less and try again"
+        case .refused: "Apple's AI won't do that one"
+        case .tooSlow: "That took too long. Try again?"
+        case .busy: "Apple Intelligence is busy. Try again in a moment"
+        default: "That didn't work. Try again?"
         }
     }
 }

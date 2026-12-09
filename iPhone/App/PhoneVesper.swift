@@ -329,7 +329,7 @@ final class PhoneVesper {
             } catch {
                 guard number == loadNumber else { return }
                 preparing = nil
-                modelProblem = "Couldn't get the speech model. Check the internet, then try again."
+                modelProblem = "The download stopped. Check your connection and try again."
                 trace("model failed")
             }
             publish()
@@ -388,14 +388,14 @@ final class PhoneVesper {
     func startSession() async -> Bool {
         if sessionOn && mic.isRunning { return true }
         guard await AVAudioApplication.requestRecordPermission() else {
-            micProblem = "Vesper can't use the microphone. Allow it in Settings, then try again."
+            micProblem = "Your mic is off for Vesper. Turn it on in Settings."
             trace("microphone not allowed")
             return false
         }
         do {
             try turnMicOn()
         } catch {
-            micProblem = "Couldn't turn the microphone on."
+            micProblem = "The mic didn't start. Try again in a moment."
             trace("microphone failed to start")
             return false
         }
@@ -751,7 +751,7 @@ final class PhoneVesper {
                 // Whether any words went to the keyboard to type, so it knows part may be there already.
                 let shown = !(liveText?.text.isEmpty ?? true)
                 liveText = nil
-                let problem = final == nil ? (dictation.text.isEmpty ? "Couldn't turn that into text." : "Couldn't write the last few words.") : nil
+                let problem = final == nil ? (dictation.text.isEmpty ? "Couldn't make that out. Try again?" : "Missed the last few words. Say them again?") : nil
                 finish(PhoneResult(id: id, text: dictation.text, problem: problem, pressEnter: dictation.pressEnter, typedLive: shown), said: model.withoutFillers(live.text), seconds: final == nil ? 0 : spoken)
                 UIApplication.shared.endBackgroundTask(background)
                 return
@@ -763,7 +763,7 @@ final class PhoneVesper {
                 trace("read in \(seconds(ContinuousClock.now - began))")
                 if preparing != nil || modelProblem != nil { modelReady() }
             } catch {
-                finish(PhoneResult(id: id, text: "", problem: "Couldn't turn that into text."))
+                finish(PhoneResult(id: id, text: "", problem: "Couldn't make that out. Try again?"))
                 UIApplication.shared.endBackgroundTask(background)
                 return
             }
@@ -794,7 +794,7 @@ final class PhoneVesper {
     /// Command Mode (SPEC.md 9.7): Apple Intelligence's answer to the spoken
     /// instruction. The keyboard adds its own spaces, so none are added here.
     private func answer(_ instruction: String, about selection: String?, id: Int, words: [WordEntry], british: Bool) async -> PhoneResult {
-        guard !instruction.isEmpty else { return PhoneResult(id: id, text: "", problem: "Didn't catch that.") }
+        guard !instruction.isEmpty else { return PhoneResult(id: id, text: "", problem: "Didn't catch that. Try again?") }
         do {
             let text = try await OnDeviceAI.command(
                 instruction, selection: selection, words: words, british: british, addSpace: false)
@@ -832,7 +832,7 @@ final class PhoneVesper {
                 note = nil
             } else if finished.text.isEmpty {
                 lastText = nil
-                note = finished.problem ?? "Didn't catch that."
+                note = finished.problem ?? "Didn't catch that. Try again?"
             } else {
                 lastText = finished.text
                 note = "Copied"

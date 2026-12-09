@@ -15,11 +15,11 @@ struct SettingsView: View {
             VStack(spacing: 12) {
                 Heading("How it writes")
                 Card {
-                    choice("Tidy speech", "Drops um and er", $vesper.tidy)
-                    aiChoice("AI tidy-up", "Punctuation and small slips, with Apple Intelligence", $vesper.aiTidy)
+                    choice("Tidy speech", "Cuts the ums and ers", $vesper.tidy)
+                    aiChoice("AI tidy-up", "Punctuation and small slips, fixed by Apple Intelligence", $vesper.aiTidy)
                     aiChoice("Fix \u{201C}no wait, I mean\u{201D}", "Keeps only what you meant, with Apple Intelligence", $vesper.fixCorrections)
-                    choice("Listen for your dictionary words", "Hears them by their sound. A 98 MB download", $vesper.listensForWords)
-                    choice("Whisper mode", "For speaking quietly", $vesper.whisper)
+                    choice("Listen for your dictionary words", "Gets your names right more often. A 98 MB download", $vesper.listensForWords)
+                    choice("Whisper mode", "For when you can\u{2019}t be loud", $vesper.whisper)
                     HStack {
                         Text("English")
                         Spacer()
@@ -44,12 +44,12 @@ struct SettingsView: View {
                 Heading("Keyboard").padding(.top, 12)
                 Card {
                     choice("Autocorrect", nil, $vesper.autocorrect)
-                    choice("Type as I speak", "Words appear while you talk. Turns AI tidy-up off", $vesper.typeAsISpeak)
-                    choice("Sounds", "As listening starts and stops", $vesper.sounds)
+                    choice("Type as I speak", "Words appear as you talk. Turns AI tidy-up off", $vesper.typeAsISpeak)
+                    choice("Sounds", "A soft chime as it starts and stops", $vesper.sounds)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Keep the mic ready")
-                            Text("After your last dictation, so the keyboard doesn\u{2019}t open Vesper each time")
+                            Text("So the keyboard doesn\u{2019}t bounce you to Vesper every time")
                                 .font(.footnote)
                                 .foregroundStyle(Look.soft)
                         }
@@ -67,12 +67,12 @@ struct SettingsView: View {
                     choice("Listen in the keyboard", "Without opening Vesper (a test)", $vesper.earOn)
                     #endif
                 }
-                Heading("Setting up the keyboard").padding(.top, 12)
+                Heading("Set up the keyboard").padding(.top, 12)
                 Card {
-                    link("Show me, step by step") { firstRun.start() }
+                    link("Walk me through it") { firstRun.start() }
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("1. Tap Open Settings below.\n2. Tap Keyboards.\n3. Turn on Vesper, then Allow Full Access.\n4. In any app, tap 🌐 under the keyboard to switch to Vesper.")
-                        Text("Full Access lets the keyboard and this app share a few small files. Vesper\u{2019}s keyboard sends nothing online.")
+                        Text("1. Tap Open Settings below.\n2. Tap Keyboards.\n3. Turn on Vesper, then Allow Full Access.\n4. In any app, hold 🌐 and pick Vesper.")
+                        Text("Full Access only lets the keyboard talk to this app. It never sends anything online.")
                             .font(.footnote)
                             .foregroundStyle(Look.soft)
                     }

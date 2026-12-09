@@ -101,7 +101,7 @@ final class ScreenshotTests: XCTestCase {
         save("4-dictionary")
 
         vesper.tabBars.buttons["Tone"].tap()
-        XCTAssertTrue(vesper.staticTexts["How your words look once they\u{2019}re written"].waitForExistence(timeout: 10), vesper.debugDescription)
+        XCTAssertTrue(vesper.staticTexts["How your words come out"].waitForExistence(timeout: 10), vesper.debugDescription)
         sleep(1)
         save("5-tone")
         vesper.terminate()

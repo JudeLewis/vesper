@@ -327,7 +327,7 @@ final class KeyboardTalker {
                 apply(edit)
             }
             if live.stopped {
-                show("Typing stopped part way, as the cursor moved. The whole dictation is in Recent in the Vesper app.")
+                show("The cursor moved, so Vesper stopped. It's all in Recent in the app")
                 trace("live typing stopped part way")
             } else {
                 if pressEnter { proxy?.insertText("\n") }
@@ -339,7 +339,7 @@ final class KeyboardTalker {
         case .type where status?.result?.typedLive == true && status?.result?.id != liveRecording:
             // Another keyboard (before it was closed) typed part of it already: typing it all
             // here would double that part.
-            show("Part of it was typed as you spoke. The whole dictation is in Recent in the Vesper app.")
+            show("Some of it typed as you spoke. The rest is in Recent in the app")
             trace("finished text not typed: another keyboard typed part of it")
         case .type(let text, let pressEnter):
             type(dictation: text, pressEnter: pressEnter)
@@ -347,7 +347,7 @@ final class KeyboardTalker {
             // Only over the text that was selected: if the cursor moved meanwhile,
             // the answer would land in the wrong place.
             guard let proxy = keyboard?.textDocumentProxy, proxy.selectedText == commandSelection else {
-                show("The selection changed, so the answer wasn't typed. It's in Recent in the Vesper app.")
+                show("The selection changed, so nothing was swapped. The answer's in Recent")
                 trace("answer not typed: the selection changed")
                 break
             }
@@ -395,7 +395,7 @@ final class KeyboardTalker {
     #if KEYBOARD_MIC
     /// A dictation the keyboard heard and wrote by itself (SPEC.md 9.8).
     private func typeOwn(_ dictation: Dictation) {
-        guard !dictation.text.isEmpty || dictation.pressEnter else { return show("Didn't catch that.") }
+        guard !dictation.text.isEmpty || dictation.pressEnter else { return show("Didn't catch that. Try again?") }
         typing.forget()
         type(dictation: dictation.text, pressEnter: dictation.pressEnter)
         updateShift()
@@ -420,7 +420,7 @@ final class KeyboardTalker {
         switch KeyboardLink.tap(in: state) {
         case .openApp:
             trace("opening the app")
-            if keyboard?.openVesper() != true { show("Open the Vesper app to turn it on.") }
+            if keyboard?.openVesper() != true { show("Open Vesper to switch on the mic") }
         case .send(let kind):
             tapFeel.impactOccurred()
             // The text before the cursor goes with a start (SPEC.md 4.12), for the capital and names.
@@ -453,11 +453,11 @@ final class KeyboardTalker {
         tapFeel.impactOccurred()
         showsMore = false
         guard keyboard?.hasFullAccess == true else {
-            show("Vesper needs Full Access: open the Vesper app and follow Setting up.")
+            show("Turn on Full Access to talk. Open Vesper to see how")
             return
         }
         guard let text = Shared.store?.last(), !text.isEmpty, let proxy = keyboard?.textDocumentProxy else {
-            show("Nothing to type yet.")
+            show("No dictation yet")
             return
         }
         let typed = Tidy.forInsertion(text, after: proxy.documentContextBeforeInput)
@@ -483,14 +483,14 @@ final class KeyboardTalker {
         tapFeel.impactOccurred()
         showsMore = false
         send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .turnOff))
-        show("Microphone off. Tap the mic to turn Vesper on again.")
+        show("Mic off. Tap it to start again")
     }
 
     /// Takes the last dictation back out, if the cursor is still straight after it.
     func undo() {
         tapFeel.impactOccurred()
         guard let proxy = keyboard?.textDocumentProxy, let undo = lastTyped.undo(before: proxy.documentContextBeforeInput) else {
-            show("Nothing to undo.")
+            show("Nothing to undo")
             return
         }
         typing.forget()
@@ -900,7 +900,7 @@ final class KeyboardTalker {
         feelTap()
         clearOffer()
         learn(offer.entry)
-        show("Added. It\u{2019}s in your dictionary.")
+        show("Added to your dictionary")
         trace("added a word to the dictionary")
     }
 
@@ -909,7 +909,7 @@ final class KeyboardTalker {
         guard let offer else { return }
         takeOut(offer.entry)
         dismissOffer(forGood: true)
-        show("Undone. Vesper won\u{2019}t learn it again.")
+        show("Undone. Vesper won\u{2019}t learn that one")
         trace("took a word back out of the dictionary")
     }
 
