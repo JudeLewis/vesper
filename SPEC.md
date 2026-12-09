@@ -549,7 +549,7 @@ Open source under the MIT licence since 30 Nov 2026, at github.com/JudeLewis/ves
 
 ### 10.1 Download (Mac)
 
-- Each release on GitHub has Vesper-<version>.dmg: open it and drag Vesper into Applications. It is signed with a Developer ID and checked by Apple (notarised), so there is no warning: macOS asks once whether to open an app from the internet and says Apple checked it and found nothing harmful. The first release, 0.1, came out on 1 Dec 2026.
+- Each release on GitHub has Vesper-<version>.dmg: open it and drag Vesper into Applications. It is signed with a Developer ID and checked by Apple (notarised), so there is no warning: macOS asks once whether to open an app from the internet and says Apple checked it and found nothing harmful. The first release, 0.1, came out on 1 Dec 2026, and 0.2, the first that updates itself, on 9 Dec 2026.
 - Needs a Mac with Apple silicon and macOS 15 or later. The AI tidy-up, Command Mode and the "no wait" fix need macOS 26 or later with Apple Intelligence on; without it, dictation still works with the fixed rules.
 - On first open, the set-up window (7.5) walks through allowing the microphone and Accessibility (7.1, 7.2), setting the 🌐 key to Do Nothing (7.3), and the speech model's download (Ultra, about 600 MB, once).
 - The README's "Download for Mac" button always gets the newest release: each release also has a copy named plain Vesper.dmg, at github.com/JudeLewis/vesper/releases/latest/download/Vesper.dmg.

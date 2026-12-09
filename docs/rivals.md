@@ -4,6 +4,32 @@ What other dictation apps do, and ideas Vesper could take from them. A scheduled
 
 Ideas only: Vesper never copies another app's code, name, wording or look.
 
+## 9 Dec 2026: on the iPhone App Store
+
+The day Vesper's iPhone app came out: the dictation apps and keyboards on the App Store, from their own pages (US store; prices and ratings as shown that day).
+
+**Paid cloud keyboards, the busiest part.** Wispr Flow (4.8 from 21,000 ratings), Willow, Monologue, Aqua Voice, Typeless and Superwhisper, mostly $12 to $15 a month with a free weekly allowance, and a long tail of smaller copies. Most send the voice to a server. From 19 to 22 Nov 2026, Wispr Flow, Aqua Voice, Superwhisper, Raycast and Granola began dictating inside the keyboard without a jump to their app, through an unofficial route that Apple could close.
+
+**On the phone, like Vesper**
+
+- **VivaDicta**: the closest. Free with no subscription, Whisper and Parakeet on the phone with Apple's on-device model, open source; also Apple Watch, Shortcuts and an optional cloud with your own keys.
+- **Spokenly**: Parakeet and Whisper on the phone, free; its cloud models are paid.
+- **OpenWhispr**: Parakeet through FluidAudio, as Vesper; free on the phone, cloud and meetings paid.
+- **KeyVox**: Whisper and Parakeet on the phone, free with small one-off purchases; says it is open source.
+- Also **Jot Transcribe**, **VoiceInk**, **Murmur Keyboard** (WhisperKit; the name Vesper had until 30 Nov 2026), **Paraspeech** (paid), **Google AI Edge Eloquent** (free and offline, no keyboard yet) and **Aiko** ($24, for recordings and files rather than typing).
+
+**Built in.** Apple's dictation is free and on the phone. iOS 27's Advanced Dictation Preview drops some filler words, but only on iPhone 17 Pro and iPhone Air. Gboard is free and sends the voice to Google.
+
+**Where Vesper stands.** Free, on the phone and open source together is no longer rare: VivaDicta has all three. Still Vesper's own: no cloud choice at all and nothing to buy, a free Mac app alongside, and tones, statistics and the dictionary in one app.
+
+**Ideas worth a look**
+
+1. Decide on dictating in the keyboard with no jump to the app (the test, SPEC.md 9.8), now that five rivals do it.
+2. Say "nothing leaves your iPhone, nothing to buy" plainly at the top of the App Store text: the one thing the others can't say.
+3. Shortcuts and Siri, later (VivaDicta).
+
+Sources: App Store pages for [Wispr Flow](https://apps.apple.com/us/app/id6497229487), [Willow](https://apps.apple.com/us/app/id6753057525), [Monologue](https://apps.apple.com/us/app/id6755956193), [Superwhisper](https://apps.apple.com/us/app/superwhisper/id6471464415), [Aqua Voice](https://apps.apple.com/us/app/id6759074969), [Typeless](https://apps.apple.com/us/app/id6749257650), [Spokenly](https://apps.apple.com/us/app/id6740315592), [VoiceInk](https://apps.apple.com/us/app/id6751431158), [VivaDicta](https://apps.apple.com/us/app/id6758147238), [KeyVox](https://apps.apple.com/us/app/id6760396964), [Jot Transcribe](https://apps.apple.com/us/app/id6766447330), [Murmur Keyboard](https://apps.apple.com/app/id6761157714), [Paraspeech](https://apps.apple.com/us/app/id6760249414), [Google AI Edge Eloquent](https://apps.apple.com/us/app/id6756505519), [Aiko](https://apps.apple.com/us/app/aiko/id1672085276), [Gboard](https://apps.apple.com/us/app/gboard-the-google-keyboard/id1091700242); [OpenWhispr for iPhone](https://openwhispr.com/use-cases/iphone), [Spokenly for iPhone](https://spokenly.app/iphone), [Cult of Mac on dictating in the keyboard](https://www.cultofmac.com/?p=943373), [Wispr Flow on iOS 26.4](https://docs.wisprflow.ai/articles/6269634092-adapting-to-ios-26-4), [9to5Mac on iOS 27's dictation](https://9to5mac.com/2026/06/12/ai-advanced-dictation-preview-ios-27-beta/), [Digital Trends on Willow](https://www.digitaltrends.com/phones/you-no-longer-need-willows-pro-plan-for-unlimited-ai-dictation-on-your-iphone/).
+
 ## 7 Dec 2026: what makes Wispr Flow's iPhone app feel smooth
 
 A map of Wispr Flow on iPhone (2.0.8), from its own guides, App Store page and public write-ups, beside timings from Vesper's trace on an iPhone 16. Flow itself was not timed.
