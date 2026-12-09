@@ -20,10 +20,11 @@ I'm Jude. Apple's dictation kept missing what I said, and I wanted something as 
 - **Works in any app.** Double-tap Fn to start and again to stop, or hold Fn while you talk. The text goes where the cursor is.
 - **Tidied as you'd type it.** Punctuation and capitals, "um" and "er" taken out, numbers as digits ("£250", "3:30"). With Apple Intelligence on, an on-device AI tidy-up fixes the rest, and "Monday, no wait, I mean Tuesday" becomes "Tuesday".
 - **UK or US English**, from your Mac's region to start with.
-- **Your words, spelt right.** A word list for names and jargon, and snippets: say "my email" and get your address.
+- **Your words, spelt right.** Your dictionary for names and jargon, which learns when you put a misheard word right, and snippets: say "my email" and get your address.
 - **Spoken commands.** "New line", "new paragraph", "question mark", and numbered lists from "one, ... two, ... three, ...".
 - **Command Mode.** Select some text, hold Fn and Control, and say "make this friendlier".
-- **A style for each app**, such as casual in Messages.
+- **Spoken edits.** Say "delete all that, let's start again" or "change Monday to Tuesday" while you talk, and Vesper asks before changing anything.
+- **A tone for each app**, such as relaxed in Messages.
 - **Type as I speak**, if you'd rather watch the words appear as you talk.
 - **iPhone too**: an app and a keyboard, which you build yourself (below).
 
@@ -31,16 +32,15 @@ I'm Jude. Apple's dictation kept missing what I said, and I wanted something as 
 
 1. Download [**Vesper.dmg**](https://github.com/JudeLewis/vesper/releases/latest/download/Vesper.dmg) (the [latest release](https://github.com/JudeLewis/vesper/releases/latest)).
 2. Open it and drag **Vesper** into **Applications**, then open Vesper from Applications.
-3. Allow the **microphone** and **Accessibility** when asked (Accessibility lets Vesper see the Fn key and paste).
-4. In **System Settings > Keyboard**, set **"Press 🌐 key to"** to **Do Nothing**. Until then, Vesper's menu (the wave icon in the menu bar) shows a ⚠️ line that opens the setting for you.
-5. The speech model downloads once (about 600 MB); Vesper's menu shows how far it has got. Then double-tap Fn and talk.
+3. Follow Vesper's set-up window. It shows what Vesper needs and why, with a button for each: the **microphone**, **Accessibility** (so Vesper can see the Fn key and paste), the **🌐 key** setting, and the speech model, which downloads once (about 600 MB). Each gets a tick when it's done.
+4. Double-tap Fn and talk.
 
-Needs a Mac with Apple silicon (M1 or later) and macOS 15 or later. The AI tidy-up and Command Mode need macOS 26 or later with Apple Intelligence on; without it, dictation still works with Vesper's own rules. To update, download the new version the same way: your settings and word list are kept.
+Needs a Mac with Apple silicon (M1 or later) and macOS 15 or later. The AI tidy-up and Command Mode need macOS 26 or later with Apple Intelligence on; without it, dictation still works with Vesper's own rules. Vesper checks for a new version about once a day and offers it at the top of its menu, to install with one click; your settings and dictionary are kept. If you have 0.1, which can't check, download the new version the same way as the first time.
 
 ## Privacy
 
 - Audio stays in memory and is never sent anywhere.
-- The internet is used only to download the speech model, once.
+- The internet is used only to download the speech models, once, and about once a day to check GitHub for a new version of Vesper (which can be turned off in Settings).
 - The AI tidy-up uses Apple's on-device model, not a cloud service.
 - Vesper's log holds timings and what it did ("Wrote 84 characters"), never your words.
 
@@ -69,7 +69,7 @@ The app was first called Murmur, and a few hidden ids still use that name (the b
 Once, on the Mac that builds releases:
 
 1. In Xcode, **Settings > Accounts > Manage Certificates**, add a **Developer ID Application** certificate (needs a paid Apple Developer account, and only its Account Holder can make one). If Xcode refuses, make it at [developer.apple.com](https://developer.apple.com/account/resources/certificates/add) instead, with a request from Keychain Access (**Certificate Assistant > Request a Certificate From a Certificate Authority**, saved to disk), and double-click the certificate it gives you.
-2. Make an app-specific password at [account.apple.com](https://account.apple.com) (Sign-In and Security), then run `xcrun notarytool store-credentials vesper-notary --apple-id <your Apple ID> --team-id <your team id>` and paste the password when asked.
+2. Let the release script sign in to Apple for its check. Either make an App Store Connect API key (App Store Connect, **Users and Access > Integrations**), put its `.p8` file in `~/.appstoreconnect/private_keys/`, and write its ids in `scripts/appstore-key` (not committed) as two lines, `KEY_ID=...` and `ISSUER_ID=...`; the iPhone release uses the same key. Or make an app-specific password at [account.apple.com](https://account.apple.com) (Sign-In and Security), then run `xcrun notarytool store-credentials vesper-notary --apple-id <your Apple ID> --team-id <your team id>` and paste the password when asked.
 3. Make the update key that signs automatic updates (Sparkle's): after `swift build`, run `.build/artifacts/sparkle/Sparkle/bin/generate_keys`. It keeps the key in your keychain and prints a public key: put that in `Resources/Info.plist` as `SUPublicEDKey`. Back the key up somewhere safe with `generate_keys -x <file>`: without it, copies already out there can't be updated.
 
 Then raise `CFBundleShortVersionString` in `Resources/Info.plist`, move "Unreleased" in `CHANGELOG.md` under the new version, commit, and run `./scripts/release.sh`. It builds Vesper, signs it, has Apple check it (notarisation), and puts the disk image on GitHub as a release, with the `appcast.xml` that copies of Vesper check for updates. `./scripts/release.sh --check` makes the disk image without sending it anywhere.

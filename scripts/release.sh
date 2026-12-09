@@ -5,7 +5,8 @@
 #
 # Needs, once on this Mac (README, "Making a release"):
 # - a "Developer ID Application" certificate in the keychain (Xcode, Settings, Accounts);
-# - notarytool's login saved in the keychain as "vesper-notary";
+# - a way to sign in to Apple for its check: the App Store Connect API key in scripts/appstore-key
+#   (scripts/apple-key.zsh, as for the iPhone), or a login saved in the keychain as "vesper-notary";
 # - Vesper's update key in the keychain (made once with Sparkle's generate_keys; its public
 #   half is SUPublicEDKey in Resources/Info.plist).
 #
@@ -56,6 +57,16 @@ if ! $CHECK; then
     echo "The update key in this Mac's keychain doesn't match SUPublicEDKey in Resources/Info.plist."
     exit 1
   fi
+  # Apple's check signs in with the App Store Connect API key, as the iPhone release does, or
+  # else with the keychain's "vesper-notary" (which some Macs won't save from a script). Tried
+  # now, before the build.
+  source scripts/apple-key.zsh
+  NOTARY=(--keychain-profile vesper-notary)
+  (( ${#AUTH} )) && NOTARY=(--key "$KEY_FILE" --key-id "$KEY_ID" --issuer "$ISSUER_ID")
+  if ! xcrun notarytool history "${NOTARY[@]}" >/dev/null; then
+    echo "Couldn't sign in to Apple for its check (README, Making a release)."
+    exit 1
+  fi
 fi
 
 IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application/ {print $2; exit}')"
@@ -96,7 +107,7 @@ if $CHECK; then
 fi
 
 echo "Sending it to Apple to be checked (usually a few minutes)…"
-xcrun notarytool submit "$DMG" --keychain-profile vesper-notary --wait
+xcrun notarytool submit "$DMG" "${NOTARY[@]}" --wait
 xcrun stapler staple "$DMG"
 spctl --assess --type open --context context:primary-signature "$DMG"
 

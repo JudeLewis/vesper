@@ -4,14 +4,18 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 
 ## Unreleased
 
+## 0.2 (9 December 2026)
+
+A set-up window, automatic updates, your dictionary and spoken edits. 0.1 can't update itself: download this one from the release and drag it into Applications; your settings and dictionary are kept.
+
 ### Mac
 - A set-up window the first time Vesper opens: what it needs and why (the microphone, Accessibility, the 🌐 key setting and the speech model), one button for each, a tick as each is done, and a box to try a first dictation. macOS's questions now come only when you click Allow.
 - Automatic updates, with Sparkle: about once a day Vesper checks GitHub for a new version, which then waits at the top of the menu and installs with one click. "Check for updates…" in the menu; the daily check can be turned off in Settings.
 - One "⚠️ Finish setting up Vesper…" line in the menu, which opens the set-up window, instead of a line for each thing left.
-- Vesper learns from your corrections: put a misheard word right and, if yours sounds like it, it goes in your word list by itself. The pill says so, and the menu can undo it.
-- Vesper listens for the words in your word list by their sound, so unusual names come out right far more often. A 98 MB download, the first time; in Settings.
+- Vesper learns from your corrections: put a misheard word right and, if yours sounds like it, it goes in your dictionary by itself. The pill says so, and the menu can undo it.
+- Vesper listens for the words in your dictionary by their sound, so unusual names come out right far more often. A 98 MB download, the first time; in Settings.
 - With the Ultra model, words said twice by accident are taken out ("to this, to this version").
-- A word list entry in small letters gets a capital at the start of a sentence.
+- A dictionary word in small letters gets a capital at the start of a sentence.
 - Statistics in the menu: how many words you've dictated, how fast you talk and your day streak. Only the numbers are kept, on the Mac.
 - Tones in place of styles: "Tone in Messages" in the menu now has Relaxed (no full stop at the end) and Bright (an exclamation mark at the end). Normal is now called Polished and Very casual Low-key. Messages and WhatsApp start as Relaxed, unless you've already chosen a style for any app.
 - Spoken edits: say "delete all that, let's start again", "take out that last bit" or "change Monday to Tuesday" while dictating, in your own words. Vesper asks before changing anything: tap Fn for yes, Escape for no. On to start with; in Settings.
@@ -28,6 +32,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Ready for TestFlight and the App Store: privacy manifests, a privacy policy ([PRIVACY.md](PRIVACY.md)) and `scripts/release-phone.sh`.
 - Contributing guide and security policy.
 - A "Download for Mac" button in the README that always gets the newest version (each release also has a plain Vesper.dmg).
+- `scripts/release.sh` signs in to Apple with the App Store Connect API key, as the iPhone release does, when there is one.
 
 ## iPhone 1.0 (9 December 2026)
 
