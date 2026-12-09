@@ -94,8 +94,8 @@ struct HomeView: View {
     private var talkLine: String {
         switch vesper.phase {
         case .idle: "Tap to talk"
-        case .recording: "Listening\u{2026} tap to stop"
-        case .transcribing: "Writing\u{2026}"
+        case .recording: "Listening. Tap to stop"
+        case .transcribing: "Writing"
         }
     }
 

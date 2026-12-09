@@ -11,8 +11,8 @@ final class Recorder {
         case couldNotUseDevice
         var errorDescription: String? {
             switch self {
-            case .noMicrophone: "No microphone found."
-            case .couldNotUseDevice: "Couldn't use the chosen microphone."
+            case .noMicrophone: "No mic found."
+            case .couldNotUseDevice: "Couldn't use the mic you chose."
             }
         }
     }

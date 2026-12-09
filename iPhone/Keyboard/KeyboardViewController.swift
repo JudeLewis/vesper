@@ -327,7 +327,7 @@ final class KeyboardTalker {
                 apply(edit)
             }
             if live.stopped {
-                show("The cursor moved, so Vesper stopped. It's all in Recent in the app")
+                show("The cursor moved, so Vesper stopped. It's all in Recent in Vesper")
                 trace("live typing stopped part way")
             } else {
                 if pressEnter { proxy?.insertText("\n") }
@@ -339,7 +339,7 @@ final class KeyboardTalker {
         case .type where status?.result?.typedLive == true && status?.result?.id != liveRecording:
             // Another keyboard (before it was closed) typed part of it already: typing it all
             // here would double that part.
-            show("Some of it typed as you spoke. The rest is in Recent in the app")
+            show("Some of it typed as you spoke. All of it's in Recent in Vesper")
             trace("finished text not typed: another keyboard typed part of it")
         case .type(let text, let pressEnter):
             type(dictation: text, pressEnter: pressEnter)

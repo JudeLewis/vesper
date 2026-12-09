@@ -72,7 +72,7 @@ struct SettingsView: View {
                     link("Walk me through it") { firstRun.start() }
                     VStack(alignment: .leading, spacing: 10) {
                         Text("1. Tap Open Settings below.\n2. Tap Keyboards.\n3. Turn on Vesper, then Allow Full Access.\n4. In any app, hold 🌐 and pick Vesper.")
-                        Text("Full Access only lets the keyboard talk to this app. It never sends anything online.")
+                        Text("Full Access only lets the keyboard talk to Vesper. It never sends anything online.")
                             .font(.footnote)
                             .foregroundStyle(Look.soft)
                     }

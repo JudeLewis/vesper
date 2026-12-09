@@ -16,7 +16,7 @@ enum IslandButtons {
 }
 
 struct IslandTurnOff: LiveActivityIntent {
-    static let title: LocalizedStringResource = "Turn Vesper's microphone off"
+    static let title: LocalizedStringResource = "Turn off Vesper's mic"
     static let isDiscoverable = false
 
     @MainActor

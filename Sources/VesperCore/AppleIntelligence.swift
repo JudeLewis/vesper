@@ -106,7 +106,7 @@ public enum AppleIntelligence {
     public static let differenceIntro =
         "Vesper turns speech into text on every iPhone. Its tidy-up uses Apple Intelligence, which needs an iPhone 15 Pro or newer."
     public static let works = [
-        "Speech to text, on the phone", "Punctuation you say out loud", "Numbers, times and money",
+        "Speech to text, on your iPhone", "Punctuation you say out loud", "Numbers, times and money",
         "Your dictionary and snippets", "Tones and the keyboard",
     ]
     public static let needsIt = [

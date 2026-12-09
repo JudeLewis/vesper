@@ -109,8 +109,8 @@ A recording stops by itself after 15 minutes and is written out as usual.
 
 ### 3.2 Getting ready
 
-- The model loads when Vesper opens. The menu shows "Getting the speech model ready…" until it's ready (no percentage: 7.5 says why).
-- If you dictate before it's ready, the pill says "Getting the speech model ready" and the text appears once it is.
+- The model loads when Vesper opens. The menu shows "Tuning in. A few minutes the first time." until it's ready (no percentage: 7.5 says why).
+- If you dictate before it's ready, the pill says "Tuning in" and the text appears once it is.
 - If loading fails (no internet on the first run), the menu says so and offers "Try loading the speech model again".
 
 ### 3.3 The microphone
@@ -328,7 +328,7 @@ On the iPhone there's one tone, as a keyboard isn't told which app it's in. It s
 
 - A black capsule at the bottom middle of the screen, above the Dock.
 - Listening: a red dot and 12 white bars that move with your voice.
-- Writing: a small spinner and "Writing" (or "Getting the speech model ready").
+- Writing: a small spinner and "Writing" (or "Tuning in").
 - A question (4.13): what Vesper would change, then "Fn Yes" and "Esc No" drawn as keys, with the pill's edge running out as the time to answer does.
 - Messages show for a few seconds: "Cancelled", "Didn't catch that. Try again?", "Copied. Press ⌘V to paste.", "Vesper is ready. Double-tap Fn to talk.", a word it has learnt (4.2), and problems with the microphone or model.
 - It never takes focus from the app you're typing in and ignores clicks.

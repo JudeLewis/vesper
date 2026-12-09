@@ -309,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             log.notice("Can't record: microphone not allowed")
             commandMode = false
             flow.finished()
-            pill.flash("Vesper needs the microphone. Click the Vesper icon in the menu bar.", seconds: 5)
+            pill.flash("Vesper needs your mic. Click the Vesper icon in the menu bar.", seconds: 5)
             return
         }
         // Only look at the microphones when there's a choice to make.
@@ -334,7 +334,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             log.error("Microphone failed to start: \(error.localizedDescription)")
             commandMode = false
             flow.finished()
-            pill.flash("Couldn't start the microphone.", seconds: 4)
+            pill.flash("The mic didn't start. Try again in a moment.", seconds: 4)
             return
         }
         let front = NSWorkspace.shared.frontmostApplication
@@ -482,7 +482,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Paster.copy(Tidy.forInsertion(dictation.text, pressEnter: dictation.pressEnter))
             pill.flash("Typing stopped part way. The whole dictation is copied.", seconds: 5)
         } else if live.lostTheEnd {
-            pill.flash("Couldn't write the last few words.", seconds: 4)
+            pill.flash("Missed the last few words. Say them again?", seconds: 4)
         } else if text.isEmpty && !dictation.pressEnter {
             pill.flash("Didn't catch that. Try again?", seconds: 1.5)
         } else {
@@ -670,7 +670,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func learnNamesFromContacts() {
         guard !learningNames else { return }
         guard loading == .ready else {
-            pill.flash("The speech model is still getting ready. Try again in a minute.", seconds: 3)
+            pill.flash("Vesper is still tuning in. Try again in a minute.", seconds: 3)
             return
         }
         learningNames = true
@@ -713,7 +713,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 Settings.saveWords(latest)
             }
             log.notice("Added \(added) names from Contacts")
-            pill.flash(added == 0 ? "Checked \(names.count) names: the speech model already gets them right."
+            pill.flash(added == 0 ? "Checked \(names.count) names: Vesper already gets them right."
                        : "Added \(added) names from Contacts. They're in your dictionary.", seconds: 4)
         }
     }
@@ -731,7 +731,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func transcribe(_ samples: [Float], sampleRate: Double, command: Bool = false) {
-        pill.show(.working(loading == .ready ? (command ? "Thinking" : "Writing") : "Getting the speech model ready"))
+        pill.show(.working(loading == .ready ? (command ? "Thinking" : "Writing") : "Tuning in"))
         let model = Settings.model
         let whisper = Settings.whisperMode
         let quiet = Settings.ignoreQuieterVoices && !command
@@ -771,11 +771,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 updateIcon()
                 if command {
                     // An instruction is short and its selection may have changed: just say it again.
-                    pill.flash("Couldn't hear the instruction. Try again.", seconds: 4)
+                    pill.flash("Didn't catch that. Try again?", seconds: 4)
                     return
                 }
                 unsent = (samples, sampleRate)
-                pill.flash("Couldn't turn that into text. Try again from the Vesper menu.", seconds: 5)
+                pill.flash("Couldn't make that out. Try again?", seconds: 5)
             }
         }
     }
@@ -1101,8 +1101,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case (.recording, _) where flow.paused: "Paused. Tap Fn to carry on, double-tap to finish."
         case (.recording, _): "Listening. Double-tap Fn to finish, Esc to cancel."
         case (.transcribing, _): "Writing…"
-        case (.idle, .loading): "Getting the speech model ready…"
-        case (.idle, .failed): "Couldn't load the speech model. Check the internet."
+        case (.idle, .loading): "Tuning in. A few minutes the first time."
+        case (.idle, .failed): "The download stopped. Check your connection and try again."
         case (.idle, .ready): Settings.holdToTalk ? "Ready. Double-tap or hold Fn to talk." : "Ready. Double-tap Fn to talk."
         }
     }
