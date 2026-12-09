@@ -54,7 +54,7 @@ A KEYBOARD THAT TYPES TOO
 Vesper's keyboard looks and feels like your iPhone's own, with letters, numbers, emoji, autocorrect, next-word suggestions and swipe typing, so you needn't switch keyboards. It keeps nothing you type.
 
 HOW IT WORKS
-iOS doesn't let keyboards use the microphone, so the Vesper app listens while the keyboard types. Tap the mic on the keyboard and Vesper opens to turn the microphone on; tap ◀ at the top left to go back to your app. It then stays on for 10 minutes after your last dictation, so you can keep dictating straight from the keyboard.
+iOS doesn't let keyboards use the microphone, so the Vesper app listens while the keyboard types. Tap the mic on the keyboard and Vesper opens to turn the microphone on; tap ◀ at the top left to go back to your app. It then stays on for 10 minutes after your last dictation (or an hour, or until you turn it off, in Settings), so you can keep dictating straight from the keyboard.
 
 The first time you open Vesper, it downloads its speech model (about 600 MB, best on Wi-Fi) and gets it ready for your iPhone, which takes a few minutes.
 
@@ -74,7 +74,7 @@ Vesper is a dictation keyboard. No account or sign-in is needed.
 1. Open Vesper. It downloads its speech model (about 600 MB) and then prepares it for this iPhone's chip, which can take a few minutes the first time. Please wait for "Ready".
 2. Follow "Setting up the keyboard" in the app's Settings tab: Settings, Keyboards, turn on Vesper and Allow Full Access. Full Access is needed only so the keyboard and the app can share small files in their App Group (the request to start, and the finished text). The keyboard sends nothing over the network.
 3. In any app (Notes, say), switch to the Vesper keyboard with the globe key and tap the mic. iOS doesn't allow keyboards to use the microphone, so the keyboard opens the Vesper app, which turns the microphone on and says to tap ◀ to go back; this is the same approach other dictation keyboards use. Talk, then tap the tick: the text is typed.
-4. The app keeps the microphone on in the background (audio background mode) for up to 10 minutes after the last dictation, so the next one can start straight from the keyboard. The orange indicator shows while it's on, the app shows the session, and it can be ended from the app or the keyboard. Audio is never stored or sent.
+4. The app keeps the microphone on in the background (audio background mode) for 10 minutes after the last dictation (the user can choose 1 hour, or until they turn it off), so the next one can start straight from the keyboard. The orange indicator shows while it's on, the app shows the session, and it can be ended from the app or the keyboard. Audio is never stored or sent.
 
 The keyboard works without Full Access as an ordinary keyboard (letters, numbers, punctuation, autocorrect, the globe key); dictation needs it.
 

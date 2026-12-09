@@ -46,6 +46,23 @@ struct SettingsView: View {
                     choice("Autocorrect", nil, $vesper.autocorrect)
                     choice("Type as I speak", "Words appear while you talk. Turns AI tidy-up off", $vesper.typeAsISpeak)
                     choice("Sounds", "As listening starts and stops", $vesper.sounds)
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Keep the mic ready")
+                            Text("After your last dictation, so the keyboard doesn\u{2019}t open Vesper each time")
+                                .font(.footnote)
+                                .foregroundStyle(Look.soft)
+                        }
+                        Spacer()
+                        Picker("Keep the mic ready", selection: $vesper.micReady) {
+                            ForEach(MicReady.allCases, id: \.self) { Text($0.name).tag($0) }
+                        }
+                        .labelsHidden()
+                        .tint(Look.soft)
+                        .padding(.trailing, -12)
+                    }
+                    .padding(.vertical, -6)
+                    .row()
                     #if KEYBOARD_MIC
                     choice("Listen in the keyboard", "Without opening Vesper (a test)", $vesper.earOn)
                     #endif

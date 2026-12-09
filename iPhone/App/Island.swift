@@ -7,6 +7,8 @@ import VesperCore
 final class Island {
     private var activity: Activity<IslandAttributes>?
     private var shown: IslandGlance?
+    /// When what's shown goes stale, unless it's said again.
+    private var staleAt: Date?
     /// So changes arrive in order.
     private var last: Task<Void, Never>?
 
@@ -25,9 +27,24 @@ final class Island {
         }
     }
 
-    /// Nil once the microphone is off. Only does anything when it's changed.
+    /// Nil once the microphone is off. Only does anything when it's changed, or when it's
+    /// about to go stale while the app is still running (with the microphone ready for long).
     func show(_ glance: IslandGlance?) {
-        guard glance != shown else { return }
+        let now = Date.now
+        // iOS ends one after 8 hours, which a long session can pass: it's taken off the Lock
+        // Screen, and a new one starts with the next change or when the app is next on screen.
+        if let activity, activity.activityState == .ended {
+            end(activity)
+            self.activity = nil
+            shown = nil
+        }
+        if glance == shown {
+            guard let glance, let activity, let staleAt, glance.shouldRenew(staleAt: staleAt, now: now) else { return }
+            let content = ActivityContent(state: glance, staleDate: glance.stale(saidAt: now))
+            self.staleAt = content.staleDate
+            inTurn { await activity.update(content) }
+            return
+        }
         shown = glance
         guard let glance else {
             if let activity {
@@ -37,9 +54,11 @@ final class Island {
                 inTurn { UIApplication.shared.endBackgroundTask(background) }
             }
             activity = nil
+            staleAt = nil
             return
         }
-        let content = ActivityContent(state: glance, staleDate: glance.stale(saidAt: .now))
+        let content = ActivityContent(state: glance, staleDate: glance.stale(saidAt: now))
+        staleAt = content.staleDate
         if let activity {
             inTurn { await activity.update(content) }
         } else {

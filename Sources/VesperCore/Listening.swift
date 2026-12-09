@@ -48,24 +48,36 @@ public struct IslandGlance: Codable, Hashable, Sendable {
     public var phase: DictationPhase
     /// When this recording began.
     public var since: Date?
-    /// When the microphone goes off by itself.
-    public var endsAt: Date
+    /// When the microphone goes off by itself; nil if it stays on until it's turned off.
+    public var endsAt: Date?
+
+    /// It's told again this often while nothing changes, so it can go stale soon after iOS
+    /// closes the app, however long the microphone stays ready.
+    public static let freshFor: TimeInterval = 15 * 60
+    /// How long before going stale it's told again.
+    public static let renewBefore: TimeInterval = 5 * 60
 
     /// Nil when the microphone is off.
     public init?(session: PhoneSession, phase: DictationPhase, since: Date?) {
-        guard let endsAt = session.endsAt else { return nil }
+        guard session.isOn else { return nil }
         self.phase = phase
         self.since = phase == .recording ? since : nil
-        self.endsAt = endsAt
+        self.endsAt = session.endsAt
     }
 
     /// If the app hasn't said anything newer by then, iOS has closed it and the microphone is off.
     public func stale(saidAt now: Date) -> Date {
         switch phase {
-        case .idle: endsAt.addingTimeInterval(30)
+        case .idle: min(endsAt ?? .distantFuture, now.addingTimeInterval(Self.freshFor)).addingTimeInterval(30)
         case .recording: (since ?? now).addingTimeInterval(PhoneSession.longestRecording + 30)
         // Long enough for the speech model to get ready first.
         case .transcribing: now.addingTimeInterval(PhoneSession.idleLimit)
         }
+    }
+
+    /// Unchanged, but close to going stale while the app is still running: said again, with a
+    /// later stale time. Not when that time wouldn't move, as near the end of a session.
+    public func shouldRenew(staleAt: Date, now: Date) -> Bool {
+        now >= staleAt.addingTimeInterval(-Self.renewBefore) && stale(saidAt: now) > staleAt
     }
 }

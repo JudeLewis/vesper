@@ -95,8 +95,10 @@ private struct Words: View {
                 Group {
                     if let since = glance.since {
                         Timer(since: since).multilineTextAlignment(.leading)
+                    } else if glance.phase == .idle, let endsAt = glance.endsAt {
+                        Text("Goes off by itself at \(Text(endsAt, style: .time))")
                     } else if glance.phase == .idle {
-                        Text("Goes off by itself at \(Text(glance.endsAt, style: .time))")
+                        Text("On until you turn it off")
                     }
                 }
                 .font(.subheadline)

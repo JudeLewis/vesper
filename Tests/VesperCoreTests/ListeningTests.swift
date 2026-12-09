@@ -88,6 +88,35 @@ struct IslandTests {
         // Writing after a recording longer than the session's ten minutes.
         #expect(try stale(.transcribing, saidAt: now.addingTimeInterval(14 * 60)) > 60)
     }
+
+    @Test func untilItsTurnedOffThereIsNoEndToShow() throws {
+        var session = PhoneSession(keepFor: MicReady.untilOff.limit)
+        session.start(at: now)
+        let glance = try #require(IslandGlance(session: session, phase: .idle, since: nil))
+        #expect(glance.endsAt == nil)
+        // Still goes stale if iOS closes the app.
+        #expect(glance.stale(saidAt: now) == now.addingTimeInterval(IslandGlance.freshFor + 30))
+    }
+
+    /// With the microphone ready for long, it's told again before it goes stale, so it only
+    /// says "Vesper is off" if the app has really gone.
+    @Test func itIsToldAgainBeforeGoingStale() throws {
+        var long = PhoneSession(keepFor: MicReady.oneHour.limit)
+        long.start(at: now)
+        let glance = try #require(IslandGlance(session: long, phase: .idle, since: nil))
+        let staleAt = glance.stale(saidAt: now)
+        #expect(!glance.shouldRenew(staleAt: staleAt, now: now.addingTimeInterval(60)))
+        let soon = staleAt.addingTimeInterval(-IslandGlance.renewBefore)
+        #expect(glance.shouldRenew(staleAt: staleAt, now: soon))
+        #expect(glance.stale(saidAt: soon) > staleAt)
+        #expect(IslandGlance.renewBefore > KeyboardLink.heartbeatEvery * 2)
+
+        // Ten minutes: it goes stale when the session ends, so it's never told again.
+        let short = try #require(IslandGlance(session: session, phase: .idle, since: nil))
+        let shortStale = short.stale(saidAt: now)
+        #expect(shortStale == now.addingTimeInterval(PhoneSession.idleLimit + 30))
+        #expect(!short.shouldRenew(staleAt: shortStale, now: now.addingTimeInterval(9 * 60)))
+    }
 }
 
 @Suite("9.2 The Vesper keyboard: the Milky Way")

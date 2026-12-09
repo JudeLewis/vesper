@@ -48,6 +48,17 @@ final class PhoneVesper {
     var british: Bool { didSet { defaults.set(british, forKey: "british"); tellKeyboard() } }
     /// As listening starts and stops (SPEC.md 9.2).
     var sounds: Bool { didSet { defaults.set(sounds, forKey: "sounds"); publish() } }
+    /// How long the microphone stays ready after the last dictation (SPEC.md 9.3). A change
+    /// counts from the last dictation, so a shorter one can end the session at the next heartbeat.
+    var micReady: MicReady {
+        didSet {
+            guard micReady != oldValue else { return }
+            defaults.set(micReady.rawValue, forKey: "micReady")
+            session.keepFor = micReady.limit
+            trace("microphone ready for: \(micReady.rawValue)")
+            publish()
+        }
+    }
     /// Autocorrect and word suggestions on the keyboard (SPEC.md 9.2).
     var autocorrect: Bool { didSet { defaults.set(autocorrect, forKey: "autocorrect"); tellKeyboard() } }
     /// "Monday, no wait, I mean Tuesday" becomes "Tuesday" (SPEC.md 4.8).
@@ -150,6 +161,9 @@ final class PhoneVesper {
         british = defaults.bool(forKey: "british")
         autocorrect = defaults.bool(forKey: "autocorrect")
         sounds = defaults.bool(forKey: "sounds")
+        let ready = MicReady(saved: defaults.string(forKey: "micReady"))
+        micReady = ready
+        session = PhoneSession(keepFor: ready.limit)
         fixCorrections = defaults.bool(forKey: "fixCorrections")
         whisper = defaults.bool(forKey: "whisper")
         listensForWords = defaults.bool(forKey: "listensForWords")
@@ -463,7 +477,7 @@ final class PhoneVesper {
         // Apple Intelligence may finish downloading, or be turned off, while the app is in the background.
         checkAI()
         if session.shouldEnd(at: .now, phase: flow.phase) {
-            endSession("10 minutes unused")
+            endSession("unused for \(micReady.rawValue)")
         } else if flow.phase == .idle && !mic.isRunning {
             // The microphone stopped without telling us: start it again, or end
             // the session so the keyboard knows to open the app.

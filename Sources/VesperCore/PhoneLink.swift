@@ -172,10 +172,6 @@ public enum KeyboardState: Equatable, Sendable {
 public enum AppGettingReady {
     public static let explanation =
         "The first time, and after each update, this takes a few minutes. Keep this screen open; it stays awake by itself."
-
-    /// Once the model is ready, with the keyboard's session on. It starts with "Ready", as the
-    /// card and the keyboard say to wait until it says Ready.
-    public static let sessionOn = "Ready. Keyboard on: it turns off 10 minutes after your last dictation."
 }
 
 /// Keeping the iPhone's screen on (SPEC.md 9.1 and 9.4): you don't touch it while you talk,
@@ -341,19 +337,80 @@ public struct LastTyped: Equatable, Sendable {
     }
 }
 
+/// How long the microphone stays ready after the last dictation (SPEC.md 9.3), chosen in the
+/// app's Settings. Longer means fewer trips to the app from the keyboard, with the orange dot
+/// showing all the while and a little more battery used.
+public enum MicReady: String, CaseIterable, Sendable {
+    case tenMinutes, oneHour, untilOff
+
+    /// Where a new copy starts.
+    public static let standard = MicReady.tenMinutes
+
+    /// Nil: until it's turned off.
+    public var limit: TimeInterval? {
+        switch self {
+        case .tenMinutes: 10 * 60
+        case .oneHour: 60 * 60
+        case .untilOff: nil
+        }
+    }
+
+    /// In the Settings choice.
+    public var name: String {
+        switch self {
+        case .tenMinutes: "10 minutes"
+        case .oneHour: "1 hour"
+        case .untilOff: "Until I turn it off"
+        }
+    }
+
+    /// Home, while a session is on. It starts with "Ready", as the getting-ready card and the
+    /// keyboard say to wait until the app says Ready.
+    public var homeLine: String {
+        switch self {
+        case .tenMinutes: "Ready. Keyboard on: it turns off 10 minutes after your last dictation."
+        case .oneHour: "Ready. Keyboard on: it turns off an hour after your last dictation."
+        case .untilOff: "Ready. Keyboard on until you turn it off."
+        }
+    }
+
+    /// The end of the first run, with the keyboard's session on.
+    public var firstRunLine: String {
+        switch self {
+        case .tenMinutes: "Vesper is on for the next 10 minutes, so have a go now."
+        case .oneHour: "Vesper is on for the next hour, so have a go now."
+        case .untilOff: "Vesper is on until you turn it off, so have a go now."
+        }
+    }
+
+    /// The saved choice, or where a new copy starts.
+    public init(saved: String?) {
+        self = saved.flatMap(MicReady.init(rawValue:)) ?? .standard
+    }
+}
+
 /// A keyboard session: the microphone stays on so Talk works without opening
-/// the app each time. It ends after 10 minutes without a dictation.
+/// the app each time. It ends a while after the last dictation (MicReady), or never by itself.
 public struct PhoneSession: Equatable, Sendable {
+    /// While the speech model gets ready for a dictation that has finished.
     public static let idleLimit: TimeInterval = 10 * 60
     /// A recording stops by itself after this long.
     public static let longestRecording: TimeInterval = 15 * 60
 
     public private(set) var lastUsed: Date?
+    /// How long it stays on after the last dictation; nil until it's turned off.
+    public var keepFor: TimeInterval?
 
-    public init() {}
+    public init(keepFor: TimeInterval? = MicReady.standard.limit) {
+        self.keepFor = keepFor
+    }
 
     public var isOn: Bool { lastUsed != nil }
-    public var endsAt: Date? { lastUsed?.addingTimeInterval(Self.idleLimit) }
+    /// Nil when it's off, or on until it's turned off.
+    public var endsAt: Date? {
+        guard let keepFor else { return nil }
+        return lastUsed?.addingTimeInterval(keepFor)
+    }
 
     public mutating func start(at now: Date) { lastUsed = now }
     public mutating func used(at now: Date) { if isOn { lastUsed = now } }

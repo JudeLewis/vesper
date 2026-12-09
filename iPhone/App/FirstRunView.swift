@@ -205,7 +205,7 @@ struct FirstRunView: View {
                 .font(.footnote)
             }
             if run.step == .done, run.facts.keyboardOpened, vesper.sessionOn {
-                Text("Vesper is on for the next 10 minutes, so have a go now.").font(.footnote)
+                Text(vesper.micReady.firstRunLine).font(.footnote)
             }
             if let button { big(button.label, action: button.action) }
         }

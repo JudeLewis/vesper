@@ -113,7 +113,7 @@ struct HomeView: View {
         aiNotice
         if vesper.sessionOn, vesper.preparing == nil {
             Card {
-                Text(AppGettingReady.sessionOn).row()
+                Text(vesper.micReady.homeLine).row()
                 link("Turn off now") { vesper.endSession("turned off in the app") }
             }
         }

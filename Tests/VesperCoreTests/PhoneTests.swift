@@ -51,7 +51,7 @@ struct AppGettingReadyTests {
     /// The card and the keyboard say to wait until it says Ready; with the keyboard's session
     /// on, the line must still start with it.
     @Test func withTheKeyboardOnItStillSaysReady() {
-        #expect(AppGettingReady.sessionOn.hasPrefix("Ready."))
+        for ready in MicReady.allCases { #expect(ready.homeLine.hasPrefix("Ready.")) }
     }
 }
 
@@ -233,6 +233,50 @@ struct PhoneSessionTests {
         #expect(!session.shouldEnd(at: late, phase: .recording))
         #expect(!session.shouldEnd(at: late, phase: .transcribing))
         #expect(session.shouldEnd(at: late, phase: .idle))
+    }
+
+    @Test func aNewCopyKeepsTheMicReadyForTenMinutes() {
+        #expect(MicReady(saved: nil) == .tenMinutes)
+        #expect(MicReady(saved: "something old") == .tenMinutes)
+        #expect(MicReady(saved: "oneHour") == .oneHour)
+        #expect(MicReady.standard.limit == 600)
+        #expect(PhoneSession().keepFor == 600)
+    }
+
+    @Test func anHourIsAnHourAfterTheLastDictation() throws {
+        var session = PhoneSession(keepFor: try #require(MicReady.oneHour.limit))
+        session.start(at: now)
+        #expect(!session.shouldEnd(at: now.addingTimeInterval(3599), phase: .idle))
+        #expect(session.shouldEnd(at: now.addingTimeInterval(3600), phase: .idle))
+        session.used(at: now.addingTimeInterval(1800))
+        #expect(session.endsAt == now.addingTimeInterval(5400))
+    }
+
+    @Test func untilItsTurnedOffItNeverEndsByItself() {
+        var session = PhoneSession(keepFor: MicReady.untilOff.limit)
+        session.start(at: now)
+        #expect(session.isOn)
+        #expect(session.endsAt == nil)
+        #expect(!session.shouldEnd(at: now.addingTimeInterval(7 * 24 * 3600), phase: .idle))
+        session.end()
+        #expect(!session.isOn)
+    }
+
+    /// A shorter choice counts from the last dictation, so it can end a session at once.
+    @Test func aNewChoiceCountsFromTheLastDictation() {
+        var session = PhoneSession(keepFor: MicReady.oneHour.limit)
+        session.start(at: now)
+        session.used(at: now.addingTimeInterval(300))
+        session.keepFor = MicReady.tenMinutes.limit
+        #expect(!session.shouldEnd(at: now.addingTimeInterval(899), phase: .idle))
+        #expect(session.shouldEnd(at: now.addingTimeInterval(900), phase: .idle))
+    }
+
+    @Test func theWordsMatchTheChoice() {
+        #expect(Set(MicReady.allCases.map(\.name)).count == MicReady.allCases.count)
+        #expect(!MicReady.untilOff.homeLine.contains("minutes"))
+        #expect(!MicReady.untilOff.firstRunLine.contains("next"))
+        #expect(MicReady.oneHour.firstRunLine.contains("hour"))
     }
 
     @Test func usingItWhileOffDoesNotTurnItOn() {
