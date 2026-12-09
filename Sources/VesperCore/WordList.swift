@@ -25,6 +25,39 @@ extension WordEntry {
     }
 }
 
+extension WordEntry {
+    /// A word or name selected in another app, to add from the Mac's menu (SPEC.md 4.2): without the
+    /// spaces, quotes and punctuation around it. Nil for nothing, or for more than a name: over four
+    /// words or 40 letters, or more than one line.
+    public static func fromSelection(_ text: String) -> WordEntry? {
+        let around = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"'\u{201C}\u{201D}\u{2018}\u{2019}()[]{}<>.,;:!?\u{2026}*_"))
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).contains(where: \.isNewline) else { return nil }
+        let words = text.trimmingCharacters(in: around).split(whereSeparator: \.isWhitespace)
+        let word = words.joined(separator: " ")
+        guard !word.isEmpty, words.count <= 4, word.count <= 40, word.contains(where: \.isLetter) else { return nil }
+        return fromForm(written: word, heard: "")
+    }
+}
+
+/// What the Mac's menu offers for a selected word (SPEC.md 4.2).
+public enum SelectedWord: Equatable, Sendable {
+    case add(WordEntry)
+    case known(String)
+
+    /// Nil when nothing is selected, or it isn't a word or name.
+    public init?(_ selection: String?, list: [WordEntry]) {
+        guard let selection, let entry = WordEntry.fromSelection(selection) else { return nil }
+        self = list.contains { $0.written == entry.written } ? .known(entry.written) : .add(entry)
+    }
+
+    public var title: String {
+        switch self {
+        case .add(let entry): "Add \u{201C}\(entry.written)\u{201D} to your dictionary"
+        case .known(let word): "\u{201C}\(word)\u{201D} is in your dictionary"
+        }
+    }
+}
+
 /// The user's own word list, kept as a plain text file they edit in TextEdit.
 ///
 /// Each line is either a word or name to always write exactly as typed

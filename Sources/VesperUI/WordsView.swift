@@ -1,91 +1,357 @@
 import VesperCore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
-/// The word list and snippets (SPEC.md 4.2 and 4.5), for the Mac window. The iPhone has its own page
-/// for them, with the same forms.
+#if os(macOS)
+/// The Mac's dictionary window (SPEC.md 4.2 and 4.5): a word added in one line, newest first, under
+/// a sunset. The iPhone has its own page for them, with the same forms for changing one.
 public struct WordsView: View {
     @Bindable var model: WordsModel
+    /// Words Vesper learnt from corrections lately, which can be undone here.
+    @State private var learnt: [WordEntry]
+    let forget: (WordEntry) -> Void
     @State private var tab = Tab.words
+    @State private var search = ""
+    @State private var written = ""
+    @State private var heard = ""
+    @State private var trigger = ""
+    @State private var saved = ""
+    @State private var note: Note?
+    @State private var hovered: UUID?
     @State private var editingWord: WordRow?
     @State private var editingSnippet: Snippet?
     @State private var fixing = false
+    @FocusState private var focus: Box?
 
     enum Tab: String, CaseIterable {
-        case words = "Word list"
+        case words = "Words"
         case snippets = "Snippets"
     }
 
-    public init(model: WordsModel) {
+    enum Box: Hashable { case written, heard, trigger, saved }
+
+    /// What the line under the boxes says after Add.
+    struct Note: Equatable {
+        let text: String
+        let isGood: Bool
+    }
+
+    public init(model: WordsModel, learnt: [WordEntry] = [], forget: @escaping (WordEntry) -> Void = { _ in }) {
         self.model = model
+        _learnt = State(initialValue: learnt)
+        self.forget = forget
     }
 
     public var body: some View {
-        List {
+        VStack(spacing: 0) {
+            header
+            switch tab {
+            case .words: wordsPage
+            case .snippets: snippetsPage
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .wordForms(model, word: $editingWord, snippet: $editingSnippet, fixing: $fixing)
+        .onChange(of: tab) {
+            search = ""
+            note = nil
+            focus = tab == .words ? .written : .trigger
+        }
+        .onAppear { focus = .written }
+    }
+
+    // MARK: The sunset at the top
+
+    private var header: some View {
+        HStack(alignment: .bottom, spacing: 16) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(tab == .words ? "Your dictionary" : "Your snippets")
+                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                Text(tab == .words
+                     ? "Vesper writes these exactly as you type them. \(Self.count(model.rows.count, "word"))."
+                     : "Say the phrase and Vesper writes the saved text. \(Self.count(model.snippets.count, "snippet")).")
+                    .font(.callout)
+                    .foregroundStyle(.white.opacity(0.82))
+            }
+            .foregroundStyle(.white)
+            Spacer(minLength: 0)
             Picker("Show", selection: $tab) {
                 ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .listRowBackground(Color.clear)
-
-            switch tab {
-            case .words: words
-            case .snippets: snippetList
-            }
+            .fixedSize()
+            .environment(\.colorScheme, .dark)
         }
-        .wordForms(model, word: $editingWord, snippet: $editingSnippet, fixing: $fixing)
+        .padding(.horizontal, 24)
+        .padding(.top, 20)
+        .padding(.bottom, 18)
+        .background { Self.sunset.ignoresSafeArea(edges: .top) }
     }
 
-    @ViewBuilder private var words: some View {
-        Section {
-            Button { editingWord = WordRow() } label: { Label("Add a word", systemImage: "plus.circle.fill") }
-            Button { fixing = true } label: { Label("Add a fix from a recent dictation", systemImage: "wand.and.stars") }
-        } footer: {
-            Text("Vesper always writes these exactly as you type them. Add what it hears wrongly to fix it.")
+    static func count(_ number: Int, _ thing: String) -> String { "\(number) \(thing)\(number == 1 ? "" : "s")" }
+
+    // MARK: Words
+
+    private var wordsPage: some View {
+        let entry = WordEntry.fromForm(written: written, heard: heard)
+        let canAdd = entry != nil && !written.trimmingCharacters(in: .whitespaces).isEmpty
+        return VStack(alignment: .leading, spacing: 0) {
+            addRow(
+                first: box("Word or name", text: $written, at: .written, submit: addWord),
+                second: box("Sounds like (optional)", text: $heard, at: .heard, symbol: "ear", submit: addWord),
+                canAdd: canAdd, add: addWord,
+                hint: "Type a word and press Return. The second box is optional: what Vesper hears when it gets it wrong.")
+            listTop(count: model.rows.count, things: "words") {
+                Button { fixing = true } label: { Label("Fix a word from a recent dictation", systemImage: "wand.and.stars") }
+                    .buttonStyle(.plain)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(Self.accent)
+            }
+            let rows = model.rows.reversed().filter { matches($0.written, $0.heard) }
+            listing(empty: rows.isEmpty ? (search.isEmpty ? "No words yet. Add the names and words Vesper gets wrong." : "Nothing found.") : nil) {
+                ForEach(rows) { row in wordLine(row) }
+            }
         }
-        Section {
-            if model.rows.isEmpty { Text("No words yet.").foregroundStyle(.secondary) }
-            ForEach(model.rows) { row in
-                Button { editingWord = row } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.written.isEmpty ? "Remove \u{201C}\(row.heard)\u{201D}" : row.written)
-                            .font(.body.weight(.medium)).foregroundStyle(.primary)
-                        if !row.heard.isEmpty, !row.written.isEmpty {
-                            Text("when it hears \u{201C}\(row.heard)\u{201D}").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
+        .onChange(of: written) { _, new in if !new.isEmpty { note = nil } }
+        .onChange(of: heard) { _, new in if !new.isEmpty { note = nil } }
+    }
+
+    private func addWord() {
+        guard !written.trimmingCharacters(in: .whitespaces).isEmpty, let entry = WordEntry.fromForm(written: written, heard: heard) else { return }
+        if model.add(entry) {
+            written = ""
+            heard = ""
+            search = ""
+            note = Note(text: "Added \u{201C}\(entry.written)\u{201D}.", isGood: true)
+        } else {
+            note = Note(text: "\u{201C}\(entry.written)\u{201D} is in your dictionary already.", isGood: false)
+        }
+        focus = .written
+    }
+
+    private func wordLine(_ row: WordRow) -> some View {
+        let title = row.written.isEmpty ? "Remove \u{201C}\(row.heard)\u{201D}" : row.written
+        let wasLearnt = row.entry.map(learnt.contains) ?? false
+        return line(id: row.id, title: title,
+                    detail: row.heard.isEmpty || row.written.isEmpty ? nil : "when it hears \u{201C}\(row.heard)\u{201D}",
+                    symbol: "ear", open: { editingWord = row }, delete: { model.delete(row) }) {
+            if wasLearnt, let entry = row.entry {
+                Text("Learnt from a correction")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .foregroundStyle(Self.accent)
+                    .background(Self.accent.opacity(0.14), in: .capsule)
+                Button("Undo") {
+                    learnt.removeAll { $0 == entry }
+                    forget(entry)
+                }
+                    .buttonStyle(.plain)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(Self.accent)
+                    .accessibilityLabel("Undo learning \(entry.written)")
+            }
+        }
+    }
+
+    // MARK: Snippets
+
+    private var snippetsPage: some View {
+        let canAdd = !trigger.trimmingCharacters(in: .whitespaces).isEmpty && !saved.isEmpty
+        return VStack(alignment: .leading, spacing: 0) {
+            addRow(
+                first: box("When you say", text: $trigger, at: .trigger, submit: addSnippet),
+                second: box("Write", text: $saved, at: .saved, submit: addSnippet),
+                canAdd: canAdd, add: addSnippet,
+                hint: "Say the phrase and Vesper writes the saved text instead. For longer text, click a snippet to change it.")
+            listTop(count: model.snippets.count, things: "snippets") { EmptyView() }
+            let found = model.snippets.reversed().filter { matches($0.trigger, $0.text) }
+            listing(empty: found.isEmpty ? (search.isEmpty ? "No snippets yet. Try \u{201C}my email\u{201D}." : "Nothing found.") : nil) {
+                ForEach(found) { item in
+                    line(id: item.id, title: "\u{201C}\(item.trigger)\u{201D}", detail: item.text, symbol: nil,
+                         open: { editingSnippet = item }, delete: { model.delete(item) }) { EmptyView() }
+                }
+            }
+        }
+        .onChange(of: trigger) { _, new in if !new.isEmpty { note = nil } }
+        .onChange(of: saved) { _, new in if !new.isEmpty { note = nil } }
+    }
+
+    private func addSnippet() {
+        let phrase = trigger.trimmingCharacters(in: .whitespaces)
+        guard !phrase.isEmpty, !saved.isEmpty else { return }
+        model.save(Snippet(trigger: phrase, text: saved))
+        trigger = ""
+        saved = ""
+        search = ""
+        note = Note(text: "Added \u{201C}\(phrase)\u{201D}.", isGood: true)
+        focus = .trigger
+    }
+
+    // MARK: Parts
+
+    private func addRow(first: some View, second: some View, canAdd: Bool, add: @escaping () -> Void, hint: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                first.frame(maxWidth: .infinity)
+                second.frame(maxWidth: .infinity)
+                Button(action: add) {
+                    Label("Add", systemImage: "plus")
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(Self.night)
+                        .padding(.horizontal, 16)
+                        .frame(height: 34)
+                        .background(Self.coral, in: .rect(cornerRadius: 8))
+                        .opacity(canAdd ? 1 : 0.45)
                 }
                 .buttonStyle(.plain)
+                .disabled(!canAdd)
             }
-            .onDelete { offsets in offsets.map { model.rows[$0] }.forEach(model.delete) }
+            Text(note?.text ?? hint)
+                .font(.caption)
+                .fontWeight(note == nil ? .regular : .semibold)
+                .foregroundStyle(note.map { $0.isGood ? Self.accent : Color.secondary } ?? .secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 18)
+        .padding(.bottom, 14)
+    }
+
+    private func box(_ name: String, text: Binding<String>, at place: Box, symbol: String? = nil, submit: @escaping () -> Void) -> some View {
+        HStack(spacing: 6) {
+            if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).accessibilityHidden(true) }
+            TextField(name, text: text, prompt: Text(name))
+                .textFieldStyle(.plain)
+                .autocorrectionDisabled()
+                .focused($focus, equals: place)
+                .onSubmit(submit)
+        }
+        .font(.body)
+        .padding(.horizontal, 10)
+        .frame(height: 34)
+        .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(focus == place ? Self.glow : Color(nsColor: .separatorColor), lineWidth: focus == place ? 2 : 1)
         }
     }
 
-    @ViewBuilder private var snippetList: some View {
-        Section {
-            Button { editingSnippet = Snippet(trigger: "", text: "") } label: { Label("Add a snippet", systemImage: "plus.circle.fill") }
-        } footer: {
-            Text("Say the phrase and Vesper writes the saved text instead, exactly as saved.")
-        }
-        Section {
-            if model.snippets.isEmpty { Text("No snippets yet. Try \u{201C}my email\u{201D}.").foregroundStyle(.secondary) }
-            ForEach(model.snippets) { snippet in
-                Button { editingSnippet = snippet } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\u{201C}\(snippet.trigger)\u{201D}").font(.body.weight(.medium)).foregroundStyle(.primary)
-                        Text(snippet.text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
+    private func listTop(count: Int, things: String, @ViewBuilder trailing: () -> some View) -> some View {
+        HStack(spacing: 12) {
+            if count > 5 || !search.isEmpty {
+                HStack(spacing: 5) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                    TextField("Search", text: $search, prompt: Text("Search \(count) \(things)"))
+                        .textFieldStyle(.plain)
+                        .autocorrectionDisabled()
                 }
-                .buttonStyle(.plain)
+                .font(.callout)
+                .padding(.horizontal, 8)
+                .frame(width: 190, height: 26)
+                .background(Color.primary.opacity(0.06), in: .rect(cornerRadius: 7))
+            } else {
+                Text("Newest first").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
             }
-            .onDelete { offsets in offsets.map { model.snippets[$0] }.forEach(model.delete) }
+            Spacer(minLength: 0)
+            trailing()
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 8)
+    }
+
+    private func listing(empty: String?, @ViewBuilder rows: () -> some View) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                if let empty {
+                    Text(empty).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                }
+                rows()
+            }
+            .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 10))
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color(nsColor: .separatorColor).opacity(0.6)) }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 20)
         }
     }
+
+    private func line(id: UUID, title: String, detail: String?, symbol: String?, open: @escaping () -> Void,
+                      delete: @escaping () -> Void, @ViewBuilder extra: () -> some View) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.semibold))
+                if let detail {
+                    HStack(spacing: 4) {
+                        if let symbol { Image(systemName: symbol).font(.caption).accessibilityHidden(true) }
+                        Text(detail).lineLimit(2)
+                    }
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            extra()
+            Button(action: delete) {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 22, height: 22)
+                    .background(Color.primary.opacity(0.08), in: .circle)
+            }
+            .buttonStyle(.plain)
+            .opacity(hovered == id ? 1 : 0)
+            .allowsHitTesting(hovered == id)
+            .accessibilityLabel("Delete \(title)")
+            .help("Delete")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(hovered == id ? Color.primary.opacity(0.05) : .clear)
+        .contentShape(.rect)
+        .onTapGesture(perform: open)
+        .onHover { inside in
+            if inside { hovered = id } else if hovered == id { hovered = nil }
+        }
+        .contextMenu {
+            Button("Change\u{2026}", action: open)
+            Button("Delete", role: .destructive, action: delete)
+        }
+        .overlay(alignment: .top) { Divider().padding(.leading, 14) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: "Delete", delete)
+    }
+
+    private func matches(_ texts: String...) -> Bool { search.isEmpty || texts.contains { $0.localizedStandardContains(search) } }
+
+    // MARK: Colours, as on the iPhone
+
+    private static func colour(_ hex: UInt32) -> Color {
+        Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+
+    static let night = colour(0x1B2550)
+    static let glow = colour(0xE9846B)
+    static let coral = LinearGradient(colors: [colour(0xF6B197), glow], startPoint: .top, endPoint: .bottom)
+    /// Links and good news: violet in the day, peach at night.
+    static let accent = Color(nsColor: NSColor(name: nil) { look in
+        look.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(red: 0xF2 / 255, green: 0xA4 / 255, blue: 0x8B / 255, alpha: 1)
+            : NSColor(red: 0x4A / 255, green: 0x3C / 255, blue: 0x7A / 255, alpha: 1)
+    })
+    static let sunset = LinearGradient(
+        stops: [
+            .init(color: colour(0x141B42), location: 0),
+            .init(color: colour(0x2C2C66), location: 0.34),
+            .init(color: colour(0x5C427F), location: 0.64),
+            .init(color: colour(0xA9607B), location: 1),
+        ],
+        startPoint: .top, endPoint: .bottom)
 }
+#endif
 
 /// Adding or changing one word list entry.
 struct WordForm: View {

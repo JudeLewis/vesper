@@ -57,6 +57,15 @@ public final class WordsModel {
         saveWords(rows.compactMap(\.entry))
     }
 
+    /// One word, from the Mac's add row (SPEC.md 4.2). False when it's in the list already.
+    @discardableResult
+    public func add(_ entry: WordEntry) -> Bool {
+        guard !rows.contains(where: { $0.entry == entry }) else { return false }
+        rows.append(WordRow(entry))
+        saveWords(rows.compactMap(\.entry))
+        return true
+    }
+
     public func add(_ entries: [WordEntry]) {
         for entry in entries where !rows.contains(where: { $0.entry == entry }) { rows.append(WordRow(entry)) }
         saveWords(rows.compactMap(\.entry))

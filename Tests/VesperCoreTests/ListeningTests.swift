@@ -205,6 +205,44 @@ struct VoiceBarsTests {
         for moment in 0..<100 { #expect(VoiceBars.ripple(at: Double(moment) / 10).allSatisfy { (0...0.2).contains($0) }) }
     }
 
+    @Test func silenceIsARowOfDotsStraightAway() {
+        let quiet = VoiceBars.frames(Array(repeating: 0, count: VoiceBars.count), in: CGSize(width: 390, height: 120))
+        #expect(quiet.count == VoiceBars.count)
+        #expect(quiet.allSatisfy { $0.width == 6 && $0.height == 6 && $0.midY == 60 })
+        #expect(quiet.first!.midX == 22 && abs(quiet.last!.midX - (390 - 22)) < 0.001)
+    }
+
+    @Test func barsStayInsideTheirSpace() {
+        let size = CGSize(width: 390, height: 120)
+        let loud = VoiceBars.frames(Array(repeating: 1, count: VoiceBars.count), in: size)
+        #expect(loud.allSatisfy { $0.minY >= 0 && $0.maxY <= 120 && $0.height == 120 })
+        let tall = VoiceBars.frames([1], in: CGSize(width: 390, height: 400))
+        #expect(tall[0].height == 142, "at most 71 above and below the middle")
+    }
+
+    /// The keyboard has no width the first time it's drawn (8 Dec 2026), and a bad sound reading
+    /// mustn't make a bar vanish.
+    @Test func noSpaceOrABadReadingStillDrawsDots() {
+        for size in [CGSize.zero, CGSize(width: -10, height: 0), CGSize(width: 20, height: 3)] {
+            let bars = VoiceBars.frames(Array(repeating: 0.5, count: VoiceBars.count), in: size)
+            #expect(bars.count == VoiceBars.count)
+            #expect(bars.allSatisfy { $0.width == 6 && $0.height >= 6 && $0.minX.isFinite && $0.minY.isFinite })
+        }
+        let odd = VoiceBars.frames([.nan, .infinity, -3, 7], in: CGSize(width: 390, height: 120))
+        #expect(odd.allSatisfy { $0.height.isFinite && $0.height >= 6 && $0.height <= 120 })
+        #expect(VoiceBars.frames([], in: CGSize(width: 390, height: 120)).isEmpty)
+    }
+
+    @Test func theTraceSaysWhetherTheyMoved() {
+        var drawn = VoiceBars.Drawn(at: 100)
+        for _ in 0..<180 { drawn.drew() }
+        #expect(drawn.line(at: 103) == "the bars moved: drawn 180 times in 3.0 s")
+        var still = VoiceBars.Drawn(at: 100)
+        still.drew()
+        #expect(still.line(at: 104.2) == "the bars didn\u{2019}t move: drawn 1 time in 4.2 s")
+        #expect(VoiceBars.Drawn(at: 100).line(at: 100.4).hasPrefix("the bars moved"), "too short to tell")
+    }
+
     @Test func loudnessIsMeasuredFiftyTimesASecond() {
         var meter = SoundMeter(recording: 3)
         // In uneven lots, as microphones give it.

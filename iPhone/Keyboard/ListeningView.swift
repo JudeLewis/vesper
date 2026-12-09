@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import VesperCore
 
 /// In place of the keys while you talk (SPEC.md 9.2): bars that move with your voice, the last few
@@ -14,7 +15,7 @@ struct ListeningView: View {
         GeometryReader { whole in
             ZStack(alignment: .top) {
                 // Up between the two buttons, where they're tallest.
-                VoiceBarsView(sound: { talker.sound() }, isWriting: isWriting)
+                VoiceBarsView(sound: { talker.sound() }, isWriting: isWriting, report: { talker.noteBars($0) })
                     .frame(maxWidth: 440)
                     .frame(height: max(40, whole.size.height - 34 - Self.words - Self.bottom))
                     .padding(.top, 34)
@@ -94,53 +95,152 @@ private struct Title: View {
 
 /// A row of bars in the colours of a sunset (SPEC.md 9.2): each sound lifts the middle and runs out to
 /// both ends, and silence is a row of dots.
-private struct VoiceBarsView: View {
+private struct VoiceBarsView: UIViewRepresentable {
     let sound: () -> SoundTail?
     let isWriting: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
-    @State private var playing = Playing()
+    let report: (String) -> Void
 
-    /// Changed as it's drawn, so not something that redraws it.
-    private final class Playing {
-        var player = VoicePlayer()
-        var tail = SoundTail()
-        let began = Date.now
+    func makeUIView(context: Context) -> VoiceBarsUIView { VoiceBarsUIView() }
+
+    func updateUIView(_ view: VoiceBarsUIView, context: Context) {
+        view.sound = sound
+        view.isWriting = isWriting
+        view.still = context.environment.accessibilityReduceMotion
+        view.report = report
     }
+}
 
-    private static let width: CGFloat = 6, margin: CGFloat = 22
-    private static let night = [colour(0xA99BE8), colour(0xF3C1C0), colour(0xE9846B)]
-    private static let day = [colour(0x4A3C7A), colour(0xB5607A), colour(0xE9846B)]
+/// The bars, drawn by UIKit and moved by the screen's own clock. SwiftUI's timeline sometimes stayed
+/// still in the keyboard, and the bars didn't show at all (9 Dec 2026), so the clock starts again
+/// each time the keyboard is back on screen, and the dots are there from the first moment.
+final class VoiceBarsUIView: UIView {
+    var sound: () -> SoundTail? = { nil }
+    var isWriting = false
+    var still = false
+    /// One line for the keyboard's trace each time the bars go: how often they were drawn.
+    var report: (String) -> Void = { _ in }
 
-    private static func colour(_ hex: UInt32) -> Color {
-        Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
-    }
+    private let colours = CAGradientLayer()
+    private let shapes = CAShapeLayer()
+    private var clock: CADisplayLink?
+    private var player = VoicePlayer()
+    private var tail = SoundTail()
+    private let began = CACurrentMediaTime()
+    private var drawn: VoiceBars.Drawn?
 
-    var body: some View {
-        TimelineView(.animation) { timeline in
-            Canvas { canvas, size in
-                let heights = heights(at: timeline.date.timeIntervalSince(playing.began))
-                let middle = size.height / 2, tallest = min(71, middle)
-                let gap = (size.width - Self.margin * 2) / CGFloat(VoiceBars.count - 1)
-                var bars = Path()
-                for (number, height) in heights.enumerated() {
-                    let half = Self.width / 2 + CGFloat(height) * (tallest - Self.width / 2)
-                    let bar = CGRect(x: Self.margin + CGFloat(number) * gap - Self.width / 2, y: middle - half, width: Self.width, height: half * 2)
-                    bars.addRoundedRect(in: bar, cornerSize: CGSize(width: Self.width / 2, height: Self.width / 2))
-                }
-                canvas.fill(bars, with: .linearGradient(
-                    Gradient(colors: scheme == .dark ? Self.night : Self.day),
-                    startPoint: CGPoint(x: 0, y: middle - tallest), endPoint: CGPoint(x: 0, y: middle + tallest)))
-            }
+    private static let night = [UIColor(hex: 0xA99BE8), UIColor(hex: 0xF3C1C0), UIColor(hex: 0xE9846B)]
+    private static let day = [UIColor(hex: 0x4A3C7A), UIColor(hex: 0xB5607A), UIColor(hex: 0xE9846B)]
+    private static let tallest: CGFloat = 71
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        accessibilityElementsHidden = true
+        colours.mask = shapes
+        layer.addSublayer(colours)
+        paint()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: VoiceBarsUIView, _: UITraitCollection) in view.paint() }
+        // The keyboard back after Vesper opened, or after the phone was locked.
+        for name in [NSNotification.Name.NSExtensionHostWillEnterForeground, .NSExtensionHostDidBecomeActive] {
+            NotificationCenter.default.addObserver(self, selector: #selector(back), name: name, object: nil)
         }
-        .accessibilityHidden(true)
     }
 
-    private func heights(at time: Double) -> [Double] {
-        if isWriting { return VoiceBars.ripple(at: time, still: reduceMotion) }
-        if let new = sound() { playing.tail = new }
-        playing.player.play(playing.tail, at: time)
-        return VoiceBars.heights(still: reduceMotion) { playing.player.loudness($0) }
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        colours.frame = bounds
+        shapes.frame = bounds
+        let middle = bounds.height / 2, reach = min(Self.tallest, middle)
+        let top = bounds.height > 0 ? (middle - reach) / bounds.height : 0
+        colours.startPoint = CGPoint(x: 0.5, y: top)
+        colours.endPoint = CGPoint(x: 0.5, y: 1 - top)
+        CATransaction.commit()
+        draw(at: CACurrentMediaTime())
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { stop() } else { start() }
+    }
+
+    @objc private func back() {
+        guard window != nil else { return }
+        if clock == nil { start() }
+        clock?.isPaused = false
+        draw(at: CACurrentMediaTime())
+    }
+
+    private func start() {
+        guard clock == nil else { return }
+        let clock = CADisplayLink(target: Ticker(self), selector: #selector(Ticker.tick(_:)))
+        clock.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        clock.add(to: .main, forMode: .common)
+        self.clock = clock
+        if drawn == nil { drawn = VoiceBars.Drawn(at: CACurrentMediaTime()) }
+        draw(at: CACurrentMediaTime())
+    }
+
+    private func stop() {
+        clock?.invalidate()
+        clock = nil
+        if let drawn { report(drawn.line(at: CACurrentMediaTime())) }
+        drawn = nil
+    }
+
+    fileprivate func tick() {
+        draw(at: CACurrentMediaTime())
+        drawn?.drew()
+    }
+
+    private func paint() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        colours.colors = (dark ? Self.night : Self.day).map(\.cgColor)
+        CATransaction.commit()
+    }
+
+    private func draw(at now: CFTimeInterval) {
+        let time = now - began
+        let heights: [Double]
+        if isWriting {
+            heights = VoiceBars.ripple(at: time, still: still)
+        } else {
+            if let new = sound() { tail = new }
+            player.play(tail, at: time)
+            heights = VoiceBars.heights(still: still) { player.loudness($0) }
+        }
+        let path = CGMutablePath()
+        for bar in VoiceBars.frames(heights, in: bounds.size, tallest: Self.tallest) {
+            path.addRoundedRect(in: bar, cornerWidth: bar.width / 2, cornerHeight: bar.width / 2)
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shapes.path = path
+        CATransaction.commit()
+    }
+}
+
+/// Holds the bars weakly, as the screen's clock keeps hold of whatever it calls, and stops the
+/// clock if they've gone without saying so.
+private final class Ticker: NSObject {
+    private weak var bars: VoiceBarsUIView?
+    init(_ bars: VoiceBarsUIView) { self.bars = bars }
+
+    @MainActor @objc func tick(_ clock: CADisplayLink) {
+        guard let bars else { return clock.invalidate() }
+        bars.tick()
+    }
+}
+
+private extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
     }
 }
 

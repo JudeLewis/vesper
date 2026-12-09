@@ -582,10 +582,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// A word learnt by itself that shouldn't have been: it's taken out, and isn't learnt again.
     @objc private func unlearn(_ sender: NSMenuItem) {
         guard let index = sender.representedObject as? Int, learntWords.indices.contains(index) else { return }
-        let entry = learntWords.remove(at: index).entry
+        forget(learntWords[index].entry)
+        pill.flash("Forgotten.", seconds: 1.5)
+    }
+
+    /// From the menu or the dictionary window's Undo.
+    private func forget(_ entry: WordEntry) {
+        learntWords.removeAll { $0.entry == entry }
         Settings.neverLearnt.append(entry.written)
         removeFromWordList([entry])
-        pill.flash("Forgotten.", seconds: 1.5)
     }
 
     private func removeFromWordList(_ entries: [WordEntry]) {
@@ -610,7 +615,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func addOfferedFix(_ sender: NSMenuItem) {
         guard let index = sender.representedObject as? Int, offeredFixes.indices.contains(index) else { return }
         addToWordList([offeredFixes.remove(at: index)])
-        pill.flash("Added to the word list.", seconds: 1.5)
+        pill.flash("Added to your dictionary.", seconds: 1.5)
+    }
+
+    /// A word selected in another app, from the menu (SPEC.md 4.2).
+    @objc private func addSelectedWord(_ sender: NSMenuItem) {
+        guard let entry = sender.representedObject as? WordEntry else { return }
+        addToWordList([entry])
+        log.notice("Added a selected word to the dictionary")
+        pill.flash("Added \u{201C}\(entry.written)\u{201D} to your dictionary.", seconds: 2)
     }
 
     @objc private func dismissOfferedFixes() { offeredFixes = [] }
@@ -699,7 +712,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             log.notice("Added \(added) names from Contacts")
             pill.flash(added == 0 ? "Checked \(names.count) names: the speech model already gets them right."
-                       : "Added \(added) names from Contacts. They're in the word list.", seconds: 4)
+                       : "Added \(added) names from Contacts. They're in your dictionary.", seconds: 4)
         }
     }
 
@@ -1117,7 +1130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(undo)
         }
         for (index, fix) in offeredFixes.enumerated() {
-            let offer = item("Add to word list: \(fix.heard) \u{2192} \(fix.written)", #selector(addOfferedFix(_:)))
+            let offer = item("Add to your dictionary: \(fix.heard) \u{2192} \(fix.written)", #selector(addOfferedFix(_:)))
             offer.representedObject = index
             menu.addItem(offer)
         }
@@ -1156,7 +1169,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         undo.keyEquivalentModifierMask = [.control, .command]
         undo.isEnabled = lastDictation != nil
         menu.addItem(undo)
-        menu.addItem(item("Word list and snippets…", #selector(openWords)))
+        // A word selected in the app in front (SPEC.md 4.2), asked for only as the menu opens.
+        if let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier != Bundle.main.bundleIdentifier,
+           let selected = SelectedWord(Selection.selectedText(in: front.processIdentifier), list: Settings.words()) {
+            switch selected {
+            case .add(let entry):
+                let add = item(selected.title, #selector(addSelectedWord(_:)))
+                add.representedObject = entry
+                menu.addItem(add)
+            case .known:
+                let known = NSMenuItem(title: selected.title, action: nil, keyEquivalent: "")
+                known.isEnabled = false
+                menu.addItem(known)
+            }
+        }
+        menu.addItem(item("Dictionary…", #selector(openWords)))
         menu.addItem(item(learningNames ? "Learning names from Contacts…" : "Learn names from Contacts…", #selector(learnNamesFromContacts)))
         menu.addItem(.separator())
 
@@ -1246,7 +1273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         submenu.addItem(item("Ignore quieter voices (people nearby)", #selector(toggleIgnoreQuieterVoices), on: Settings.ignoreQuieterVoices))
         submenu.addItem(speechModelMenu())
         submenu.addItem(englishMenu())
-        submenu.addItem(item("Listen for the word list\u{2019}s words (98 MB download)", #selector(toggleListensForWords), on: Settings.listensForWords))
+        submenu.addItem(item("Listen for your dictionary words (98 MB download)", #selector(toggleListensForWords), on: Settings.listensForWords))
         submenu.addItem(item("Fix \u{201C}no wait, I mean\u{201D} (Apple Intelligence)", #selector(toggleFixCorrections), on: Settings.fixCorrections))
         submenu.addItem(item("Spoken edits, like \u{201C}delete that, start again\u{201D} (asks first)", #selector(toggleSpokenEdits), on: Settings.spokenEdits))
         submenu.addItem(item("Whisper mode (for speaking quietly)", #selector(toggleWhisperMode), on: Settings.whisperMode))
@@ -1295,19 +1322,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pill.flash("Copied", seconds: 1.2)
     }
 
-    /// The word list and snippets window (SPEC.md 4.2 and 4.5), read fresh each time it opens.
+    /// The dictionary window: the word list and snippets (SPEC.md 4.2 and 4.5), read fresh each time it opens.
     @objc private func openWords() {
         let model = WordsModel(
             words: Settings.words(), snippets: Settings.snippets, recent: { Settings.recent.items },
             saveWords: { Settings.saveWords($0) }, saveSnippets: { Settings.snippets = $0 })
         wordsModel = model
-        let content = NSHostingController(rootView: WordsView(model: model).frame(minWidth: 460, minHeight: 520))
+        let learnt = learntWords.filter { $0.at.timeIntervalSinceNow > -60 * 60 }.map(\.entry)
+        let view = WordsView(model: model, learnt: learnt) { [weak self] entry in self?.forget(entry) }
+        let content = NSHostingController(rootView: view.frame(minWidth: 520, idealWidth: 580, minHeight: 520, idealHeight: 640))
         if let window = wordsWindow {
             window.contentViewController = content
         } else {
             let window = NSWindow(contentViewController: content)
-            window.title = "Vesper: word list and snippets"
+            window.title = "Dictionary"
+            // The sunset runs up behind the window's buttons.
+            window.styleMask.insert(.fullSizeContentView)
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
             window.isReleasedWhenClosed = false
+            window.setContentSize(NSSize(width: 580, height: 640))
             window.center()
             wordsWindow = window
         }

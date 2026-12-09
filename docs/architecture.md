@@ -30,7 +30,7 @@ The project's memory: how the pieces fit, where things live, and why each choice
 | Releases | GitHub releases: Vesper-<version>.dmg, the same as Vesper.dmg, and appcast.xml for automatic updates |
 | Vesper's update key | The release Mac's keychain (Sparkle's generate_keys); its public half is SUPublicEDKey in Resources/Info.plist |
 | Speech models | ~/Library/Application Support/FluidAudio/Models (400 to 600 MB each) |
-| The word list | ~/Library/Application Support/Vesper/words.txt (edited in the Word list and snippets window) |
+| The word list | ~/Library/Application Support/Vesper/words.txt (edited in the Dictionary window) |
 | Mac settings (microphone, Command Mode, Whisper mode and the rest) | Vesper's preferences (`defaults read com.judelewis.murmur`) |
 | Snippets | ~/Library/Application Support/Vesper/snippets.json; on iPhone, the app's preferences |
 | Menu choices and recent dictations | Vesper's preferences (`defaults read com.judelewis.murmur`) |
@@ -45,7 +45,7 @@ The project's memory: how the pieces fit, where things live, and why each choice
 ## Changing things safely
 
 - **New rule about text or keys**: put it in VesperCore as a plain function, test it, then call it from the app.
-- **The word list and snippets screens**: one SwiftUI view in Sources/VesperUI used by both the Mac window and the iPhone app; each platform only says where things are saved.
+- **The dictionary (word list and snippets) screens**: the Mac's window (WordsView) and the iPhone's Dictionary page (DictionaryView) share WordsModel and the forms in Sources/VesperUI; each platform only says where things are saved.
 - **New menu option**: add its setting to Settings.swift, its item to `menuNeedsUpdate` in AppDelegate.swift, and a line to SPEC.md 6.3.
 - **New pill message**: add it to SPEC.md 5 and keep it short and plain.
 - **Upgrading FluidAudio**: change the version in Package.swift, run `swift package resolve --disable-dependency-cache`, then `./scripts/check-speech.sh`.
@@ -318,6 +318,7 @@ Vesper's text was poor next to Wispr Flow's: words misheard, little grammar, "op
 - **Why**: while you talked, the keyboard looked almost the same as while you typed, with keys that did nothing useful and a thin row of bars. Wispr Flow's takes over the whole keyboard and shows it's hearing you (docs/rivals.md). The idea is the same; the look and the sounds are Vesper's own.
 - **ListeningView** takes the keys' place rather than covering them, as covered keys could still be found by VoiceOver. `Listening` (VesperCore) decides when. It sits on the keyboard's own background: a sky of its own looked like a box, as iOS leaves 17 points above a keyboard and a strip below that it can't colour.
 - **The bars** replaced the Milky Way on the keyboard the same day. The stars drifted by themselves, and all that reached the keyboard was one loudness at a time, in status.json, so a word didn't show as a word: it didn't look as if it was listening. Now `SoundMeter` measures every fiftieth of a second in decibels, the app writes the last 64 of those to sound.dat, and `VoicePlayer` in the keyboard plays them back at their own speed, as they come a few at a time. Only loudness is passed on, never the sound. `VoiceLoudness` sets them against the room's own noise and the voice's own loudness. `VoiceBars` is how tall each bar is: the middle one is now, and the further out, the longer ago. Nothing moves in silence, which is what makes it believable.
+- **Drawn by UIKit, not SwiftUI's timeline** (9 Dec 2026). At first a SwiftUI `TimelineView` drew them on a `Canvas`. Now and then the listening view came up with no bars at all, not even the dots of silence, so nothing was drawing; most likely the timeline stayed still after the keyboard had been off screen (when the mic opened Vesper, say), which can't be checked from outside. `VoiceBarsUIView` draws them as one shape filled with the sunset, moved by a `CADisplayLink` that starts each time the view is back in a window or the keyboard's host app is active again. The dots are drawn as soon as it has a size; `VoiceBars.frames` gives dots even for a keyboard with no width yet. When the bars go, the keyboard's trace says how often they were drawn (`VoiceBars.Drawn`), so if they're missing again the trace says whether the clock stopped.
 - **The words as you talk** come from the readings ReadAhead already makes, through `show`: every 1.5 seconds, or four times as long as a reading took. Once a recording is over 15 seconds and reading it all takes over a second, only the last 15 are kept and read, for showing. The AI works alongside, so the words don't wait for it. They go to the keyboard in `PhoneStatus.heard`, as `live` does, and only the last 80 characters.
 - **Sounds** are system sounds, which the iPhone's silent switch is meant to quieten, and the start one plays in the keyboard, not the app, as the app is in the background. iOS quietens a phone's taps and system sounds while something records, so the app's audio session asks it not to (`setAllowHapticsAndSystemSoundsDuringRecording`). The microphone hears them, which the speech model ignores; but in Whisper mode the quiet voice is made louder to match the loudest thing heard, so there are none. `scripts/make-sounds.py` made them.
 - **The Dynamic Island** is a Live Activity: the app says what to show (IslandGlance, from VesperCore; `Island.swift`) and the widget, VesperIsland, draws it. It has no words in it, as anyone can see a Lock Screen. Its buttons run in the app (LiveActivityIntent), whose `IslandButtons` says what they do. iOS only lets one start with the app on screen, which is where sessions start.
@@ -372,6 +373,15 @@ The first version offered a fix only if the new word was one the keyboard's list
 - **Common words aren't learnt.** The speech model knows them well, so changing "their" to "there" or "Monday" to "Tuesday" says nothing about the next dictation. The list is the keyboard's words.txt, which make-app.sh also puts in the Mac app. Without it, nothing is learnt by itself.
 - **Undo, rather than asking first.** A question has to be answered each time, at a moment when someone is busy with a message; a wrong guess is rare and one tap to put right. Undo also means never again.
 - **The Mac looks often, as it can't be told.** Watching for changes through Accessibility works differently in each app, and reading the box now and then works in all of them. A half-typed word that looks like a fix is replaced by the finished one.
+
+## The Mac's Dictionary window (9 Dec 2026)
+
+The old window was a plain list with a form behind "Add a word", so adding one name took a click, two boxes, Save and a click back. It also said "word list" where the iPhone says "Dictionary".
+
+- **One line to add a word**, as most words need only "Write it as": type and press Return. "Sounds like" is the second box, optional. The newest come first, so what was just added is in sight. Changing one still opens the same form as the iPhone's (`WordForm` in VesperUI).
+- **The iPhone's look**: its sunset across the top, running up behind the window's buttons (a transparent title bar), and its coral and violet. `WordsView` is the Mac's only; the iPhone's page is `DictionaryView`. Both edit through `WordsModel`.
+- **Adding a word selected in any app**, from Vesper's menu, as names turn up in what you're reading or writing. The selection is read through Accessibility as the menu opens (`Selection.selectedText`, at most a tenth of a second a question, so the menu isn't held up), never by copying, which would touch the clipboard each time the menu opened. `SelectedWord` (VesperCore) says what counts: up to four words on one line, without the punctuation around them.
+- **Called your dictionary everywhere on screen**, as on the iPhone. The file is still words.txt, and the code still says word list.
 
 ## Words said twice (8 Dec 2026)
 

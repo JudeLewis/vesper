@@ -44,6 +44,17 @@ enum Selection {
     }
 
 
+    /// What's selected in the app, only as it says through Accessibility, for the menu's "Add to your
+    /// dictionary" (SPEC.md 4.2). Quick, as the menu waits for it: only the app is asked, for at most a
+    /// tenth of a second a question.
+    /// Never logged or saved.
+    nonisolated static func selectedText(in pid: pid_t) -> String? {
+        guard let element = focusedElement(in: pid, timeout: 0.1, orSystemWide: false) else { return nil }
+        var selected: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &selected) == .success else { return nil }
+        return selected as? String
+    }
+
     private static func fromAccessibility() -> String? {
         // A busy app mustn't hold up the keyboard for seconds (the key watch shares this thread):
         // focusedElement waits at most 0.25 seconds per question.
@@ -58,15 +69,15 @@ enum Selection {
     /// The text box with the cursor in it. The app is asked first: asking the whole system
     /// ("system-wide") failed every time on macOS 27 (error -25204, 18 Nov 2026), in VS Code,
     /// the Claude app and System Settings alike, while asking the app worked.
-    nonisolated private static func focusedElement(in pid: pid_t?) -> AXUIElement? {
-        let askers = (pid.map { [AXUIElementCreateApplication($0)] } ?? []) + [AXUIElementCreateSystemWide()]
+    nonisolated private static func focusedElement(in pid: pid_t?, timeout: Float = 0.25, orSystemWide: Bool = true) -> AXUIElement? {
+        let askers = (pid.map { [AXUIElementCreateApplication($0)] } ?? []) + (orSystemWide ? [AXUIElementCreateSystemWide()] : [])
         for asker in askers {
-            AXUIElementSetMessagingTimeout(asker, 0.25)
+            AXUIElementSetMessagingTimeout(asker, timeout)
             var focused: CFTypeRef?
             guard AXUIElementCopyAttributeValue(asker, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
                   let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { continue }
             let element = focused as! AXUIElement
-            AXUIElementSetMessagingTimeout(element, 0.25)
+            AXUIElementSetMessagingTimeout(element, timeout)
             return element
         }
         return nil

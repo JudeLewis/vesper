@@ -19,8 +19,11 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - A time never keeps a money sign: "to three thirty", with "pounds" later in the sentence, is no longer "£3:30".
 - Letters said with full stops ("D. p. c.") are joined as "DPC".
 - "Open brackets" (plural) opens a bracket when a closing one is said later.
+- A new Dictionary window (in place of "Word list and snippets"): type a word and press Return to add it, with an optional "sounds like" box. The newest come first, words learnt from corrections can be undone there, and a word is deleted with the ✕ that shows on hover.
+- Select a word or name in any app, then click the Vesper icon: "Add “Siobhan” to your dictionary".
 
 ### iPhone
+- The bars on the keyboard show every time you tap the mic: they sometimes didn't appear.
 - "Keep the mic ready" in Settings: 10 minutes after your last dictation (as before), 1 hour, or until you turn it off, so the keyboard's mic opens the Vesper app less often.
 - When Apple Intelligence can't tidy your writing, Home says why: the iPhone can't run it (older than an iPhone 15 Pro), it's turned off, iOS needs updating, or it's still downloading. "What's different" lists what works on every iPhone. In Settings, the switches that need it are greyed out and say why.
 - The keyboard now looks like the iPhone's own, in light and dark, with a big round sunset mic. It has an emoji page, and all the numbers and marks.

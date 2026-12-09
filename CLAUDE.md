@@ -103,7 +103,7 @@ Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the micro
   ReadAhead.swift          A faster finish: reads a recording while it's being made, for TidyAhead
   MonoMix.swift            One microphone buffer to mono samples and a loudness level
   OnDeviceAI.swift         Apple's on-device AI model (FoundationModels): tidy-up, Command Mode, self-corrections, time limits
-Sources/VesperUI/          SwiftUI screens shared by Mac and iPhone: the word list and snippets (WordsView, WordsModel)
+Sources/VesperUI/          SwiftUI for the dictionary: the Mac's window (WordsView), the forms and WordsModel, shared with the iPhone
 Sources/Vesper/            The app: wires the logic to the Mac
   main.swift               Starts the app; also the --transcribe and other test modes
   AppDelegate.swift        Menu bar, and each dictation from microphone to paste

@@ -143,7 +143,9 @@ Settings, English: "UK English (colour, 30 November 2026)" or "US English (color
 
 ### 4.2 Word list
 
-- "Word list and snippets…" in the menu opens a window (on iPhone, the app's Dictionary page, 9.1). Each entry has "Write it as" and, optionally, "When it hears". Leaving "Write it as" empty removes that word ("basically ->" in the file). Entries starting with # or containing an arrow can't be saved, since the file couldn't read them back. Add with the + button; tap or click an entry to change or delete it.
+- The word list is called your dictionary on screen. On the Mac, "Dictionary…" in the menu opens its window (on iPhone, the app's Dictionary page, 9.1). Each entry has "Write it as" and, optionally, "When it hears". Leaving "Write it as" empty removes that word ("basically ->" in the file). Entries starting with # or containing an arrow can't be saved, since the file couldn't read them back. Tap or click an entry to change or delete it; on iPhone, add with the + button.
+- **The Mac's window** (9 Dec 2026): a sunset across the top with "Your dictionary", how many words there are, and Words or Snippets. Under it, a word is added in one line: "Word or name", "Sounds like (optional)" (what Vesper hears when it gets it wrong) and Add, or Return in either box. The line underneath says "Added “Siobhan”.", or that it's there already. The newest come first, each with "when it hears …" if it has one; over five, a search box. Hovering over one shows ✕ to delete it; right-click for Change or Delete. A word learnt from a correction in the last hour says "Learnt from a correction", with Undo (as the menu's Undo learning). Snippets have the same add line ("When you say" and "Write"); longer text is changed by clicking a snippet.
+- **A word selected in any app** (Mac, 9 Dec 2026): with a word or name selected (up to four words, one line), Vesper's menu has "Add “Siobhan” to your dictionary" above "Dictionary…", or "“Siobhan” is in your dictionary", greyed, if it's there already. Quotes, brackets and punctuation around it are left off. Clicking it adds the word and the pill says "Added “Siobhan” to your dictionary.". The selection is read only as the menu opens, through Accessibility (never by copying), and never kept.
 - "Add a fix from a recent dictation": pick a recent dictation, correct it, and Vesper suggests entries from the words you changed (up to four words each). A change in capitals only becomes "always write it like this". Tick the ones to add.
 - Behind the window it is still words.txt in ~/Library/Application Support/Vesper: each line a word or name to always spell exactly as typed ("Clocked In"), or a fix in the form `heard -> written` ("wisper flow -> Wispr Flow"). Lines starting with # are notes; saving from the window rewrites the file without old notes. A new word list starts empty, with the two kinds shown as notes.
 - Matching ignores capitals, only matches whole words, and a space in the list also matches a hyphen ("clocked-in").
@@ -152,16 +154,16 @@ Settings, English: "UK English (colour, 30 November 2026)" or "US English (color
 - **Listening for its words** (8 Dec 2026). After each dictation a second, small speech model listens to the recording again, only for the words in the list, and puts right the ones it hears: "shove on" becomes "Siobhan", without anyone having written down how it's misheard.
   - It changes a word only to one it sounds like, and never anything around it. Short words, ordinary words, and words with digits in them aren't listened for.
   - Every word added makes it a little more likely that something which sounds just the same is changed ("Vespa", with "Vesper" in the list).
-  - On to start with: "Listen for the word list’s words (98 MB download)" in the Mac's Settings menu, and "Listen for your dictionary words" in the iPhone app's Settings. The small model downloads once there's a word to listen for; until then, dictations are as they were. Not while the iPhone's keyboard listens by itself (9.8), which hasn't the memory.
+  - On to start with: "Listen for your dictionary words (98 MB download)" in the Mac's Settings menu, and "Listen for your dictionary words" in the iPhone app's Settings. The small model downloads once there's a word to listen for; until then, dictations are as they were. Not while the iPhone's keyboard listens by itself (9.8), which hasn't the memory.
 - **Learning from your corrections** (8 Dec 2026; before that, every fix was only offered). Put a dictated word right and, if your word sounds like the one Vesper wrote, it's a mishearing: Vesper learns it by itself, says so, and can undo it. If it doesn't sound like it, Vesper asks.
   - A real word counts too, so "Whisper" to "Vesper" is learnt. A common word (about 24,000 of them) put in place of another is taken as a change of mind, and nothing is learnt.
   - After a mishearing that isn't a word ("Shavon"), the fix is made every time from then on. If what was heard is made of real words ("shove on"), only the spelling is added, as changing those words every time would spoil them. Vesper then listens for it (above).
   - More than two changes that don't sound alike count as rewriting, and aren't asked about. A word only added or taken out never is. If a learnt word is changed again, the new one takes its place.
-  - **On the Mac**, Vesper reads the box a dictation went into every few seconds for 30 seconds, then at 45, 60, 90 and 120, and as the next dictation starts. A learnt word shows on the pill: "Learnt “Vesper”. To undo it, click the Vesper icon in the menu bar." The menu has "Undo learning “Vesper”" at the top for an hour, for up to three words. Other fixes are offered: "Spotted a fix: Shavon → Siobhan. Add it from the menu.", with "Add to word list" in the menu until the next offer.
+  - **On the Mac**, Vesper reads the box a dictation went into every few seconds for 30 seconds, then at 45, 60, 90 and 120, and as the next dictation starts. A learnt word shows on the pill: "Learnt “Vesper”. To undo it, click the Vesper icon in the menu bar." The menu has "Undo learning “Vesper”" at the top for an hour, for up to three words. Other fixes are offered: "Spotted a fix: Shavon → Siobhan. Add it from the menu.", with "Add to your dictionary" in the menu until the next offer.
   - **On the iPhone's keyboard**, the bar says "Learnt “Vesper”", with Undo, or asks "Add “Siobhan” to your dictionary?", with Add, for 8 seconds; ✕ puts either away. It also asks when autocorrect changed a word and you changed it back or kept yours. ✕ on a question means it's never asked again, and Undo that the word is never learnt again.
   - The keyboard looks 2 seconds after the last change (5, for the word the cursor is at), when the message is sent, and as the keyboard closes. It watches the last five dictations for 5 minutes each. Closing the keyboard and opening it again is fine: it carries on with the last one.
   - The app puts the keyboard's words in the dictionary the next time it's used, and says "Added today from the keyboard" beside them. Only the words you changed are compared, and they're never logged.
-- **Names from Contacts** (Mac, "Learn names from Contacts…" in the word list menu): Vesper asks to see your contacts, says each first and last name with the Mac's voice, and listens to it with the speech model. A name it writes differently ("Shavon" for Siobhan) becomes a fix, unless what it heard is an ordinary English word or another contact's name. Names it already gets right need nothing. It runs on the Mac and nothing is sent anywhere; the pill says how many were added, and they're in the word list to check or delete.
+- **Names from Contacts** (Mac, "Learn names from Contacts…" in the menu): Vesper asks to see your contacts, says each first and last name with the Mac's voice, and listens to it with the speech model. A name it writes differently ("Shavon" for Siobhan) becomes a fix, unless what it heard is an ordinary English word or another contact's name. Names it already gets right need nothing. It runs on the Mac and nothing is sent anywhere; the pill says how many were added, and they're in the word list to check or delete.
 
 ### 4.3 Tidying
 
@@ -190,7 +192,7 @@ Settings, English: "UK English (colour, 30 November 2026)" or "US English (color
 
 ### 4.5 Snippets
 
-- Say a short phrase and Vesper writes saved text instead: "my email" becomes your email address. Set them up in the Snippets tab of the word list window (iPhone: the app's Dictionary page), with "When you say" and "Write".
+- Say a short phrase and Vesper writes saved text instead: "my email" becomes your email address. Set them up in the Snippets tab of the Dictionary window (iPhone: the app's Dictionary page), with "When you say" and "Write".
 - If the whole dictation is the phrase, only the saved text is written, exactly as saved (no capital added, no full stop, line breaks kept).
 - Said inside a sentence, the phrase is swapped for the text (whole words, capitals and either kind of apostrophe ignored): "Send it to my email, please." All phrases are found first and then swapped, so one snippet's text is never changed by another.
 - Phrases get British spelling, the word list, addresses and numbers too before matching, so "my favorite color" still matches and "eleven plus notes" matches "11 plus notes".
@@ -341,13 +343,13 @@ The last 20 dictations are kept, newest first; the menu shows 10. Clicking one c
 
 ### 6.3 What's in the menu
 
-1. A status line ("Ready. Double-tap or hold Fn to talk."), how much you've dictated (6.4), then "Install Vesper 0.3…" when a new version is waiting (10.1), and "Undo learning “Siobhan”" or "Add to word list" after a correction (4.2)
+1. A status line ("Ready. Double-tap or hold Fn to talk."), how much you've dictated (6.4), then "Install Vesper 0.3…" when a new version is waiting (10.1), and "Undo learning “Siobhan”" or "Add to your dictionary" after a correction (4.2)
 2. Start or Stop dictation
 3. "⚠️ Finish setting up Vesper…", only while something needs you; it opens the set-up window (7.5)
-4. Recent (click one to copy it), Paste last dictation again (⌃⌘V), Word list and snippets…
+4. Recent (click one to copy it), Paste last dictation again (⌃⌘V), Undo last dictation (⌃⌘Z), "Add “Siobhan” to your dictionary" with a word selected (4.2), Dictionary…, Learn names from Contacts…
 5. Tone in (the app in front): Polished, Relaxed, Casual, Low-key, Bright, As said or Code (4.7)
 6. Microphone (3.3)
-7. Settings: AI tidy-up (Apple Intelligence), Type as I speak (turns AI tidy-up off), Lay out emails, Ignore quieter voices (people nearby), Listen for the word list’s words (98 MB download) (4.2), Speech model (Tidy, Ultra or Word for word, 3.1), English (UK or US, 4.1), Fix “no wait, I mean” (Apple Intelligence), Spoken edits, like “delete that, start again” (asks first) (4.13), Whisper mode (for speaking quietly), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (the speech model and English as lists with one ticked)
+7. Settings: AI tidy-up (Apple Intelligence), Type as I speak (turns AI tidy-up off), Lay out emails, Ignore quieter voices (people nearby), Listen for your dictionary words (98 MB download) (4.2), Speech model (Tidy, Ultra or Word for word, 3.1), English (UK or US, 4.1), Fix “no wait, I mean” (Apple Intelligence), Spoken edits, like “delete that, start again” (asks first) (4.13), Whisper mode (for speaking quietly), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (the speech model and English as lists with one ticked)
 8. Check for updates… (10.1), then Quit Vesper
 
 ### 6.4 Statistics
@@ -393,6 +395,7 @@ Added for 0.2 (1 Dec 2026), so a new copy explains itself instead of macOS askin
 
 - Audio stays in memory and is never sent anywhere. It's only saved to disk if you tick "Keep recordings for testing" (3.5): then the last 20, for 7 days, on the Mac.
 - To spot corrections (4.2) and to undo (2.11), Vesper reads the text box a dictation went into, for up to two minutes and as the next one starts. Nothing from it is logged, and nothing is saved but a word it learns, in the word list.
+- As its menu opens, Vesper reads what's selected in the app in front, to offer adding a word to your dictionary (4.2). It isn't logged or kept.
 - The internet is used only to download the speech models (the one that listens for dictionary words included, 4.2) and, about once a day, to check GitHub for a newer version of Vesper (10.1). That check sends nothing about you: GitHub sees a download request saying which version of Vesper asked, as with any download. It can be turned off in Settings.
 - Recent dictations are kept in Vesper's settings on this Mac only. So are the statistics (6.4), which are only numbers.
 - Vesper's log (in the Mac's system log) holds Fn timings, modifier key codes and what Vesper did, such as "Wrote 84 characters". Never the words, and never ordinary typed keys.
@@ -463,6 +466,7 @@ While it gets ready, a "Getting Vesper ready" card on Home shows a spinner and a
   - At the bottom, the four tones by name (4.7). Tap one at any point while you talk and the whole dictation is written that way. Not in Command Mode.
   - While it's written out, the bars settle and it says "Writing" (or "Thinking"). Then the keys come back.
   - With Reduce Motion on in iOS, the bars grow and shrink where they are, and the change is a fade.
+  - The dots are there from the first moment, and the bars start moving again each time the keyboard is back on screen (after Vesper opened, or the phone was locked). Once they go, the keyboard's trace notes how often they were drawn ("the bars moved: drawn 180 times in 3.0 s", or "the bars didn’t move"), only as numbers, so a time they didn't show can be looked into (9 Dec 2026).
 - **Sounds** (8 Dec 2026): two soft notes going up as it starts listening, and down as you finish. None when a recording is thrown away, or in Whisper mode (3.4), where they would drown out the voice. "Sounds" in the app turns them off. Your finished words land with a tap you can feel.
 
 ### 9.3 Keyboard sessions

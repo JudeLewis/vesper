@@ -983,6 +983,9 @@ final class KeyboardTalker {
         }
     }
 
+    /// How the bars went while listening (SPEC.md 9.2), so a time they didn't show can be looked into.
+    func noteBars(_ line: String) { trace(line) }
+
     private func trace(_ event: String) {
         guard keyboard?.hasFullAccess == true else { return }
         Shared.store?.trace(event, from: "keyboard")

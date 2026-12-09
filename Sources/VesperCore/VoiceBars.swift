@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 // The bars that move with your voice (SPEC.md 9.2): how loud each moment of sound is, how that's
@@ -215,6 +216,43 @@ public enum VoiceBars {
         places.map { place in
             let out = abs(2 * place - 1)
             return still ? 0.06 : 0.14 * pow(max(0, sin(time * 5 - out * 5)), 2) * (1 - 0.6 * out)
+        }
+    }
+}
+
+extension VoiceBars {
+    /// Where each bar goes in a space this size: `width` wide, rounded, centred on the middle line,
+    /// and at most `tallest` above and below it. Silence is a row of dots. A space too small, as a
+    /// keyboard's is the first time it's drawn, still gets dots rather than nothing.
+    public static func frames(_ heights: [Double], in size: CGSize, width: Double = 6, margin: Double = 22,
+                              tallest: Double = 71) -> [CGRect] {
+        guard !heights.isEmpty else { return [] }
+        let across = max(Double(size.width), margin * 2 + width * Double(heights.count))
+        let middle = max(Double(size.height), width) / 2
+        let reach = max(width / 2, min(tallest, middle))
+        let gap = heights.count > 1 ? (across - margin * 2) / Double(heights.count - 1) : 0
+        return heights.enumerated().map { number, height in
+            let height = height.isFinite ? min(max(height, 0), 1) : 0
+            let half = width / 2 + height * (reach - width / 2)
+            return CGRect(x: margin + Double(number) * gap - width / 2, y: middle - half, width: width, height: half * 2)
+        }
+    }
+
+    /// How the bars went in one dictation, for the keyboard's trace (SPEC.md 9.2): only how many
+    /// times they were drawn, never the sound. Fewer than five a second and they looked still.
+    public struct Drawn: Sendable {
+        public private(set) var frames = 0
+        private let began: Double
+
+        public init(at now: Double) { began = now }
+
+        public mutating func drew() { frames += 1 }
+
+        public func line(at now: Double) -> String {
+            let seconds = max(0, now - began)
+            let drawn = "drawn \(frames) time\(frames == 1 ? "" : "s") in \(String(format: "%.1f", seconds)) s"
+            if seconds >= 1, Double(frames) < seconds * 5 { return "the bars didn\u{2019}t move: " + drawn }
+            return "the bars moved: " + drawn
         }
     }
 }
