@@ -558,7 +558,7 @@ Open source under the MIT licence since 30 Nov 2026, at github.com/JudeLewis/ves
 
 ### 10.2 iPhone
 
-- Free, through Apple's App Store. Decided 1 Dec 2026, so that nobody needs a Mac or Xcode. Not out yet: Apple has approved it for both the App Store and TestFlight, and 1.0 is waiting for the smoother version (TODO.md). TestFlight (Apple's app for trying things early) has no public link: the App Store is simpler (8 Dec 2026).
+- Free, through Apple's App Store. Decided 1 Dec 2026, so that nobody needs a Mac or Xcode. 1.0 came out on 9 Dec 2026, as Vesper Dictation (App Store id 6844033408), and is released by hand after Apple's review. TestFlight (Apple's app for trying things early) has no public link: the App Store is simpler (8 Dec 2026).
 - `./scripts/release-phone.sh` builds the app and keyboard, signs them for the App Store and uploads them; TestFlight has the build a few minutes later. Builds on TestFlight last 90 days. What goes into App Store Connect (the description, the privacy answers, the notes for Apple's review) is in docs/app-store.md.
 - The privacy policy Apple asks for is PRIVACY.md. Both targets carry a privacy manifest (PrivacyInfo.xcprivacy): no tracking, no data collected, and the reasons for the system calls Apple asks about (settings, file dates, free space before the model download).
 - Anyone can still build it themselves with Xcode and their own Apple account (README).

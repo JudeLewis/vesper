@@ -24,7 +24,15 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - The Mac and the iPhone now use the same names and words. Each tone in the menu has its symbol and a line saying what it's for, and most of Settings has a short line in grey. Casual is gone, as it was too close to Low-key: apps set to Casual are Low-key now.
 - On macOS 27 the set-up window says "Device Control and Data Access", as System Settings now calls Accessibility.
 
-### iPhone
+### Project
+- Ready for TestFlight and the App Store: privacy manifests, a privacy policy ([PRIVACY.md](PRIVACY.md)) and `scripts/release-phone.sh`.
+- Contributing guide and security policy.
+- A "Download for Mac" button in the README that always gets the newest version (each release also has a plain Vesper.dmg).
+
+## iPhone 1.0 (9 December 2026)
+
+The first version on the App Store, free: the Vesper app and its keyboard.
+
 - A new first run, built around the keyboard: add it, switch to it and practise with it, while Vesper downloads in the background from the first screen. There's no Skip in the corner any more; "Not now" sits under the button where you might want to stop, the practice has a cross to leave it, and Home shows "Finish setting up" until the keyboard works. "Walk me through it" in Settings runs it again, with a cross to close it at any point.
 - Shorter, friendlier words on every screen and on the keyboard.
 - The bars on the keyboard show every time you tap the mic: they sometimes didn't appear.
@@ -52,11 +60,6 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - The screen stays on while you dictate.
 - The app and keyboard work on iPhones without Apple Intelligence (no AI tidy-up there).
 - The "Tuning in" card no longer says the wait is only after an update: the first open takes a few minutes too. Once ready with the keyboard on, the app says the mic is ready in the keyboard, so it's clear when to go back.
-
-### Project
-- Ready for TestFlight and the App Store: privacy manifests, a privacy policy ([PRIVACY.md](PRIVACY.md)) and `scripts/release-phone.sh`.
-- Contributing guide and security policy.
-- A "Download for Mac" button in the README that always gets the newest version (each release also has a plain Vesper.dmg).
 
 ## 0.1 (1 December 2026)
 
