@@ -60,9 +60,16 @@ if ! $CHECK; then
   # Apple's check signs in with the App Store Connect API key, as the iPhone release does, or
   # else with the keychain's "vesper-notary" (which some Macs won't save from a script). Tried
   # now, before the build.
-  source scripts/apple-key.zsh
   NOTARY=(--keychain-profile vesper-notary)
-  (( ${#AUTH} )) && NOTARY=(--key "$KEY_FILE" --key-id "$KEY_ID" --issuer "$ISSUER_ID")
+  if [[ -f scripts/appstore-key ]]; then
+    source scripts/appstore-key
+    KEY_FILE="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID:-}.p8"
+    if [[ -n "${KEY_ID:-}" && -n "${ISSUER_ID:-}" && -f "$KEY_FILE" ]]; then
+      NOTARY=(--key "$KEY_FILE" --key-id "$KEY_ID" --issuer "$ISSUER_ID")
+    else
+      echo "scripts/appstore-key needs KEY_ID and ISSUER_ID lines and the key's .p8 file; trying \"vesper-notary\"."
+    fi
+  fi
   if ! xcrun notarytool history "${NOTARY[@]}" >/dev/null; then
     echo "Couldn't sign in to Apple for its check (README, Making a release)."
     exit 1
@@ -94,8 +101,7 @@ codesign --verify --strict --deep "$APP"
 
 DMG="build/Vesper-$VERSION.dmg"
 STAGE="$(mktemp -d)"
-KEY_COPY="$(mktemp -d)"
-trap 'rm -rf "$STAGE" "$KEY_COPY"' EXIT
+trap 'rm -rf "$STAGE"' EXIT
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
@@ -115,7 +121,10 @@ spctl --assess --type open --context context:primary-signature "$DMG"
 # Automatic updates (SPEC.md 10.1): every copy from 0.2 on reads appcast.xml from the latest
 # release about once a day. The disk image is signed with Vesper's update key (checked above).
 # sign_update reading the keychain itself waits on a hidden "allow" box, so generate_keys, which
-# made the key and may read it, hands it over in a private folder, deleted straight after.
+# made the key and may read it, hands it over in a private folder, deleted straight after (and
+# on any exit). A file, as generate_keys won't write to a pipe; it's there for under a second.
+KEY_COPY="$(mktemp -d)"
+trap 'rm -rf "$STAGE" "$KEY_COPY"' EXIT
 "$SPARKLE/generate_keys" -x "$KEY_COPY/key" >/dev/null
 SIGNATURE="$("$SPARKLE/sign_update" --ed-key-file "$KEY_COPY/key" "$DMG")"  # sparkle:edSignature="..." length="..."
 rm -rf "$KEY_COPY"
@@ -145,7 +154,7 @@ xmllint --noout build/appcast.xml
 # Also as plain Vesper.dmg, so the README's link (releases/latest/download/Vesper.dmg) always gets the newest.
 cp "$DMG" build/Vesper.dmg
 gh release create "$TAG" "$DMG" build/Vesper.dmg build/appcast.xml --target "$(git rev-parse HEAD)" --title "Vesper $VERSION" --generate-notes --notes \
-  "Download **Vesper.dmg** below, open it, and drag Vesper into Applications. Then open Vesper from Applications: a set-up window walks you through the rest. Copies from 0.2 on update themselves.
+  "Download **Vesper.dmg** below, open it, and drag Vesper into Applications (if an older Vesper is running, choose Quit Vesper in its menu first). Then open Vesper from Applications: a set-up window walks you through the rest. Copies from 0.2 on update themselves.
 
 Needs a Mac with Apple silicon (M1 or later) and macOS 15 or later. The AI tidy-up needs macOS 26 or later with Apple Intelligence on."
 echo "Done. $TAG is on GitHub with $DMG and appcast.xml."

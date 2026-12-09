@@ -6,7 +6,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 
 ## 0.2 (9 December 2026)
 
-A set-up window, automatic updates, your dictionary and spoken edits. 0.1 can't update itself: download this one from the release and drag it into Applications; your settings and dictionary are kept.
+A set-up window, automatic updates, your dictionary and spoken edits. 0.1 can't update itself: choose Quit Vesper in its menu, then download this one from the release and drag it into Applications; your settings and dictionary are kept.
 
 ### Mac
 - A set-up window the first time Vesper opens: what it needs and why (the microphone, Accessibility, the 🌐 key setting and the speech model), one button for each, a tick as each is done, and a box to try a first dictation. macOS's questions now come only when you click Allow.

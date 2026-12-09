@@ -35,7 +35,7 @@ I'm Jude. Apple's dictation kept missing what I said, and I wanted something as 
 3. Follow Vesper's set-up window. It shows what Vesper needs and why, with a button for each: the **microphone**, **Accessibility** (so Vesper can see the Fn key and paste), the **🌐 key** setting, and the speech model, which downloads once (about 600 MB). Each gets a tick when it's done.
 4. Double-tap Fn and talk.
 
-Needs a Mac with Apple silicon (M1 or later) and macOS 15 or later. The AI tidy-up and Command Mode need macOS 26 or later with Apple Intelligence on; without it, dictation still works with Vesper's own rules. Vesper checks for a new version about once a day and offers it at the top of its menu, to install with one click; your settings and dictionary are kept. If you have 0.1, which can't check, download the new version the same way as the first time.
+Needs a Mac with Apple silicon (M1 or later) and macOS 15 or later. The AI tidy-up and Command Mode need macOS 26 or later with Apple Intelligence on; without it, dictation still works with Vesper's own rules. Vesper checks for a new version about once a day and offers it at the top of its menu, to install with one click; your settings and dictionary are kept. If you have 0.1, which can't check, choose Quit Vesper in its menu, then download the new version the same way as the first time.
 
 ## Privacy
 
