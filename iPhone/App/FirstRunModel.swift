@@ -11,6 +11,8 @@ final class FirstRunModel {
     private(set) var isShowing: Bool
     private(set) var step = FirstRunStep.welcome
     private(set) var facts = FirstRunFacts()
+    /// Not from Settings or Home's card.
+    private var openedByItself = true
     /// The practice box.
     var text = "" { didSet { if text != oldValue { check() } } }
 
@@ -18,6 +20,8 @@ final class FirstRunModel {
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var began = Date.now
     @ObservationIgnored private var goingOn: Task<Void, Never>?
+    /// So closing it only turns off a mic session it started.
+    @ObservationIgnored private var sessionWasOn = false
     private let feel = UINotificationFeedbackGenerator()
 
     init(vesper: PhoneVesper) {
@@ -35,8 +39,13 @@ final class FirstRunModel {
 
     var isDone: Bool { FirstRun.isDone(step, facts) }
 
+    /// The cross in the top corner.
+    var canClose: Bool { FirstRun.canClose(step, openedByItself: openedByItself) }
+
     /// Again, from the app's own screen.
     func start() {
+        openedByItself = false
+        sessionWasOn = vesper.sessionOn
         isShowing = true
         facts = FirstRunFacts()
         began = .now
@@ -45,6 +54,8 @@ final class FirstRunModel {
 
     /// From Home's "Finish setting up" card: back in at the first thing still to do.
     func carryOn() {
+        openedByItself = false
+        sessionWasOn = vesper.sessionOn
         isShowing = true
         began = .now
         facts = look()
@@ -64,6 +75,14 @@ final class FirstRunModel {
         goingOn?.cancel()
         isShowing = false
         vesper.practisingWhisper = false
+    }
+
+    /// The cross. It counts as finished, so it doesn't open by itself again; Home's card stays
+    /// until the keyboard works. A mic session the practice started ends, as before it began.
+    func close() {
+        getOutOfTheWay()
+        if !sessionWasOn { vesper.endSession("first run closed") }
+        finish()
     }
 
     func goOn() {

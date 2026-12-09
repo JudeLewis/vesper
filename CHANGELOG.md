@@ -25,7 +25,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - On macOS 27 the set-up window says "Device Control and Data Access", as System Settings now calls Accessibility.
 
 ### iPhone
-- A new first run, built around the keyboard: add it, switch to it and practise with it, while Vesper downloads in the background from the first screen. There's no Skip in the corner any more; "Not now" sits under the button where you might want to stop, and Home shows "Finish setting up" until the keyboard works. "Walk me through it" in Settings runs it again.
+- A new first run, built around the keyboard: add it, switch to it and practise with it, while Vesper downloads in the background from the first screen. There's no Skip in the corner any more; "Not now" sits under the button where you might want to stop, the practice has a cross to leave it, and Home shows "Finish setting up" until the keyboard works. "Walk me through it" in Settings runs it again, with a cross to close it at any point.
 - Shorter, friendlier words on every screen and on the keyboard.
 - The bars on the keyboard show every time you tap the mic: they sometimes didn't appear.
 - "Keep the mic ready" in Settings: 10 minutes after your last dictation (as before), 1 hour, or until you turn it off, so the keyboard's mic opens the Vesper app less often.

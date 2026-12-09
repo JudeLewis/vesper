@@ -79,6 +79,15 @@ struct FirstRunTests {
         }
     }
 
+    @Test func theCrossClosesItFromAnyScreenOnceOpenedFromTheApp() {
+        // "Walk me through it" again held people in the practice until they'd done it all (9 Dec 2026).
+        for step in FirstRunStep.allCases { #expect(FirstRun.canClose(step, openedByItself: false)) }
+        // The first time, only the practice: the keyboard works by then. The set-up screens have Not now.
+        let firstTime = FirstRunStep.allCases.filter { FirstRun.canClose($0, openedByItself: true) }
+        #expect(firstTime == [.message, .email, .whisper])
+        #expect(FirstRunStep.allCases.filter(\.hasNotNow).allSatisfy { !FirstRun.canClose($0, openedByItself: true) })
+    }
+
     @Test func homeCarriesOnUntilTheKeyboardHasWorked() throws {
         let micOff = try #require(FinishSettingUp(microphone: .notAsked, keyboardOn: false, keyboardEverOpened: false))
         #expect(micOff.button == "Turn on the mic")

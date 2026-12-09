@@ -27,7 +27,8 @@ public enum FirstRunStep: String, CaseIterable, Sendable {
     public var goesOnByItself: Bool { [.microphone, .keyboard, .gettingReady, .switching].contains(self) }
 
     /// A quiet "Not now" under the main button: the set-up screens someone may not want to finish
-    /// yet (Apple's review expects a way into the app without them). There's no Skip in the corner.
+    /// yet (Apple's review expects a way into the app without them). There's no Skip in the corner;
+    /// the cross there (FirstRun.canClose) isn't on these screens the first time.
     public var hasNotNow: Bool { [.microphone, .keyboard, .switching, .gettingReady].contains(self) }
 
     /// How far along the line at the top, 0 to 1.
@@ -125,6 +126,14 @@ public enum FirstRun {
         guard let saved = saved.flatMap(FirstRunStep.init), saved != .welcome else { return .welcome }
         let step = saved.isPractice ? .switching : saved
         return step == .done || shows(step, facts) ? step : next(after: .welcome, facts)
+    }
+
+    /// The cross in the top corner, which closes it: on every screen when it was opened from the app
+    /// (Settings or Home's card), and on the practice when it opened by itself, as the keyboard works
+    /// by then. "Walk me through it" once held people in the practice until they'd done it all
+    /// (9 Dec 2026). The set-up screens of the first time have Not now instead.
+    public static func canClose(_ step: FirstRunStep, openedByItself: Bool) -> Bool {
+        !openedByItself || step.isPractice
     }
 
     /// Carrying on from Home's card: the first screen still to do, past the welcome.

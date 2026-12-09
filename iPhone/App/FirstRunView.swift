@@ -53,12 +53,19 @@ struct FirstRunView: View {
             .accessibilityLabel("Back")
             .opacity(canGoBack ? 1 : 0)
             .disabled(!canGoBack)
+            .accessibilityHidden(!canGoBack)
             ProgressView(value: run.step.progress)
                 .tint(.white)
                 .animation(.snappy, value: run.step)
                 .accessibilityLabel("Progress")
-            // Balances the back button, so the line sits in the middle.
-            Color.clear.frame(width: 44, height: 44)
+            // Also balances the back button, so the line sits in the middle.
+            Button { run.close() } label: {
+                Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Close")
+            .opacity(run.canClose ? 1 : 0)
+            .disabled(!run.canClose)
+            .accessibilityHidden(!run.canClose)
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 12)
