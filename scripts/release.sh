@@ -94,7 +94,8 @@ codesign --verify --strict --deep "$APP"
 
 DMG="build/Vesper-$VERSION.dmg"
 STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+KEY_COPY="$(mktemp -d)"
+trap 'rm -rf "$STAGE" "$KEY_COPY"' EXIT
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
@@ -113,7 +114,11 @@ spctl --assess --type open --context context:primary-signature "$DMG"
 
 # Automatic updates (SPEC.md 10.1): every copy from 0.2 on reads appcast.xml from the latest
 # release about once a day. The disk image is signed with Vesper's update key (checked above).
-SIGNATURE="$("$SPARKLE/sign_update" "$DMG")"  # sparkle:edSignature="..." length="..."
+# sign_update reading the keychain itself waits on a hidden "allow" box, so generate_keys, which
+# made the key and may read it, hands it over in a private folder, deleted straight after.
+"$SPARKLE/generate_keys" -x "$KEY_COPY/key" >/dev/null
+SIGNATURE="$("$SPARKLE/sign_update" --ed-key-file "$KEY_COPY/key" "$DMG")"  # sparkle:edSignature="..." length="..."
+rm -rf "$KEY_COPY"
 BUILD="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")"
 REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
 MINIMUM="$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' Resources/Info.plist)"
