@@ -18,6 +18,7 @@ Live work only. Finished items move to archive/.
 
 ## Ideas, not started
 
+- [ ] Vesper for Windows laptops, after the iPhone app is out on the App Store (decided 9 Dec 2026), then Android. Parakeet runs on Windows, so the speech part carries over; the Fn watching, pasting, the pill and the AI tidy-up (Apple's model is Mac only) need Windows versions.
 - [ ] Spoken edits on iPhone (SPEC.md 4.13), once the Mac's have been used for a while: the keyboard needs somewhere to ask the question.
 - [ ] iPhone: keep a recording that failed to turn into text, and offer "Try again" in the app, as the Mac does (found in review, 2 Nov 2026).
 - [ ] One microphone class for Mac and iPhone (Recorder and SessionMic are near copies; found in review, 2 Nov 2026). Left for now so the Mac app stays unchanged while the iPhone is new.
