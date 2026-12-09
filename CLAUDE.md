@@ -83,6 +83,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   MilkyWay.swift           iPhone: the stars in the app's skies, which move with your voice
   VoiceBars.swift          iPhone: the keyboard's bars, and how loud your voice is from moment to moment
   HomePage.swift           iPhone: the app's greeting, its one-word status and the newest words
+  AppleIntelligence.swift  iPhone: whether Apple Intelligence can be used, and what Home and Settings say if not
   Listening.swift          iPhone: the keyboard's listening view and sounds, and what the Dynamic Island shows
   PhoneLink.swift          iPhone: what the keyboard shows, sends and types; the letters page's shift and capitals; the 10 minute session
   KeyboardLayout.swift     iPhone keyboard: where each key is, and what fingers on them press
@@ -121,7 +122,7 @@ Sources/Vesper/            The app: wires the logic to the Mac
   Log.swift                The app's log: Fn timings and what Vesper did, never words or typed keys
 iPhone/                    The iPhone app and keyboard
   Vesper.xcodeproj         VesperPhone (the app), VesperKeyboard and VesperIsland (the Dynamic Island); VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
-  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the four pages (ContentView, HomeView, DictionaryView, ToneView, SettingsView) and their look (Look), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
+  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the four pages (ContentView, HomeView, DictionaryView, ToneView, SettingsView) and their look (Look), AIDifferenceSheet (what works without Apple Intelligence), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
   Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit), SuggestionBar, EmojiPage and ListeningView; KeyboardEar (the test only); words.txt, next-words.txt and emoji.txt, its lists (made by scripts/make-word-list.py, make-next-words.py and make-emoji.py)
   Shared/                  The shared folder, Bell (nudges between app and keyboard), MilkyWayView (the stars, and the dusk colours), ToneLook (each tone's symbol) and Sounds
   Activity/, Island/       The Dynamic Island and Lock Screen: what's shared by app and widget, and the widget

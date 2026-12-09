@@ -78,6 +78,67 @@ struct HomePageTests {
     }
 }
 
+@Suite("9.1 The Vesper app: Apple Intelligence")
+struct AppleIntelligenceTests {
+    @Test func theIPhone15ProWasTheFirstThatCanRunIt() {
+        for machine in ["iPhone16,1", "iPhone16,2", "iPhone17,1", "iPhone17,5", "iPhone18,3", "iPhone20,1"] {
+            #expect(AppleIntelligence.canRun(machine: machine), "\(machine)")
+        }
+        // iPhone 15 and 15 Plus, 14 Pro, 13, SE, an iPad, a Mac, nothing.
+        for machine in ["iPhone15,4", "iPhone15,5", "iPhone15,2", "iPhone14,5", "iPhone14,6", "iPad16,3", "arm64", "iPhone", ""] {
+            #expect(!AppleIntelligence.canRun(machine: machine), "\(machine)")
+        }
+    }
+
+    @Test func beforeIOS26TheIPhoneDecides() {
+        #expect(AppleIntelligence.stateBeforeIOS26(machine: "iPhone16,1") == .needsUpdate)
+        #expect(AppleIntelligence.stateBeforeIOS26(machine: "iPhone15,4") == .cantRun)
+    }
+
+    @Test func onlyACardWhenThereIsSomethingToSay() {
+        #expect(AppleIntelligence.notice(for: .on) == nil)
+        #expect(AppleIntelligence.notice(for: .unavailable) == nil, "no reason to give")
+        for state in [AIState.cantRun, .turnedOff, .needsUpdate, .gettingReady] {
+            let notice = AppleIntelligence.notice(for: state)
+            #expect(notice?.title.isEmpty == false, "\(state)")
+            #expect(notice?.body.isEmpty == false, "\(state)")
+        }
+    }
+
+    @Test func anOlderIPhoneIsToldWhatNeedsANewerOne() throws {
+        let notice = try #require(AppleIntelligence.notice(for: .cantRun))
+        #expect(notice.body.contains("iPhone 15 Pro or newer"))
+        #expect(notice.body.contains("still turns your speech into text"))
+        #expect(notice.explains && notice.canHide)
+        #expect(AppleIntelligence.settingsNote(for: .cantRun)?.contains("iPhone 15 Pro or newer") == true)
+        #expect(!AppleIntelligence.works.isEmpty && !AppleIntelligence.needsIt.isEmpty)
+    }
+
+    @Test func turnedOffSaysWhereToTurnItOn() throws {
+        let notice = try #require(AppleIntelligence.notice(for: .turnedOff))
+        #expect(notice.steps.contains("Tap Apple Intelligence & Siri."))
+        #expect(!notice.explains)
+    }
+
+    @Test func gotItHidesTheCardUntilTheReasonChanges() {
+        #expect(AppleIntelligence.showsNotice(.cantRun, hidden: nil))
+        #expect(!AppleIntelligence.showsNotice(.cantRun, hidden: "cantRun"))
+        #expect(AppleIntelligence.showsNotice(.turnedOff, hidden: "cantRun"), "a new reason")
+        #expect(!AppleIntelligence.showsNotice(.on, hidden: nil))
+        #expect(!AppleIntelligence.showsNotice(.unavailable, hidden: nil))
+        // Downloading can't be hidden: it goes by itself.
+        #expect(AppleIntelligence.showsNotice(.gettingReady, hidden: "gettingReady"))
+    }
+
+    @Test func theSwitchesSayWhyTheyAreOff() {
+        #expect(AppleIntelligence.settingsLine(for: .on) == nil)
+        for state in AIState.allCases where state != .on {
+            #expect(AppleIntelligence.settingsLine(for: state)?.isEmpty == false, "\(state)")
+        }
+        #expect(AppleIntelligence.settingsNote(for: .turnedOff) == nil)
+    }
+}
+
 @Suite("9.1 The Vesper app: the screen stays on")
 struct AppScreenAwakeTests {
     @Test func theAppKeepsItOnWhileGettingReadyListeningOrWriting() {

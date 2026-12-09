@@ -21,6 +21,34 @@ public enum OnDeviceAI {
         return false
     }
 
+    /// iPhone (SPEC.md 9.1): whether Apple Intelligence can be used, and if not, why.
+    public static var state: AIState {
+        if #available(macOS 26, iOS 26, *) {
+            switch SystemLanguageModel.default.availability {
+            case .available: return .on
+            case .unavailable(.deviceNotEligible): return .cantRun
+            case .unavailable(.appleIntelligenceNotEnabled): return .turnedOff
+            case .unavailable(.modelNotReady): return .gettingReady
+            default: return .unavailable
+            }
+        }
+        #if os(iOS)
+        return AppleIntelligence.stateBeforeIOS26(machine: machine)
+        #else
+        return .unavailable
+        #endif
+    }
+
+    #if os(iOS)
+    /// The iPhone's model, such as "iPhone16,1"; in the simulator, the iPhone it plays.
+    private static var machine: String {
+        if let played = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return played }
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+    #endif
+
     /// Command Mode (SPEC.md 2.7 and 9.7): the reply to a spoken instruction about
     /// the selected text, or new text when nothing is selected. Cleaned up, with
     /// British spelling (if on) and the word list; a space after it only if `addSpace`.

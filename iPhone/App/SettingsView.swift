@@ -16,8 +16,8 @@ struct SettingsView: View {
                 Heading("How it writes")
                 Card {
                     choice("Tidy speech", "Drops um and er", $vesper.tidy)
-                    choice("AI tidy-up", "Punctuation and small slips, with Apple Intelligence", $vesper.aiTidy)
-                    choice("Fix \u{201C}no wait, I mean\u{201D}", "Keeps only what you meant, with Apple Intelligence", $vesper.fixCorrections)
+                    aiChoice("AI tidy-up", "Punctuation and small slips, with Apple Intelligence", $vesper.aiTidy)
+                    aiChoice("Fix \u{201C}no wait, I mean\u{201D}", "Keeps only what you meant, with Apple Intelligence", $vesper.fixCorrections)
                     choice("Listen for your dictionary words", "Hears them by their sound. A 98 MB download", $vesper.listensForWords)
                     choice("Whisper mode", "For speaking quietly", $vesper.whisper)
                     HStack {
@@ -33,6 +33,13 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, -6)
                     .row()
+                }
+                if let note = AppleIntelligence.settingsNote(for: vesper.aiState) {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(Look.soft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 18)
                 }
                 Heading("Keyboard").padding(.top, 12)
                 Card {
@@ -71,6 +78,14 @@ struct SettingsView: View {
         }
         .tint(Dusk.glow)
         .row()
+    }
+
+    /// A switch that needs Apple Intelligence: off, greyed out and saying why when it can't
+    /// be used (SPEC.md 9.1). The choice itself is kept for when it can.
+    private func aiChoice(_ name: String, _ detail: String, _ isOn: Binding<Bool>) -> some View {
+        let why = AppleIntelligence.settingsLine(for: vesper.aiState)
+        return choice(name, why ?? detail, Binding(get: { why == nil && isOn.wrappedValue }, set: { isOn.wrappedValue = $0 }))
+            .disabled(why != nil)
     }
 
     private func link(_ name: String, action: @escaping () -> Void) -> some View {

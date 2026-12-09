@@ -109,8 +109,10 @@ final class PhoneVesper {
     @ObservationIgnored private var liveLoop: Task<Void, Never>?
     /// A faster finish (SPEC.md 4.11): the AI's part done while you're still talking.
     @ObservationIgnored private var ahead: (reader: ReadAhead, model: SpeechModel)?
-    /// Checked when the app opens and comes back on screen, not every publish.
-    private var aiAvailable = OnDeviceAI.isAvailable
+    /// Apple Intelligence (SPEC.md 9.1): checked when the app opens, comes back on screen
+    /// and with the heartbeat, not every publish.
+    private(set) var aiState = OnDeviceAI.state
+    private var aiAvailable: Bool { aiState == .on }
     /// Only the newest model load may say the model is ready.
     private var loadNumber = 0
     @ObservationIgnored private var heartbeat: Timer?
@@ -196,8 +198,7 @@ final class PhoneVesper {
                 self?.readStats()
                 self?.takeAddedWords()
                 self?.readTone()
-                guard let self, self.aiAvailable != OnDeviceAI.isAvailable else { return }
-                self.aiAvailable.toggle()
+                guard let self, self.checkAI() else { return }
                 self.publish()
             }
         }
@@ -437,6 +438,20 @@ final class PhoneVesper {
         }
     }
 
+    /// Asked every 10 seconds while Apple Intelligence downloads, so the app catches up once it's ready (SPEC.md 9.1).
+    func recheckAI() {
+        if checkAI() { publish() }
+    }
+
+    /// Whether Apple Intelligence has changed: turned on or off, downloaded, or removed to make space.
+    @discardableResult private func checkAI() -> Bool {
+        let now = OnDeviceAI.state
+        guard now != aiState else { return false }
+        aiState = now
+        trace("Apple Intelligence: \(now.rawValue)")
+        return true
+    }
+
     private func startHeartbeat() {
         heartbeat?.invalidate()
         heartbeat = Timer.scheduledTimer(withTimeInterval: KeyboardLink.heartbeatEvery, repeats: true) { [weak self] _ in
@@ -446,10 +461,7 @@ final class PhoneVesper {
 
     private func beat() {
         // Apple Intelligence may finish downloading, or be turned off, while the app is in the background.
-        if aiAvailable != OnDeviceAI.isAvailable {
-            aiAvailable.toggle()
-            trace(aiAvailable ? "Apple Intelligence on" : "Apple Intelligence off")
-        }
+        checkAI()
         if session.shouldEnd(at: .now, phase: flow.phase) {
             endSession("10 minutes unused")
         } else if flow.phase == .idle && !mic.isRunning {

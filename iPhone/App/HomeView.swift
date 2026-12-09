@@ -7,6 +7,9 @@ struct HomeView: View {
     let vesper: PhoneVesper
     let openDictionary: () -> Void
     @State private var addingWord: WordRow?
+    /// The Apple Intelligence card "Got it" last hid (SPEC.md 9.1).
+    @AppStorage("aiNoticeHidden") private var aiNoticeHidden = ""
+    @State private var showsDifference = false
 
     var body: some View {
         SkyPage(sky: 248) {
@@ -107,6 +110,7 @@ struct HomeView: View {
                 if vesper.modelProblem != nil { link("Try again") { vesper.loadModel() } }
             }
         }
+        aiNotice
         if vesper.sessionOn, vesper.preparing == nil {
             Card {
                 Text(AppGettingReady.sessionOn).row()
@@ -121,6 +125,47 @@ struct HomeView: View {
                 }
                 .row()
             }
+        }
+    }
+
+    /// Why the writing isn't tidied by Apple Intelligence, and what to do about it (SPEC.md 9.1).
+    @ViewBuilder private var aiNotice: some View {
+        let state = vesper.aiState
+        if AppleIntelligence.showsNotice(state, hidden: aiNoticeHidden), let notice = AppleIntelligence.notice(for: state) {
+            Card {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Image(systemName: notice.symbol)
+                            .font(.title3)
+                            .foregroundStyle(Look.icon)
+                            .frame(width: 40, height: 40)
+                            .background(Look.disc, in: .rect(cornerRadius: 12))
+                            .accessibilityHidden(true)
+                        Text(notice.title).font(.headline)
+                    }
+                    Text(notice.body).foregroundStyle(Look.soft)
+                    if !notice.steps.isEmpty {
+                        Text(notice.steps.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .background(Look.disc, in: .rect(cornerRadius: 14))
+                    }
+                }
+                .row()
+                if notice.canHide {
+                    HStack {
+                        if notice.explains { Button("What\u{2019}s different") { showsDifference = true } }
+                        Spacer()
+                        Button("Got it") { aiNoticeHidden = state.rawValue }.fontWeight(.bold)
+                    }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Look.on)
+                    .buttonStyle(.plain)
+                    .row()
+                }
+            }
+            .sheet(isPresented: $showsDifference) { AIDifferenceSheet() }
         }
     }
 

@@ -410,6 +410,12 @@ Four pages, with tabs along the bottom (8 Dec 2026; before that, one long list).
   - A big round mic: tap to start, tap to stop. The stars move with your voice. The text shows underneath and is copied, ready to paste anywhere. If no keyboard session was on, the microphone goes off again once the text is written.
   - While a session is on (9.3), "Ready. Keyboard on: it turns off 10 minutes after your last dictation.", with "Turn off now". It starts with "Ready", as the card and the keyboard say to wait until the app says Ready.
   - Anything that's wrong, such as no microphone.
+  - When Apple Intelligence can't tidy the writing, a card says why (9 Dec 2026), so an older iPhone isn't taken for Vesper doing badly:
+    - The iPhone can't run it (older than an iPhone 15 Pro): "This iPhone can’t run Apple Intelligence. Vesper still turns your speech into text on the phone. The extra tidy-up needs Apple Intelligence, which needs an iPhone 15 Pro or newer." "What’s different" opens a list of what works on every iPhone (speech to text, punctuation said out loud, numbers, the dictionary and snippets, tones and the keyboard) and what needs it (the tidy-up, the "no wait, I mean" fix and rewriting text by voice), and says nothing is sent online to make up for it.
+    - It's turned off: the three steps to turn it on in the Settings app.
+    - The iPhone could run it but has iOS 18: update to iOS 26 or newer, which Vesper needs to use it. Before iOS 26 the iPhone's model decides which card shows.
+    - It's still downloading: needs about 7 GB free; this card goes by itself.
+    - "Got it" hides the first three until the reason changes. The app checks when it opens, when it comes back on screen and during a keyboard session; while Apple Intelligence downloads, the app checks every 10 seconds.
   - Once there's been a dictation, how much you've dictated (6.4).
   - Dictionary: how many words are in it (tap for the page), the newest three, and Add.
   - Recent: the last 10 dictations. Tap one to copy it.
@@ -417,7 +423,7 @@ Four pages, with tabs along the bottom (8 Dec 2026; before that, one long list).
 - **Dictionary**: the words (4.2) and the snippets (4.5), with a button to add one, "Fix a word from a recent dictation", and a search box once there are more than five. Tap one to change or delete it. Changes work from the next dictation.
 - **Tone**: the four tones (4.7), each described the way it writes, with a message at the top as the chosen one would write it.
 - **Settings**:
-  - How it writes: Tidy speech, on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). AI tidy-up, on to start with (4.11). Fix “no wait, I mean”, on to start with (4.8). Listen for your dictionary words, on to start with (4.2). Whisper mode, off to start with (3.4). English: UK or US, from the phone's region to start with (4.1).
+  - How it writes: Tidy speech, on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). AI tidy-up, on to start with (4.11). Fix “no wait, I mean”, on to start with (4.8). Those two are off and greyed out while Apple Intelligence can't be used, with the reason under each ("This iPhone can’t run Apple Intelligence", "Turn on Apple Intelligence in Settings first" and so on), and on an older iPhone a line under the card: "Apple Intelligence needs an iPhone 15 Pro or newer. Everything else works the same." The choice itself is kept for when it can be used. Listen for your dictionary words, on to start with (4.2). Whisper mode, off to start with (3.4). English: UK or US, from the phone's region to start with (4.1).
   - Keyboard: Autocorrect, on to start with (9.2). Type as I speak, off to start with (9.4): turning it on turns AI tidy-up off, and the other way round. Sounds, on to start with (9.2).
   - Setting up the keyboard: "Show me, step by step" (the first run again, 9.5), the same steps in words, and a button that opens Vesper's page in Settings.
 

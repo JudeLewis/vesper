@@ -18,5 +18,14 @@ struct ContentView: View {
         .tint(Look.on)
         // Home says how to go back, when it's ready, and what's wrong if it isn't.
         .onChange(of: vesper.timesOpenedByKeyboard) { page = .home }
+        .task(id: vesper.aiState) {
+            // Apple Intelligence downloading: look again now and then, so Home's card goes
+            // and Settings' switches come back by themselves (SPEC.md 9.1).
+            guard vesper.aiState == .gettingReady else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(10))
+                vesper.recheckAI()
+            }
+        }
     }
 }

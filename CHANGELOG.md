@@ -21,6 +21,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - "Open brackets" (plural) opens a bracket when a closing one is said later.
 
 ### iPhone
+- When Apple Intelligence can't tidy your writing, Home says why: the iPhone can't run it (older than an iPhone 15 Pro), it's turned off, iOS needs updating, or it's still downloading. "What's different" lists what works on every iPhone. In Settings, the switches that need it are greyed out and say why.
 - The keyboard now looks like the iPhone's own, in light and dark, with a big round sunset mic. It has an emoji page, and all the numbers and marks.
 - Next-word suggestions: between words, the keyboard offers the three likeliest to come next. Nothing is learnt from what you type.
 - Four tones for how your words are written, in place of the Aa switch: Polished, Relaxed (no full stop at the end), Low-key (small letters) and Bright (an exclamation mark). Choose one by name while you talk, or in the app.
