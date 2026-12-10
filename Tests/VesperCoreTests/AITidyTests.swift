@@ -21,6 +21,20 @@ struct AITidyTests {
         #expect(accepted("Easy way for users to give feedback", "An easy way for users to give feedback.") != nil)
     }
 
+    @Test func bracketsQuotesAndSymbolsSaidOutLoudStay() {
+        // The AI dropped these brackets on 10 Dec 2026, and the check on words let it.
+        let said = "(by the way, only found out about this today. I literally know nothing about it.)"
+        #expect(accepted(said, "By the way, only found out about this today. I literally know nothing about it.") == nil)
+        #expect(accepted(said, "(By the way, I only found out about this today. I literally know nothing about it.)") != nil)
+        #expect(accepted("she said \"hello there\" to me", "She said \u{201C}hello there\u{201D} to me.") != nil)
+        #expect(accepted("I need milk and eggs", "I need milk (and eggs).") == nil)
+        // An answer wrapped in quotes, straight or curly, is unwrapped first.
+        #expect(accepted("she said \u{201C}hello there\u{201D}", "\u{201C}She said \u{201C}hello there.\u{201D}\u{201D}")
+            == "She said \u{201C}hello there.\u{201D}")
+        // Symbols the speech model writes itself may become words.
+        #expect(accepted("we need R&D input and the and/or case", "We need R and D input, and the and or case.") != nil)
+    }
+
     @Test func aReplyThatDropsOrRewordsIsIgnored() {
         let said = "Hearing model is speech to text, and tidying. Is where they take out the ums. Fix the punctuation and grammar and keep its meaning. Does Murmur have this?"
         #expect(accepted(said, "Hearing model is speech to text, and tidying. It's where they take out the ums. Does Murmur have this?") == nil)

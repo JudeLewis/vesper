@@ -147,15 +147,20 @@ public enum ScratchThat {
     }
 
     /// The model sometimes leaves a correction with no punctuation at all ("send it
-    /// to tom no scratch that send it to sarah", seen 3 Nov 2026). Then it counts
-    /// only if the words after it start the sentence again: from where those words
-    /// first came, up to the command, is taken out. "Scratch that itch" isn't.
+    /// to tom no scratch that send it to sarah", seen 3 Nov 2026), or none before it
+    /// ("about scratch that. I've just", or "about Scratch. That I've just", 10 Dec 2026).
+    /// Then it counts only if the words after it start the sentence again: from where
+    /// those words first came, up to the command, is taken out. "Scratch that itch" isn't.
     static func restart(in text: String) -> String? {
         var searchFrom = text.startIndex
-        while let range = text.range(of: "scratch that", options: .caseInsensitive, range: searchFrom..<text.endIndex) {
+        while let range = command(in: text, from: searchFrom) {
             searchFrom = range.upperBound
-            let after = text[range.upperBound...]
+            // A full stop or comma the model guessed after it; not a question ("Can you scratch that?").
+            let after = text[range.upperBound...].drop { ".,".contains($0) }
             guard after.first == " " else { continue }
+            // With a mark after it, it may be the verb: "I'm going to scratch that. I'm going to paint it."
+            let wordBefore = text[..<range.lowerBound].split(separator: " ").last.map(plain) ?? ""
+            if after.startIndex != range.upperBound, verbBefore.contains(wordBefore) { continue }
             let next = after.split(separator: " ").prefix(2).map(plain)
             let sentenceStart = text[..<range.lowerBound].lastIndex { ".!?\n".contains($0) }.map { text.index(after: $0) } ?? text.startIndex
             let before = text[sentenceStart..<range.lowerBound]
@@ -174,6 +179,25 @@ public enum ScratchThat {
         return nil
     }
 
+    /// Words before "scratch" that make it the verb, not the command.
+    private static let verbBefore: Set<String> = [
+        "to", "can", "could", "will", "would", "should", "shall", "may", "might", "must", "i", "you", "we", "they", "he",
+        "she", "it", "dont", "don't", "didnt", "wont", "cant", "didn't", "won't", "can't", "cannot", "not", "never", "please", "let's", "i'll",
+        "you'll", "we'll", "they'll", "just", "also", "did", "do", "does", "shouldn't", "wouldn't", "couldn't", "mustn't",
+        "gonna", "cats", "dogs", "cat", "dog",
+    ]
+
+    /// "scratch that", or as the model sometimes splits it, "Scratch. That" (10 Dec 2026); not
+    /// inside a longer word.
+    static func command(in text: String, from start: String.Index) -> Range<String.Index>? {
+        var from = start
+        while let match = text[from...].firstMatch(of: /(?i)scratch[.,]? that(?![\p{L}'\u{2019}])/) {
+            if text[..<match.range.lowerBound].last.map({ !$0.isLetter && !$0.isNumber }) ?? true { return match.range }
+            from = match.range.upperBound
+        }
+        return nil
+    }
+
     private static func plain(_ word: Substring) -> String {
         word.lowercased().filter { $0.isLetter || $0.isNumber || $0 == "'" }
     }
@@ -182,7 +206,7 @@ public enum ScratchThat {
     /// the text on both sides, so "I need to scratch that itch" is left alone.
     static func nextCommand(in text: String) -> Range<String.Index>? {
         var searchFrom = text.startIndex
-        while let range = text.range(of: "scratch that", options: .caseInsensitive, range: searchFrom..<text.endIndex) {
+        while let range = command(in: text, from: searchFrom) {
             let before = text[..<range.lowerBound].last { $0 != " " }
             let after = text[range.upperBound...].first
             let leftEdge = before.map { ",.;:!?\n".contains($0) } ?? true

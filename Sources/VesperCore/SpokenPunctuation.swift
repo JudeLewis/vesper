@@ -5,7 +5,10 @@ import Foundation
 public enum SpokenPunctuation {
     /// Only "exclamation" may have a guessed comma inside ("exclamation, Mark"): "full. Stop by
     /// later" and "Good question. Mark is right" are two sentences that happen to meet.
-    private static let phrases = "question[ -]mark|exclamation[,.]?[ -](?:mark|point)|full[ -]stop|comma|semi[ -]?colon|colon|dot[,.]? dot[,.]? dot|ellipsis"
+    /// "Commer" is how the speech model sometimes writes "comma" in a British voice (10 Dec 2026):
+    /// only with a mark it guessed after it, or at the end, so "an old Commer van" stays. "Coma",
+    /// "karma" and "Kama" (a name) are real words, so stay too.
+    private static let phrases = "question[ -]mark|exclamation[,.]?[ -](?:mark|point)|full[ -]stop|comma|commer(?=[,.;:!?]|$)|semi[ -]?colon|colon|dot[,.]? dot[,.]? dot|ellipsis"
     private static let notInsideAWord = "[\\p{L}\\p{N}'\u{2019}-]"
     private static let modelPunctuation = ",.;:!?"
 
@@ -72,7 +75,7 @@ public enum SpokenPunctuation {
         if lower.hasPrefix("question") { return "?" }
         if lower.hasPrefix("exclamation") { return "!" }
         if lower.hasPrefix("full") || lower == "period" { return "." }
-        if lower.hasPrefix("comma") { return "," }
+        if lower.hasPrefix("comm") { return "," }
         if lower.hasPrefix("semi") { return ";" }
         if lower.hasPrefix("colon") { return ":" }
         return "..."

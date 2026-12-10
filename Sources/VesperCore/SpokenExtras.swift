@@ -8,7 +8,7 @@ public enum Literal {
     static let joiner: Character = "\u{2060}"
 
     private static let commands = [
-        "question mark", "exclamation mark", "exclamation point", "full stop", "period", "semicolon", "semi colon", "colon", "comma",
+        "question mark", "exclamation mark", "exclamation point", "full stop", "period", "semicolon", "semi colon", "colon", "comma", "commer",
         "ellipsis", "dot dot dot", "new line", "new paragraph", "press enter", "press return", "scratch that",
         "open bracket", "close bracket", "open square bracket", "close square bracket", "open quote", "close quote",
         "end quote", "unquote", "quote", "forward slash", "open paren", "close paren",

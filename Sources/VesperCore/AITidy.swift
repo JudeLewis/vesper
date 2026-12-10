@@ -151,10 +151,14 @@ public enum AITidy {
         tidied = withoutRepeat(of: BeforeCursor.context(before), in: tidied, original: original)
         if tidied.lowercased().hasPrefix("output:") { tidied = String(tidied.dropFirst(7)) }
         tidied = tidied.trimmingCharacters(in: .whitespacesAndNewlines)
-        if tidied.count > 1, tidied.first == "\"", tidied.last == "\"", original.first != "\"" {
+        // Quotes round the whole answer, straight or curly, unless the dictation began with one.
+        let quotes = "\"\u{201C}\u{201D}"
+        if tidied.count > 1, let first = tidied.first, let last = tidied.last, quotes.contains(first), quotes.contains(last),
+           !quotes.contains(original.first ?? " ") {
             tidied = String(tidied.dropFirst().dropLast())
         }
         guard !tidied.isEmpty, tidied.contains("\n") == original.contains("\n") else { return nil }
+        guard sameMarks(original, tidied) else { return nil }
 
         // Numbers as digits on both sides, so "six" to "6" isn't a change but "six" to "7" is.
         let said = SpokenNumbers.normalised(words(original)), kept = SpokenNumbers.normalised(words(tidied))
@@ -178,6 +182,24 @@ public enum AITidy {
         }
         return tidied
     }
+
+    /// Brackets and quotes are there because they were said ("open bracket"): the check on words
+    /// can't see them, and the AI once dropped a pair (10 Dec 2026). None may go, and none be
+    /// added. Curly and straight double quotes count as one. Not "&" or "/": the speech model
+    /// writes those itself ("R&D", "and/or"), and the AI writing them as words is fine.
+    static func sameMarks(_ original: String, _ tidied: String) -> Bool {
+        func marks(_ text: String) -> [Character: Int] {
+            var counts: [Character: Int] = [:]
+            for character in text {
+                let mark: Character = "\u{201C}\u{201D}".contains(character) ? "\"" : character
+                if saidMarks.contains(mark) { counts[mark, default: 0] += 1 }
+            }
+            return counts
+        }
+        return marks(original) == marks(tidied)
+    }
+
+    private static let saidMarks: Set<Character> = ["(", ")", "[", "]", "{", "}", "\""]
 
     /// Words to compare, with apostrophes taken out so "dont" and "don't" are the same word.
     /// Money and percent signs are words of their own ("£50" is "£", "50").

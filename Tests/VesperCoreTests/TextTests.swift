@@ -147,6 +147,19 @@ struct SpokenPunctuationTests {
         #expect(written("I said no full stop") == "I said no.")
     }
 
+    @Test func commaAsTheSpeechModelSometimesWritesIt() {
+        // As the speech model wrote "comma", 10 Dec 2026.
+        #expect(written("Hi Sam Commer, how are you doing today?") == "Hi Sam, how are you doing today?")
+        #expect(written("See you there Commer.") == "See you there,")
+        // Real words and names stay, and "Commer" with no mark after it (a make of van).
+        #expect(written("She was in a coma for a week.") == "She was in a coma for a week.")
+        #expect(written("It's just karma.") == "It's just karma.")
+        #expect(written("Hi Kama, I'm meeting Kama tomorrow.") == "Hi Kama, I'm meeting Kama tomorrow.")
+        #expect(written("He drove an old Commer van.") == "He drove an old Commer van.")
+        #expect(written("He's a newcomer here.") == "He's a newcomer here.")
+        #expect(written("Write literal commer, please.") == "Write commer, please.")
+    }
+
     @Test func theModelsOwnGuessesAroundTheWordsGo() {
         #expect(written("Are you coming? Question mark.") == "Are you coming?")
         #expect(written("It works, comma and it's quick.") == "It works, and it's quick.")

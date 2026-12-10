@@ -165,6 +165,25 @@ struct ScratchThatTests {
         #expect(ScratchThat.apply("I need to scratch that itch on my back") == "I need to scratch that itch on my back")
     }
 
+    @Test func withNothingBeforeItOrSplitInTwo() {
+        // As the speech model wrote them, 10 Dec 2026.
+        #expect(ScratchThat.apply("Hey Priya, I hope you're doing well. I've just been speaking to Alex about scratch that. I've just been speaking to Alex and he mentioned it.")
+            == "Hey Priya, I hope you're doing well. I've just been speaking to Alex and he mentioned it.")
+        #expect(ScratchThat.apply("I've just been speaking to Alex about Scratch. That I've just been speaking to Tom about it.")
+            == "I've just been speaking to Tom about it.")
+        // Ordinary sentences stay.
+        #expect(ScratchThat.apply("My leg itches but I mustn't scratch. That would make it worse.")
+            == "My leg itches but I mustn't scratch. That would make it worse.")
+        #expect(ScratchThat.apply("Scratch that idea.") == "Scratch that idea.")
+        #expect(ScratchThat.apply("Can you scratch that? Can you also call Sam?") == "Can you scratch that? Can you also call Sam?")
+        #expect(ScratchThat.apply("I'm going to scratch that. I'm going to paint it.") == "I'm going to scratch that. I'm going to paint it.")
+        #expect(ScratchThat.apply("We backscratch that. We backscratch it.") == "We backscratch that. We backscratch it.")
+        // Split, with punctuation round it, it's the command as usual.
+        #expect(ScratchThat.apply("Let's meet at three. Scratch. That. Let's meet at four.") == "Let's meet at four.")
+        #expect(ScratchThat.apply("The cat will scratch that sofa, scratch that, the cat will scratch the chair")
+            == "The cat will scratch the chair")
+    }
+
     @Test func atTheStartThereIsNothingToTakeOut() {
         #expect(ScratchThat.apply("Scratch that. Hello.") == "Hello.")
         #expect(ScratchThat.apply("Scratch that.") == "")
