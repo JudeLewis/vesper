@@ -380,6 +380,16 @@ The first version offered a fix only if the new word was one the keyboard's list
 - **Undo, rather than asking first.** A question has to be answered each time, at a moment when someone is busy with a message; a wrong guess is rare and one tap to put right. Undo also means never again.
 - **The Mac looks often, as it can't be told.** Watching for changes through Accessibility works differently in each app, and reading the box now and then works in all of them. A half-typed word that looks like a fix is replaced by the finished one.
 
+## Fix last dictation (10 Dec 2026)
+
+Learning from corrections depends on reading the box a dictation went into, and some apps don't share their text boxes through Accessibility (often web pages, and apps built from them): there, edits went unseen, and nothing said so. A fix that didn't sound alike was offered once, on the pill, and easy to miss. Adding a misspelt word meant putting it right in the app, selecting it, then the menu.
+
+- **Vesper's own window, so nothing has to be read back.** The words before and after are both Vesper's, so every app works the same. `FixWindow` (the Mac app) only shows the words; `FixLast` (VesperCore) decides what's learnt and what goes back.
+- **Every change is a fix, so the rules are looser than in the box.** `changes(in:whole:)` needs no stretch of words to line up, as it's sure the window is this dictation, and compares the first and last words as they are; a one-word dictation put right all at once counts. `DictionaryOffer.found(sure:)` learns a rare word ("vesper") that doesn't sound alike. Common words still aren't learnt: a fix for "Friday" would change every Friday. Over four changes is a rewrite.
+- **Swapping it back in, never guessing.** As with Undo, the text before the cursor is read and must still end with the dictation. Where the app doesn't say, the key watch is the check instead: it already sees every key and click (and skips Vesper's own presses), so "nothing since the dictation went in" means the cursor is still after it. Otherwise the fixed text is copied, rather than risk deleting the wrong words.
+- **The watch on the old words stops** before the swap, or it would see the fixes and offer them again; after a copy nothing is watched, as the box may still have the old words, which would look like fixes the wrong way round.
+- **Control-Command-E**, beside ⌃⌘V and ⌃⌘Z, kept by Vesper for itself like them.
+
 ## The Mac's Dictionary window (9 Dec 2026)
 
 The old window was a plain list with a form behind "Add a word", so adding one name took a click, two boxes, Save and a click back. It also said "word list" where the iPhone says "Dictionary".

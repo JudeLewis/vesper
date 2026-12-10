@@ -71,6 +71,7 @@ A recording stops by itself after 15 minutes and is written out as usual.
 - Control-Command-Z takes out the last dictation, if the cursor is still straight after it (Mac only). Vesper reads the text before the cursor to check, then deletes it, including the space it added. Also "Undo last dictation" in the menu.
 - If you've typed or clicked somewhere since, or the app doesn't say what's before the cursor, nothing is deleted and the pill says "Can't undo here: the cursor has moved."
 - Only the last one: a second press does nothing until you dictate again. Vesper keeps the shortcut for itself.
+- To put words right instead of taking it all out: Control-Command-E, Fix last dictation (4.2).
 
 ### 2.9 Type as I speak
 
@@ -163,6 +164,12 @@ Settings, English: "UK English (colour, 30 November 2026)" or "US English (color
   - **On the iPhone's keyboard**, the bar says "Learnt “Vesper”", with Undo, or asks "Add “Siobhan” to your dictionary?", with Add, for 8 seconds; ✕ puts either away. It also asks when autocorrect changed a word and you changed it back or kept yours. ✕ on a question means it's never asked again, and Undo that the word is never learnt again.
   - The keyboard looks 2 seconds after the last change (5, for the word the cursor is at), when the message is sent, and as the keyboard closes. It watches the last five dictations for 5 minutes each. Closing the keyboard and opening it again is fine: it carries on with the last one.
   - The app puts the keyboard's words in the dictionary the next time it's used, and says "New: learnt from your fix" beside them. Only the words you changed are compared, and they're never logged.
+- **Fix last dictation** (Mac, 10 Dec 2026): Control-Command-E, or "Fix last dictation…" in the menu, opens a small window, "Put right any words Vesper got wrong", with the last dictation's words and the cursor at the end. Put them right and press Return (or Fix); Escape or Cancel leaves everything as it was.
+  - It works in any app, as nothing has to be read back from the app. That matters most where Vesper can't see your edits: some apps don't share their text boxes with the Mac's accessibility features.
+  - Every change is taken as a fix. A word that sounds like what was heard is learnt, as above, and so is one that doesn't if it's unusual (not one of the 24,000 common words, or rare among them, like "vesper"). A common word put in place of another ("Thursday" to "Friday") isn't learnt, as the fix would change every one. More than four changes count as a rewrite, and nothing is learnt. Learnt words can be undone from the menu, as above.
+  - Back in the app, the dictation is swapped for the fixed words if the cursor is still straight after it. Vesper checks by reading the text before the cursor, as Undo does (2.11); where the app doesn't say, only if nothing has been typed or clicked since the dictation went in. Otherwise the fixed words are copied.
+  - The pill says "Fixed.", with any words learnt: "Fixed. Learnt “Siobhan” for next time." If copied: "Copied the fixed text: select the old words and press ⌘V." The fixed text goes in Recent and becomes the last dictation, to paste again, undo or fix again.
+  - With nothing dictated yet: "Nothing to fix yet." Double-tapping Fn while the window is open dictates into it.
 - **Names from Contacts** (Mac, "Learn names from Contacts…" in the menu): Vesper asks to see your contacts, says each first and last name with the Mac's voice, and listens to it with the speech model. A name it writes differently ("Shavon" for Siobhan) becomes a fix, unless what it heard is an ordinary English word or another contact's name. Names it already gets right need nothing. It runs on the Mac and nothing is sent anywhere; the pill says how many were added, and they're in the word list to check or delete.
 
 ### 4.3 Tidying
@@ -311,7 +318,7 @@ On the iPhone there's one tone, as a keyboard isn't told which app it's in. It s
 - It only changes the dictation it's said in, before it's pasted. It doesn't open apps, send anything or change text that's already there (Command Mode, 2.7, does that).
 - Vesper always asks before changing anything. When you stop, a "Ping", and the pill asks what it thinks you meant: "Delete everything before “Hi Sam, are you free for lunch…”?", "Take out “Bring your laptop”?" or "Change “Monday” to “Tuesday”?" The pill's edge runs out as the time to answer does.
   - One tap of Fn: yes.
-  - Escape: no. The app in front doesn't get that Escape. Any other key or a click is a no too (⌃⌘V and ⌃⌘Z only say no, then).
+  - Escape: no. The app in front doesn't get that Escape. Any other key or a click is a no too (⌃⌘V, ⌃⌘Z and ⌃⌘E only say no, then).
   - Nothing for 8 seconds: no.
   - A tap in the first 0.8 seconds doesn't count, as it may have been made before the question came. A double tap does nothing.
 - A no keeps every word: the "no wait" fix (4.8) is skipped, and the AI tidy-up (4.11) is only used if it left every word in.
@@ -348,7 +355,7 @@ The last 20 dictations are kept, newest first; the menu shows 10. Clicking one c
 1. A status line ("Ready. Double-tap or hold Fn to talk."), how much you've dictated (6.4), then "Install Vesper 0.3…" when a new version is waiting (10.1), and "Undo learning “Siobhan”" or "Add to your dictionary" after a correction (4.2)
 2. Start or Stop dictation
 3. "⚠️ Finish setting up Vesper…", only while something needs you; it opens the set-up window (7.5)
-4. Recent (click one to copy it), Paste last dictation again (⌃⌘V), Undo last dictation (⌃⌘Z), "Add “Siobhan” to your dictionary" with a word selected (4.2), Dictionary…, Learn names from Contacts…
+4. Recent (click one to copy it), Paste last dictation again (⌃⌘V), Undo last dictation (⌃⌘Z), Fix last dictation… (⌃⌘E, 4.2), "Add “Siobhan” to your dictionary" with a word selected (4.2), Dictionary…, Learn names from Contacts…
 5. Tone in (the app in front): Polished, Relaxed, Low-key or Bright, then As said or Code (4.7)
 6. Microphone (3.3)
 7. Settings: AI tidy-up, Type as I speak, Lay out emails, Ignore quieter voices, Speech (Tidy speech, Ultra or Word for word, 3.1), English (UK or US, 4.1), Listen for your dictionary words (4.2), Fix “no wait, I mean”, Spoken edits (4.13), Whisper mode, Keep recordings for testing (3.5), Hold Fn to talk, Command Mode: hold Fn and Control, Turn music down while listening, Sounds, Open at login, Check for updates automatically (10.1): each with a tick (Speech and English as lists with one ticked). Most have a line under the name in smaller grey text, in the same words as the iPhone's Settings where it has the same switch (9 Dec 2026), such as "Cuts the ums and ers" under Tidy speech, "For when you can’t be loud" under Whisper mode and "A soft chime as it starts and stops" under Sounds.

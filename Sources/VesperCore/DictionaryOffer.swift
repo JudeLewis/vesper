@@ -153,7 +153,10 @@ public struct DictionaryOffer: Sendable {
     }
 
     /// As a change should go in the dictionary, or nil if it's only a change of mind.
-    public static func found(_ change: LastDictation.Change, _ known: Known) -> Found? {
+    /// `sure` is for a dictation put right in the Mac's Fix last dictation window, where every change
+    /// is a fix: a rare word ("vesper") put in place of another counts too, not only an unknown one, though
+    /// not a common name ("Friday").
+    public static func found(_ change: LastDictation.Change, _ known: Known, sure: Bool = false) -> Found? {
         let heard = change.heard.split(separator: " ").map(String.init), written = change.written.split(separator: " ").map(String.init)
         guard written.allSatisfy({ $0.count > 1 && $0.allSatisfy { $0.isLetter || "'-\u{2019}".contains($0) } }) else { return nil }
         let onlyCapitals = change.heard.lowercased() == change.written.lowercased()
@@ -172,7 +175,8 @@ public struct DictionaryOffer: Sendable {
             return Found(entry: entry, isLearnt: true)
         }
         if let least, isLongEnough, change.likeness >= least { return Found(entry: entry, isLearnt: true) }
-        guard !written.allSatisfy(known.has) || (!heardIsWords && written.contains(where: known.isName)) else { return nil }
+        guard !written.allSatisfy(known.has) || (!heardIsWords && written.contains(where: known.isName))
+            || sure && least == SoundAlike.misheard && isLongEnough else { return nil }
         return Found(entry: entry, isLearnt: false)
     }
 }

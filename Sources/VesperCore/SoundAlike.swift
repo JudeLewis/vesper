@@ -145,13 +145,19 @@ extension LastDictation {
 
     /// What's been changed in whatever part of the dictation is in the box, as iOS often shows a
     /// keyboard only the part near the cursor. `skipping` is a word of the box (counting from 0)
-    /// still being typed.
-    public func changes(in field: String, skipping: Int? = nil) -> [Change] {
+    /// still being typed. `whole` means `field` is all of this dictation and nothing else, as put
+    /// right in the Mac's Fix last dictation window: it's sure to be this one, however much changed.
+    public func changes(in field: String, skipping: Int? = nil, whole: Bool = false) -> [Change] {
         let said = Array(Self.written(words).prefix(Self.most)), now = Array(Self.written(field).suffix(Self.most))
         let skipped = skipping.map { $0 - max(0, Self.written(field).count - now.count) }
-        guard let lined = Self.lineUp(said.map { $0.lowercased() }, now.map { $0.lowercased() }) else { return [] }
+        guard let lined = Self.lineUp(said.map { $0.lowercased() }, now.map { $0.lowercased() }) else {
+            // Nothing left the same: in the window, a short one was put right all at once ("Shavon").
+            guard whole, (1...4).contains(said.count), (1...4).contains(now.count) else { return [] }
+            let heard = said.joined(separator: " "), written = now.joined(separator: " ")
+            return [Change(heard: heard, written: written, likeness: SoundAlike.likeness(heard, written))]
+        }
         // Enough of it there to be sure it's this dictation.
-        guard lined.same >= min(4, max(1, said.count - 1)), lined.same * 3 >= lined.said.count * 2 else { return [] }
+        guard whole || lined.same >= min(4, max(1, said.count - 1)) && lined.same * 3 >= lined.said.count * 2 else { return [] }
 
         var found: [Change] = []
         func add(_ heard: Range<Int>, _ written: Range<Int>, mustSoundAlike: Bool) {
@@ -168,11 +174,19 @@ extension LastDictation {
             guard let best, !best.written.contains(where: { $0 == skipped }) else { return }
             found.append(Change(heard: said[best.heard].joined(separator: " "), written: now[best.written].joined(separator: " "), likeness: best.likeness))
         }
-        // A changed first or last word has nothing beyond it to line up with.
-        if lined.said.lowerBound <= 3 { add(0..<lined.said.lowerBound, max(0, lined.now.lowerBound - 3)..<lined.now.lowerBound, mustSoundAlike: true) }
+        // A changed first or last word has nothing beyond it to line up with, unless the box is only this.
+        if whole {
+            add(0..<lined.said.lowerBound, 0..<lined.now.lowerBound, mustSoundAlike: false)
+        } else if lined.said.lowerBound <= 3 {
+            add(0..<lined.said.lowerBound, max(0, lined.now.lowerBound - 3)..<lined.now.lowerBound, mustSoundAlike: true)
+        }
         for (heard, written) in lined.changed { add(heard, written, mustSoundAlike: false) }
         let left = said.count - lined.said.upperBound
-        if left <= 3 { add(lined.said.upperBound..<said.count, lined.now.upperBound..<min(now.count, lined.now.upperBound + 3), mustSoundAlike: true) }
+        if whole {
+            add(lined.said.upperBound..<said.count, lined.now.upperBound..<now.count, mustSoundAlike: false)
+        } else if left <= 3 {
+            add(lined.said.upperBound..<said.count, lined.now.upperBound..<min(now.count, lined.now.upperBound + 3), mustSoundAlike: true)
+        }
         // Only its capitals: "whatsapp" to "WhatsApp".
         for (heard, written) in lined.kept where said[heard] != now[written] && written != skipped {
             found.append(Change(heard: said[heard], written: now[written], likeness: 1))

@@ -432,6 +432,72 @@ struct CorrectionWatchTests {
     }
 }
 
+@Suite("4.2 Word list: fixing the last dictation on the Mac")
+struct FixLastTests {
+    private let known = DictionaryOffer.Known(words: words, own: [])
+
+    private func learnt(_ dictated: String, _ fixed: String, known: DictionaryOffer.Known? = nil) -> [String] {
+        FixLast.learn(LastDictation(text: dictated + " ", app: nil), fixed: fixed, known ?? self.known).map(\.entry.written)
+    }
+
+    @Test func aMisheardWordIsLearnt() {
+        #expect(learnt("I have been using Whisper all day.", "I have been using Vesper all day.") == ["Vesper"])
+        #expect(learnt("Lunch with Shivorn tomorrow.", "Lunch with Siobhan tomorrow.") == ["Siobhan"])
+    }
+
+    @Test func evenOneThatDoesNotSoundAlike() {
+        // Only offered when it's put right in the text box; in the window it's plainly a fix.
+        #expect(learnt("The new app is called Murmur.", "The new app is called Vesper.") == ["Vesper"])
+    }
+
+    @Test func aShortOnePutRightAllAtOnce() {
+        let one = FixLast.learn(LastDictation(text: "Shavon ", app: nil), fixed: "Siobhan", known)
+        #expect(one.map(\.entry) == [WordEntry(heard: "shavon", written: "Siobhan")])
+        #expect(learnt("Shavon here.", "Siobhan here.") == ["Siobhan"])
+        #expect(learnt("Thanks Shavon.", "Thanks Siobhan.") == ["Siobhan"])
+        // The text box watch can't be sure a box with none of the same words is this dictation.
+        #expect(LastDictation(text: "Shavon ", app: nil).changes(in: "Siobhan").isEmpty)
+    }
+
+    @Test func aChangeOfMindIsNotLearnt() {
+        #expect(learnt("The meeting has moved to Thursday.", "The meeting has moved to Friday.").isEmpty)
+        #expect(learnt("See you on Monday at the park.", "See you on Tuesday at the pub.").isEmpty)
+        #expect(learnt("Send it to me.", "Send it to me tonight.").isEmpty, "a word added")
+    }
+
+    @Test func aRewriteIsNotLearnt() {
+        #expect(learnt("Shavon and Bryony and Neeve and Sersha and Eefa are coming.",
+                       "Siobhan and Briony and Niamh and Saoirse and Aoife are coming.").isEmpty)
+    }
+
+    @Test func notOneTakenOutAgain() {
+        #expect(learnt("I have been using Whisper all day.", "I have been using Vesper all day.",
+                       known: DictionaryOffer.Known(words: words, own: [], never: ["Vesper"])).isEmpty)
+    }
+
+    @Test func theFixedTextKeepsItsSpaces() {
+        let last = LastDictation(text: " Lunch with Shavon. ", app: nil)
+        #expect(FixLast.text(last, fixed: "Lunch with Siobhan.") == " Lunch with Siobhan. ")
+        #expect(FixLast.text(last, fixed: "Lunch with Siobhan.\n") == " Lunch with Siobhan. ")
+        #expect(FixLast.text(last, fixed: "  Lunch with Shavon. ") == nil, "nothing changed")
+        #expect(FixLast.text(last, fixed: "   ") == nil, "emptied: use Undo for that")
+    }
+
+    @Test func whatThePillSays() {
+        #expect(FixLast.message(learnt: [], pasted: true) == "Fixed.")
+        #expect(FixLast.message(learnt: ["Siobhan"], pasted: true) == "Fixed. Learnt \u{201C}Siobhan\u{201D} for next time.")
+        #expect(FixLast.message(learnt: ["Siobhan", "Vesper", "Niamh"], pasted: true).contains("\u{201C}Siobhan\u{201D} and \u{201C}Vesper\u{201D}"))
+        #expect(FixLast.message(learnt: [], pasted: false) == "Copied the fixed text: select the old words and press \u{2318}V.")
+    }
+
+    @Test func theShortcutIsControlCommandE() {
+        #expect(Shortcuts.isFix(keyCode: 14, command: true, control: true, option: false, shift: false))
+        #expect(!Shortcuts.isFix(keyCode: 14, command: true, control: false, option: false, shift: false), "Command-E is the app's own")
+        #expect(!Shortcuts.isFix(keyCode: 14, command: true, control: true, option: false, shift: true))
+        #expect(!Shortcuts.isFix(keyCode: 6, command: true, control: true, option: false, shift: false))
+    }
+}
+
 @Suite("9.2 The Vesper keyboard: emoji")
 struct EmojiTests {
     private let list = EmojiList(String(decoding: keyboardFile("emoji.txt"), as: UTF8.self))

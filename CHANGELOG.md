@@ -4,6 +4,9 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 
 ## Unreleased
 
+### Mac
+- Fix last dictation: Control-Command-E, or "Fix last dictation…" in the menu, opens your last dictation in a small window. Put the wrong words right and press Return: Vesper changes them in the app and learns them for next time. It works in every app, including those where Vesper can't see your edits.
+
 ## 0.2 (9 December 2026)
 
 A set-up window, automatic updates, your dictionary and spoken edits. 0.1 can't update itself: choose Quit Vesper in its menu, then download this one from the release and drag it into Applications; your settings and dictionary are kept.

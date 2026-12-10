@@ -58,7 +58,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   English.swift            UK or US English: which a new copy starts on
   WordList.swift           The user's own word list (words.txt), and writing it back
   WordFix.swift            Spotting word list fixes in a corrected dictation
-  CorrectionWatch.swift    Mac: when to look at a corrected dictation again, and which words to learn
+  CorrectionWatch.swift    Mac: when to look at a corrected dictation again, and which words to learn; Fix last dictation's rules
   SoundAlike.swift         How alike two words sound: a mishearing, or a change of mind
   ListenFor.swift          Word list words to listen for by their sound, and the check on what was heard
   Repeats.swift            Words said twice by accident, taken out ("to this, to this version")
@@ -117,6 +117,7 @@ Sources/Vesper/            The app: wires the logic to the Mac
   Settings.swift           Menu choices, and where the word list and snippets live
   SystemVolume.swift       The Mac's output volume, for turning music down
   Selection.swift          The selected text in the app in front, for Command Mode
+  FixWindow.swift          Fix last dictation (⌃⌘E): the small window to put the last dictation right
   LiveTyper.swift          Type as I speak: reads the whole recording again each second, types and corrects
   Microphones.swift        The Mac's microphones (Core Audio) and whether the lid is shut
   Log.swift                The app's log: Fn timings and what Vesper did, never words or typed keys

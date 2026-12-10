@@ -15,6 +15,7 @@ final class FnKeyMonitor {
     var onCommandHoldStarted: () -> Void = {}
     var onPasteAgain: () -> Void = {}
     var onUndo: () -> Void = {}
+    var onFix: () -> Void = {}
     /// A mouse click or a key press of yours: the cursor may be somewhere else now.
     var onCursorMayMove: () -> Void = {}
     var onHoldEnded: () -> Void = {}
@@ -103,6 +104,15 @@ final class FnKeyMonitor {
                 if !repeating {
                     log.notice("Undo dictation shortcut")
                     onUndo()
+                }
+                return true
+            }
+            if Shortcuts.isFix(
+                keyCode: keyCode, command: flags.contains(.maskCommand), control: flags.contains(.maskControl),
+                option: flags.contains(.maskAlternate), shift: flags.contains(.maskShift)) {
+                if !repeating {
+                    log.notice("Fix dictation shortcut")
+                    onFix()
                 }
                 return true
             }

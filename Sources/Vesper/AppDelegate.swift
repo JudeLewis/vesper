@@ -77,6 +77,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The question on the pill about a spoken edit (SPEC.md 4.13), when it was asked and who's waiting.
     private var question: (asked: TimeInterval, waiting: CheckedContinuation<Bool, Never>)?
     private var undoing = false
+    /// Fix last dictation's window (SPEC.md 4.2).
+    private let fixWindow = FixWindow()
+    /// No key pressed and no click since the last dictation went in, so the cursor is still after it,
+    /// even in an app whose text box can't be read.
+    private var untouched = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Settings.settleFirstLaunch()
@@ -105,7 +110,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self, !answer(.otherKeyOrClick) else { return }
             undoLast()
         }
+        keys.onFix = { [weak self] in
+            guard let self, !answer(.otherKeyOrClick) else { return }
+            openFix()
+        }
         keys.onCursorMayMove = { [weak self] in
+            self?.untouched = false
             self?.answer(.otherKeyOrClick)
             self?.liveTyper?.cursorMayHaveMoved()
         }
@@ -487,7 +497,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pill.flash("Didn't catch that. Try again?", seconds: 1.5)
         } else {
             if dictation.pressEnter { Paster.pressReturn() }
-            remember(live.typed)
+            remember(live.typed, returned: dictation.pressEnter)
             if liveLeftOutQuieter { pill.flash(Self.leftOutNote, seconds: 3) } else { pill.hide() }
         }
     }
@@ -496,10 +506,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Keeps what just went in, and the box it went into, to undo it, rewrite it, or spot
     /// corrections to it over the next couple of minutes.
-    private func remember(_ inserted: String) {
-        guard !inserted.isEmpty else { return }
-        let last = LastDictation(text: inserted, app: dictatingInto)
+    /// `returned` is true when Return was pressed after it ("press enter"), so the cursor isn't after it.
+    private func remember(_ inserted: String, app: String? = nil, returned: Bool = false) {
+        // Said into Vesper's own windows, such as Fix last dictation's: not the dictation to fix or undo.
+        guard !inserted.isEmpty, (app ?? dictatingInto) != Bundle.main.bundleIdentifier else { return }
+        let last = LastDictation(text: inserted, app: app ?? dictatingInto)
         lastDictation = last
+        untouched = !returned
         lastField = nil
         corrections = CorrectionWatch(last)
         correctionCheck?.cancel()
@@ -569,7 +582,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSSpellChecker.shared.checkSpelling(of: word, startingAt: 0).location == NSNotFound
     }
 
-    private func learn(_ found: [DictionaryOffer.Found]) {
+    /// `say` is false when the pill says something else about it.
+    private func learn(_ found: [DictionaryOffer.Found], say: Bool = true) {
         let words = found.map(\.entry)
         guard let last = words.last else { return }
         let slips = found.compactMap(\.replacing)
@@ -578,7 +592,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         addToWordList(words)
         learntWords = Array((learntWords + words.map { ($0, .now) }).suffix(3))
         log.notice("Learnt \(words.count) words from corrections")
-        if flow.phase == .idle { pill.flash("Learnt \u{201C}\(last.written)\u{201D}. To undo it, click the Vesper icon in the menu bar.", seconds: 4) }
+        if say, flow.phase == .idle { pill.flash("Learnt \u{201C}\(last.written)\u{201D}. To undo it, click the Vesper icon in the menu bar.", seconds: 4) }
     }
 
     /// A word learnt by itself that shouldn't have been: it's taken out, and isn't learnt again.
@@ -662,6 +676,84 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func undoFromMenu() { undoLast() }
+
+    /// Control-Command-E or the menu: the last dictation in a small window to put right. It works in
+    /// any app, as nothing has to be read back from it (SPEC.md 4.2).
+    private func openFix() {
+        guard flow.phase == .idle, !undoing else { return }
+        if fixWindow.isOpen { return fixWindow.show() }
+        guard let last = lastDictation else {
+            pill.flash("Nothing to fix yet.", seconds: 1.5)
+            return
+        }
+        let front = NSWorkspace.shared.frontmostApplication.flatMap { $0.bundleIdentifier == Bundle.main.bundleIdentifier ? nil : $0 }
+        // Before typing in the window, which counts as a key press.
+        let untouched = untouched
+        log.notice("Fix last dictation opened")
+        fixWindow.open(last.words) { [weak self] fixed, stayed in
+            Task { await self?.fix(last, as: fixed, backTo: front, untouched: untouched && stayed) }
+        }
+    }
+
+    @objc private func fixFromMenu() { openFix() }
+
+    /// Learns the words put right, then changes the dictation in the app if the cursor is still
+    /// straight after it, or copies the fixed text if not. Where the app's text box can't be read,
+    /// the cursor is taken to be after it only if nothing was pressed or clicked since it went in.
+    private func fix(_ last: LastDictation, as fixed: String?, backTo front: NSRunningApplication?, untouched: Bool) async {
+        // Back to the app the window opened over, whether it was fixed or not.
+        if let front {
+            front.activate()
+            var waited = 0
+            while NSWorkspace.shared.frontmostApplication?.processIdentifier != front.processIdentifier, waited < 20 {
+                try? await Task.sleep(for: .milliseconds(50))
+                waited += 1
+            }
+        }
+        guard let fixed, let text = FixLast.text(last, fixed: fixed) else { return }
+        var learnt: [WordEntry] = []
+        if let known = await known() {
+            let list = Settings.words()
+            let found = FixLast.learn(last, fixed: fixed, known).filter { !list.contains($0.entry) }
+            learn(found, say: false)
+            learnt = found.map(\.entry)
+        }
+        var recent = Settings.recent
+        recent.add(text.trimmingCharacters(in: .whitespaces))
+        Settings.recent = recent
+
+        let isStill = lastDictation == last
+        var pasted = false
+        if isStill, flow.phase == .idle, let front, last.app == front.bundleIdentifier {
+            // The box is about to change: the watch on the old words stops, or it would see these fixes again.
+            correctionCheck?.cancel()
+            correctionCheck = nil
+            corrections = nil
+            lastField = nil
+            await Paster.waitForKeysUp()
+            let pid = front.processIdentifier
+            let before = await Task.detached { Selection.textBeforeCursor(in: pid, limit: last.text.utf16.count + 20) }.value
+            if let count = last.charactersToRemove(before: before) ?? (before == nil && untouched ? last.text.count : nil) {
+                Paster.deleteBackward(count)
+                pasted = Paster.paste(text)
+            }
+        }
+        if pasted {
+            remember(text, app: last.app)
+        } else {
+            Paster.copy(text)
+            // Not watched: the box may still have the old words, which would look like fixes the wrong way round.
+            if isStill {
+                correctionCheck?.cancel()
+                correctionCheck = nil
+                corrections = nil
+                lastField = nil
+                lastDictation = LastDictation(text: text, app: last.app)
+            }
+        }
+        log.notice("Fixed the last dictation (\(pasted ? "changed in the app" : "copied", privacy: .public)), learnt \(learnt.count) words")
+        pill.flash(FixLast.message(learnt: learnt.map(\.written), pasted: pasted), seconds: pasted && learnt.isEmpty ? 1.5 : 4)
+    }
 
     // MARK: Names from Contacts (SPEC.md 4.2)
 
@@ -943,7 +1035,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if Paster.paste(inserted) {
             log.notice("Pasted")
             if dictation.pressEnter { Paster.pressReturn() }
-            remember(inserted)
+            remember(inserted, returned: dictation.pressEnter)
             // Once, when the AI tidy-up was skipped, so a plain dictation isn't a mystery (SPEC.md 4.11).
             // "" means it worked; nil means it wasn't asked (too short, or off), which changes nothing.
             let note = await skipped.text
@@ -1171,6 +1263,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         undo.keyEquivalentModifierMask = [.control, .command]
         undo.isEnabled = lastDictation != nil
         menu.addItem(undo)
+        let fix = item("Fix last dictation…", #selector(fixFromMenu), key: "e")
+        fix.keyEquivalentModifierMask = [.control, .command]
+        fix.isEnabled = lastDictation != nil
+        menu.addItem(fix)
         // A word selected in the app in front (SPEC.md 4.2), asked for only as the menu opens.
         if let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier != Bundle.main.bundleIdentifier,
            let selected = SelectedWord(Selection.selectedText(in: front.processIdentifier), list: Settings.words()) {

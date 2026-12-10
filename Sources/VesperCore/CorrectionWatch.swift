@@ -68,3 +68,43 @@ public struct CorrectionWatch: Sendable {
         return fixes
     }
 }
+
+/// Fix last dictation (SPEC.md 4.2): the Mac's window, from the menu or Control-Command-E, where the
+/// last dictation is put right in Vesper itself. It works in any app, as nothing has to be read back.
+public enum FixLast {
+    /// More changes than this is a rewrite, and nothing is learnt from it.
+    public static let most = 4
+
+    /// The words to learn from `fixed`, the dictation's words as put right in the window. Here every
+    /// change is a fix, so a word that doesn't sound like what was heard is learnt too, if it's rare. But a
+    /// common word put in place of another isn't ("Thursday" to "Friday"), as a fix for it would change every one.
+    public static func learn(_ dictation: LastDictation, fixed: String, _ known: DictionaryOffer.Known) -> [DictionaryOffer.Found] {
+        let changes = dictation.changes(in: fixed, whole: true)
+        guard changes.count <= most else { return [] }
+        var found: [DictionaryOffer.Found] = []
+        for change in changes {
+            guard let one = DictionaryOffer.found(change, known, sure: true), known.allows(one.entry, isLearnt: true),
+                  !found.contains(where: { $0.entry == one.entry }) else { continue }
+            found.append(DictionaryOffer.Found(entry: one.entry, isLearnt: true))
+        }
+        return found
+    }
+
+    /// What to put in the app in place of the dictation: the words as put right, with the spaces Vesper
+    /// put around them. Nil if nothing was changed.
+    public static func text(_ dictation: LastDictation, fixed: String) -> String? {
+        let words = fixed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty, words != dictation.words.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+        let before = dictation.text.prefix { $0.isWhitespace }
+        let after = dictation.text.reversed().prefix { $0.isWhitespace }.reversed()
+        return String(before) + words + String(after)
+    }
+
+    /// What the pill says afterwards. `pasted` is false when the app's text box couldn't be changed, so
+    /// the fixed text was copied instead.
+    public static func message(learnt: [String], pasted: Bool) -> String {
+        let quoted = learnt.prefix(2).map { "\u{201C}\($0)\u{201D}" }.joined(separator: " and ")
+        let learnt = learnt.isEmpty ? "" : " Learnt \(quoted) for next time."
+        return pasted ? "Fixed.\(learnt)" : "Copied the fixed text: select the old words and press \u{2318}V.\(learnt)"
+    }
+}

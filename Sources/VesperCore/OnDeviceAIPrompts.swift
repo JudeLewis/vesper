@@ -196,6 +196,11 @@ public enum Shortcuts {
     public static func isUndo(keyCode: Int64, command: Bool, control: Bool, option: Bool, shift: Bool) -> Bool {
         keyCode == 6 && command && control && !option && !shift
     }
+
+    /// Control-Command-E opens the last dictation to put right (SPEC.md 4.2).
+    public static func isFix(keyCode: Int64, command: Bool, control: Bool, option: Bool, shift: Bool) -> Bool {
+        keyCode == 14 && command && control && !option && !shift
+    }
 }
 
 /// One microphone the Mac can use.
