@@ -5,6 +5,7 @@
 <p align="center"><b>Free, private dictation for your Mac.</b><br>Double-tap Fn, speak, double-tap Fn again, and your words appear wherever you're typing, in any app.</p>
 
 <p align="center"><a href="https://github.com/JudeLewis/vesper/releases/latest/download/Vesper.dmg"><img src="https://img.shields.io/github/v/release/JudeLewis/vesper?style=for-the-badge&logo=apple&label=Download%20for%20Mac&color=2f5fd0" alt="Download Vesper for Mac"></a></p>
+<p align="center"><a href="https://apps.apple.com/app/id6844033408"><img src="https://img.shields.io/badge/Get%20it%20for%20iPhone-App%20Store-2f5fd0?style=for-the-badge&logo=apple" alt="Get Vesper for iPhone on the App Store"></a></p>
 <p align="center">Apple silicon Mac, macOS 15 or later. Free and open source (MIT).</p>
 
 <p align="center"><img src="docs/demo.gif" width="720" alt="Vesper in Notes: double-tap Fn, speak, double-tap Fn again, and the sentence appears: Can we change the meeting to 3:30 pm, please? I'll bring the budget, it's about £150."></p>
@@ -26,7 +27,7 @@ I'm Jude. Apple's dictation kept missing what I said, and I wanted something as 
 - **Spoken edits.** Say "delete all that, let's start again" or "change Monday to Tuesday" while you talk, and Vesper asks before changing anything.
 - **A tone for each app**, such as relaxed in Messages.
 - **Type as I speak**, if you'd rather watch the words appear as you talk.
-- **iPhone too**: an app and a keyboard, which you build yourself (below).
+- **iPhone too**: an app and a keyboard, [free on the App Store](https://apps.apple.com/app/id6844033408), or build it yourself (below).
 
 ## Download
 
@@ -36,6 +37,8 @@ I'm Jude. Apple's dictation kept missing what I said, and I wanted something as 
 4. Double-tap Fn and talk.
 
 Needs a Mac with Apple silicon (M1 or later) and macOS 15 or later. The AI tidy-up and Command Mode need macOS 26 or later with Apple Intelligence on; without it, dictation still works with Vesper's own rules. Vesper checks for a new version about once a day and offers it at the top of its menu, to install with one click; your settings and dictionary are kept. If you have 0.1, which can't check, choose Quit Vesper in its menu, then download the new version the same way as the first time.
+
+**iPhone:** get [Vesper Dictation](https://apps.apple.com/app/id6844033408) free from the App Store, open it, and follow its set-up, which turns on the Vesper keyboard with you.
 
 ## Privacy
 
