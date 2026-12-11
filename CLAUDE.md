@@ -99,6 +99,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   SwipeTyping.swift        iPhone keyboard: the word most likely meant by a swipe across the letters
   KeyboardEar.swift        iPhone, a test: the keyboard listening by itself, its crash guard and its settings
   KeyTyping.swift          iPhone keyboard: what each key, or a swipe, deletes and types; suggestions
+  CursorMoves.swift        iPhone keyboard: where the cursor goes as held space moves
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
   Transcriber.swift        Loading the Parakeet model and transcribing

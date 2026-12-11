@@ -801,6 +801,170 @@ struct SwipeTouchesTests {
     }
 }
 
+@Suite("9.2 The Vesper keyboard: holding space to move the cursor")
+struct SpaceCursorTests {
+    private let space: CGPoint = {
+        let face = layout.key(.space)!.face
+        return CGPoint(x: face.midX, y: face.midY)
+    }()
+
+    private func holding() -> KeyTouches {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .space, at: space, time: 10)
+        #expect(touches.held(1, time: 10 + KeyTouches.hold) == [.startCursor])
+        return touches
+    }
+
+    private func to(_ across: CGFloat, _ down: CGFloat = 0) -> CGPoint { CGPoint(x: space.x + across, y: space.y + down) }
+
+    @Test func aQuickTapStillTypesASpace() {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .space, at: space, time: 10)
+        #expect(touches.held(1, time: 10.2) == [], "too soon")
+        #expect(touches.ended(1) == [.act(.space, at: space)])
+    }
+
+    @Test func heldTheCursorFollowsTheFingerAndNoSpaceIsTyped() {
+        var touches = holding()
+        #expect(touches.movesCursor)
+        #expect(touches.pressed.isEmpty, "the keys go blank instead")
+        #expect(touches.moved(1, to: to(20), on: layout) == [.moveCursor(across: 2, down: 0)])
+        #expect(touches.moved(1, to: to(24), on: layout) == [], "not a whole letter yet")
+        #expect(touches.moved(1, to: to(27), on: layout) == [.moveCursor(across: 1, down: 0)])
+        #expect(touches.moved(1, to: to(-10), on: layout) == [.moveCursor(across: -4, down: 0)])
+        #expect(touches.ended(1) == [.endCursor])
+        #expect(!touches.movesCursor)
+    }
+
+    @Test func upAndDownMoveALineAndAWobbleDoesnt() {
+        var touches = holding()
+        #expect(touches.moved(1, to: to(0, 12), on: layout) == [], "a wobble")
+        #expect(touches.moved(1, to: to(0, -KeyTouches.cursorLine - 1), on: layout) == [.moveCursor(across: 0, down: -1)])
+        #expect(touches.moved(1, to: to(0, 2 * KeyTouches.cursorLine), on: layout) == [.moveCursor(across: 0, down: 3)])
+    }
+
+    @Test func itStillMovesOffTheSpaceBar() {
+        var touches = holding()
+        #expect(touches.moved(1, to: to(-150, -100), on: layout) == [.moveCursor(across: -16, down: -3)])
+        #expect(touches.ended(1) == [.endCursor])
+    }
+
+    @Test func otherFingersDontStopIt() {
+        var touches = holding()
+        #expect(touches.finishOthers() == [])
+        #expect(touches.moved(1, to: to(9), on: layout) == [.moveCursor(across: 1, down: 0)])
+    }
+
+    @Test func iOSTakingTheTouchEndsIt() {
+        var touches = holding()
+        #expect(touches.cancelled(1) == [.endCursor])
+        #expect(!touches.movesCursor)
+    }
+
+    @Test func aFingerIOSLostWithoutSayingIsLetGo() {
+        var touches = holding()
+        #expect(touches.forgetLost([1, 2]) == [], "still there")
+        #expect(touches.movesCursor)
+        #expect(touches.forgetLost([2]) == [.endCursor])
+        #expect(!touches.movesCursor)
+
+        var deleting = KeyTouches()
+        _ = deleting.began(1, on: .delete, at: .zero, time: 10)
+        _ = deleting.began(2, on: .letter("h"), at: middle("h"), time: 10)
+        #expect(deleting.forgetLost([2]) == [.stopDeleting])
+        #expect(deleting.pressed == [.letter("h")])
+    }
+
+    @Test func onlySpaceHeldMovesTheCursor() {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .letter("h"), at: middle("h"), time: 10)
+        _ = touches.began(2, on: .newLine, at: layout.key(.newLine)!.face.origin, time: 10)
+        #expect(touches.held(1, time: 11) == [])
+        #expect(touches.held(2, time: 11) == [])
+    }
+
+    @Test func notOnceItHasTypedItsSpaceOrWanderedOff() {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .space, at: space, time: 10)
+        #expect(touches.finishOthers() == [.act(.space, at: space)], "another finger landing typed the space")
+        _ = touches.began(2, on: .letter("h"), at: middle("h"), time: 10.1)
+        #expect(touches.held(1, time: 10.5) == [])
+
+        var wandered = KeyTouches()
+        _ = wandered.began(1, on: .space, at: space, time: 10)
+        wandered.moved(1, to: to(0, -150), time: 10.2, on: layout)
+        #expect(wandered.held(1, time: 10.5) == [], "it changed its mind")
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: moving the cursor")
+struct CursorMovesTests {
+    private func offset(_ across: Int, _ down: Int, _ before: String?, _ after: String?, line: Int = 40) -> Int {
+        CursorMoves.offset(across: across, down: down, before: before, after: after, lineLength: line)
+    }
+
+    @Test func lettersLeftAndRight() {
+        #expect(offset(-2, 0, "hello", " there") == -2)
+        #expect(offset(3, 0, "hello", " there") == 3)
+    }
+
+    @Test func anEmojiIsOneLetterButTwoToIOS() {
+        #expect(offset(-1, 0, "hi \u{1F44D}", nil) == -2)
+        #expect(offset(1, 0, nil, "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} x") == 8)
+    }
+
+    @Test func pastWhatTheKeyboardCanSeeItStillMoves() {
+        #expect(offset(-5, 0, "ab", nil) == -5)
+        #expect(offset(4, 0, nil, "a") == 4)
+    }
+
+    @Test func upALineGoesAsFarAlongTheLineAbove() {
+        #expect(offset(0, -1, "first line\nsec", "ond") == -11)
+        #expect(offset(0, -1, "hi\nhello th", nil) == -9, "the end of a shorter line")
+        #expect(offset(0, -2, "one\ntwo\nthr", "ee") == -8)
+    }
+
+    @Test func downALineGoesAsFarAlongTheLineBelow() {
+        #expect(offset(0, 1, "fir", "st line\nsecond") == 11)
+        #expect(offset(0, 1, "a long first line", "\nhi") == 3, "the end of a shorter line")
+    }
+
+    /// iOS often gives a keyboard only part of the text, so a first or last line may not be one.
+    @Test func pastWhatItCanSeeALineIsALinesWorthOfLetters() {
+        #expect(offset(0, -1, "hello", " there") == -40)
+        #expect(offset(0, 1, "he", "llo") == 40)
+        #expect(offset(-3, -1, "ab", nil, line: 10) == -13)
+    }
+
+    @Test func itKeepsItsOwnCopyAsIOSCanBeBehind() {
+        var text = CursorText(before: "a\u{1F44D}b", after: nil)
+        #expect(text.move(across: -1, down: 0, lineLength: 40) == -1)
+        #expect(text.move(across: -1, down: 0, lineLength: 40) == -2, "the emoji, though iOS hasn't caught up")
+        #expect(!text.runsOut(across: -1, down: 0))
+        #expect(text.move(across: -1, down: 0, lineLength: 40) == -1)
+        #expect(text.runsOut(across: -1, down: 0), "time to read the text again")
+        #expect(!text.runsOut(across: 1, down: 0))
+        #expect(text.move(across: 3, down: 0, lineLength: 40) == 4)
+    }
+
+    @Test func withinALongParagraphALineIsALinesWorthOfLetters() {
+        let paragraph = "abcdefghijklmnopqrstuvwxy"
+        #expect(offset(0, -1, paragraph, nil, line: 10) == -10)
+        #expect(offset(0, 1, "abcde", "fghijklmnopqrstuvwxy", line: 10) == 10)
+        #expect(offset(0, 1, "abcdefghijklmnopqrstuv", "wxy", line: 10) == 10, "the last part: more may follow, unseen")
+        #expect(offset(0, -1, "0123456789abcdefghijklmn\nxy", nil, line: 10) == -5, "to the last part of the paragraph above")
+    }
+
+    @Test func acrossAndDownTogether() {
+        #expect(offset(1, -1, "first line\nsec", "ond") == -10)
+    }
+
+    @Test func aLineIsAboutAsLongAsTheKeyboardIsWide() {
+        #expect(CursorMoves.lineLength(width: 393) == 41)
+        #expect(CursorMoves.lineLength(width: 100) == 20)
+    }
+}
+
 @Suite("9.2 The Vesper keyboard: swiping, the word")
 struct SwipeWordTests {
     private let autocorrect = Autocorrect(words: words)

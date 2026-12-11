@@ -30,6 +30,8 @@ final class KeysView: UIView {
     private var faces: [KeyKind: KeyFace] = [:]
     private var pressed: Set<KeyKind> = []
     private var raised: KeyKind?
+    /// Space is held and moving the cursor.
+    private var blank = false
     private let popUp = KeyPopUp()
     private let trail = CAShapeLayer()
     private var hasTrail = false
@@ -87,8 +89,13 @@ final class KeysView: UIView {
         }
     }
 
-    /// The keys being pressed, the one to show above the finger, and where a swipe has been.
-    func show(pressed: Set<KeyKind>, raised: KeyKind?, trail points: [SwipePoint]) {
+    /// The keys being pressed, the one to show above the finger, where a swipe has been, and
+    /// whether the keys are blank while held space moves the cursor, as on Apple's keyboard.
+    func show(pressed: Set<KeyKind>, raised: KeyKind?, trail points: [SwipePoint], blank: Bool) {
+        if blank != self.blank {
+            self.blank = blank
+            for face in faces.values { face.isBlank = blank }
+        }
         if pressed != self.pressed {
             for kind in self.pressed.subtracting(pressed) { faces[kind]?.isPressed = false }
             for kind in pressed.subtracting(self.pressed) { faces[kind]?.isPressed = true }
@@ -138,6 +145,7 @@ final class KeysView: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let layout else { return }
+        if let all = event?.allTouches { talker.forgetLost(Set(all.map(id))) }
         // Two fingers landing in the same instant come as a set: the earlier first.
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
             talker.touchBegan(id(touch), at: touch.location(in: self), time: touch.timestamp, on: layout)
@@ -197,6 +205,17 @@ private final class KeyFace: UIView {
 
     var shift = LetterKeys.Shift.off { didSet { if shift != oldValue { update() } } }
     var returnKey = UIReturnKeyType.default { didSet { if returnKey != oldValue, kind == .newLine { update() } } }
+
+    /// No letter or symbol, while held space moves the cursor.
+    var isBlank = false {
+        didSet {
+            guard isBlank != oldValue else { return }
+            UIView.animate(withDuration: 0.15, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+                self.label.alpha = self.isBlank ? 0 : 1
+                self.symbol.alpha = self.isBlank ? 0 : 1
+            }
+        }
+    }
 
     /// Shows at once; fades a little as the finger lifts, so a quick tap can still be seen.
     var isPressed = false {

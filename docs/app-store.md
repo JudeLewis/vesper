@@ -68,6 +68,14 @@ Vesper hears you better.
 - "Comma" and "scratch that" work more often.
 - The tidy-up keeps your own words, slang included, and adds no long dashes.
 
+## What's New in 1.2
+
+A keyboard that's easier to type on.
+- Hold space to move the cursor, as on Apple's keyboard.
+- Fewer wrong letters: the keys learn where your fingers land.
+- One mic: only Vesper's shows.
+- Quiet keys. For a tap as you type, turn on Feel the keys in Settings.
+
 ## TestFlight
 
 - **Beta app description:** the promotional text above, then "Please report problems at github.com/JudeLewis/vesper/issues."

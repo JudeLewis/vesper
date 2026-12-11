@@ -13,6 +13,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - No more long dashes from the AI tidy-up: one it adds becomes a comma.
 
 ### iPhone
+- Hold space to move the cursor, as on Apple's keyboard: the keys go blank and the cursor follows your finger, left and right a letter at a time, and up and down a line.
 - The keyboard no longer shows iOS's own mic in the corner below it, which looked like a second Vesper mic. Vesper's mic is the round one at the top.
 - Keys no longer give a tap you feel as you type, as on Apple's keyboard. "Feel the keys" in Settings turns it back on.
 - Fewer wrong letters: the keyboard learns where your fingers tend to land and allows for it, and a quick tap that rolls onto the next key as you lift types the key you meant.

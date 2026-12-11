@@ -167,6 +167,12 @@ public struct KeyTouches: Sendable {
         /// A word was swiped.
         case swipe([SwipePoint])
         case stopDeleting
+        /// Space was held: the cursor follows the finger, and the keys go blank.
+        case startCursor
+        /// Move the cursor this many letters (left is less than 0) and lines (up is less than 0).
+        case moveCursor(across: Int, down: Int)
+        /// The finger moving the cursor lifted: the keys come back, and nothing is typed.
+        case endCursor
     }
 
     /// Further than this and a finger is sliding to another key, not tapping.
@@ -180,6 +186,10 @@ public struct KeyTouches: Sendable {
     public static let quickSlide: CGFloat = 0.5
     /// A finger this far off a key like space or return has changed its mind.
     public static let letGo: CGFloat = 40
+    /// Space held this long moves the cursor instead, as on Apple's keyboard.
+    public static let hold: TimeInterval = 0.4
+    /// While it does, this far across moves it a letter, and this far up or down a line.
+    public static let cursorLetter: CGFloat = 9, cursorLine: CGFloat = 28
 
     private struct Finger: Sendable {
         let id: Int
@@ -199,6 +209,10 @@ public struct KeyTouches: Sendable {
         var swiping = false
         /// Everywhere it has been, while it could be swiping.
         var path: [SwipePoint] = []
+        /// Where it was last seen.
+        var last: CGPoint
+        /// Space held: where the cursor last moved from, as the finger goes on moving it.
+        var cursor: CGPoint?
 
         var act: Effect { swiping ? .swipe(path) : slid ? .act(kind, at: nil) : .act(kind, at: aimed ?? start, landed: aimed == nil ? nil : start) }
     }
@@ -208,7 +222,12 @@ public struct KeyTouches: Sendable {
     public init() {}
 
     /// The keys to draw as pressed.
-    public var pressed: Set<KeyKind> { Set(fingers.filter { !$0.off && !$0.swiping && (!$0.done || $0.kind.actsOnTouch) }.map(\.kind)) }
+    public var pressed: Set<KeyKind> {
+        Set(fingers.filter { !$0.off && !$0.swiping && $0.cursor == nil && (!$0.done || $0.kind.actsOnTouch) }.map(\.kind))
+    }
+
+    /// Space is held and moving the cursor: the keys are blank, and other fingers type nothing.
+    public var movesCursor: Bool { fingers.contains { $0.cursor != nil } }
 
     /// The letter or mark to show above the newest finger.
     public var raised: KeyKind? { fingers.last { !$0.done && !$0.swiping && $0.kind.slides }?.kind }
@@ -220,7 +239,7 @@ public struct KeyTouches: Sendable {
     /// order they were touched. A held delete stops.
     public mutating func finishOthers() -> [Effect] {
         var effects: [Effect] = []
-        for place in fingers.indices where !fingers[place].done {
+        for place in fingers.indices where !fingers[place].done && fingers[place].cursor == nil {
             fingers[place].done = true
             if !fingers[place].off { effects.append(fingers[place].act) }
         }
@@ -236,7 +255,7 @@ public struct KeyTouches: Sendable {
     public mutating func began(_ id: Int, on kind: KeyKind, at point: CGPoint, aimed: CGPoint? = nil, time: TimeInterval = 0,
                                swipeFrom: CGFloat? = nil) -> [Effect] {
         fingers.removeAll { $0.id == id }
-        var finger = Finger(id: id, kind: kind, start: point, aimed: aimed == point ? nil : aimed, time: time, done: kind.actsOnTouch)
+        var finger = Finger(id: id, kind: kind, start: point, aimed: aimed == point ? nil : aimed, time: time, done: kind.actsOnTouch, last: point)
         if case .letter = kind, let swipeFrom {
             finger.swipeFrom = swipeFrom
             finger.path = [SwipePoint(point, at: time)]
@@ -245,44 +264,74 @@ public struct KeyTouches: Sendable {
         return [.pressed(kind)] + (kind.actsOnTouch ? [.act(kind, at: point)] : [])
     }
 
-    public mutating func moved(_ id: Int, to point: CGPoint, time: TimeInterval = 0, on layout: KeyboardLayout) {
-        guard let place = fingers.firstIndex(where: { $0.id == id }), !fingers[place].done else { return }
+    /// A finger still on space after `hold`: the cursor follows it from now on. Fingers that stay
+    /// put send no moves, so the keyboard asks when the time is up.
+    public mutating func held(_ id: Int, time: TimeInterval) -> [Effect] {
+        guard let place = fingers.firstIndex(where: { $0.id == id }), fingers[place].kind == .space, !fingers[place].done,
+              !fingers[place].off, fingers[place].cursor == nil, time - fingers[place].time >= Self.hold - 0.01 else { return [] }
+        fingers[place].cursor = fingers[place].last
+        return [.startCursor]
+    }
+
+    @discardableResult
+    public mutating func moved(_ id: Int, to point: CGPoint, time: TimeInterval = 0, on layout: KeyboardLayout) -> [Effect] {
+        guard let place = fingers.firstIndex(where: { $0.id == id }), !fingers[place].done else { return [] }
+        fingers[place].last = point
+        if let from = fingers[place].cursor {
+            // Whole letters and lines only; the rest waits for the finger to go further.
+            let across = Int((point.x - from.x) / Self.cursorLetter), down = Int((point.y - from.y) / Self.cursorLine)
+            guard across != 0 || down != 0 else { return [] }
+            fingers[place].cursor = CGPoint(x: from.x + CGFloat(across) * Self.cursorLetter, y: from.y + CGFloat(down) * Self.cursorLine)
+            return [.moveCursor(across: across, down: down)]
+        }
         if let from = fingers[place].swipeFrom {
             fingers[place].path.append(SwipePoint(point, at: time))
-            if fingers[place].swiping { return }
+            if fingers[place].swiping { return [] }
             let start = fingers[place].start
             if time - fingers[place].path[0].time > Self.pause {
                 fingers[place].swipeFrom = nil
                 fingers[place].path = []
             } else if hypot(point.x - start.x, point.y - start.y) >= from {
                 fingers[place].swiping = true
-                return
+                return []
             }
         }
         let finger = fingers[place]
         guard finger.kind.slides else {
             if let key = layout.key(finger.kind) { fingers[place].off = KeyboardLayout.distance(point, key.touch) > Self.letGo }
-            return
+            return []
         }
         let gone = hypot(point.x - finger.start.x, point.y - finger.start.y)
-        if !finger.slid, gone < Self.slide { return }
+        if !finger.slid, gone < Self.slide { return [] }
         // A quick tap's finger rolls a little as it lifts, and that typed the key next door
         // (11 Dec 2026): until it has stayed down a moment, it counts where it landed.
-        if !finger.slid, time - finger.time <= Self.pause, gone < layout.keyWidth * Self.quickSlide { return }
+        if !finger.slid, time - finger.time <= Self.pause, gone < layout.keyWidth * Self.quickSlide { return [] }
         fingers[place].slid = true
         if let key = layout.slideKey(at: point) { fingers[place].kind = key.kind }
+        return []
     }
 
     public mutating func ended(_ id: Int) -> [Effect] {
         guard let place = fingers.firstIndex(where: { $0.id == id }) else { return [] }
         let finger = fingers.remove(at: place)
+        if finger.cursor != nil { return [.endCursor] }
         if finger.kind == .delete { return [.stopDeleting] }
         return finger.done || finger.off ? [] : [finger.act]
+    }
+
+    /// Fingers iOS lost without saying (it can, near the screen's edges) are let go, so held space
+    /// can't leave the keys blank, or delete repeating, for good. `on` is every finger on the screen.
+    public mutating func forgetLost(_ on: Set<Int>) -> [Effect] {
+        let lost = fingers.filter { !on.contains($0.id) }
+        fingers.removeAll { !on.contains($0.id) }
+        return (lost.contains { $0.cursor != nil } ? [.endCursor] : []) + (lost.contains { $0.kind == .delete } ? [.stopDeleting] : [])
     }
 
     /// iOS took the touch away (a banner, a swipe): nothing is typed.
     public mutating func cancelled(_ id: Int) -> [Effect] {
         guard let place = fingers.firstIndex(where: { $0.id == id }) else { return [] }
-        return fingers.remove(at: place).kind == .delete ? [.stopDeleting] : []
+        let finger = fingers.remove(at: place)
+        if finger.cursor != nil { return [.endCursor] }
+        return finger.kind == .delete ? [.stopDeleting] : []
     }
 }

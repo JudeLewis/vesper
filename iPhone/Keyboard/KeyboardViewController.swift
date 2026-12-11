@@ -169,6 +169,10 @@ final class KeyboardTalker {
     @ObservationIgnored private var shown: KeyboardState?
     @ObservationIgnored private var poll: Timer?
     @ObservationIgnored private var repeatDelete: Timer?
+    /// Space is down: held long enough, it moves the cursor.
+    @ObservationIgnored private var holdTimer: Timer?
+    /// The text either side of the cursor while held space moves it, moved along with it.
+    @ObservationIgnored private var cursorText: CursorText?
     @ObservationIgnored private var noteTimer: Timer?
     /// Watches for a dictated word being put right. iOS makes a new one of these each time the
     /// keyboard opens, and what's come up already shouldn't again.
@@ -556,6 +560,8 @@ final class KeyboardTalker {
     }
 
     func touchBegan(_ id: Int, at landed: CGPoint, time: TimeInterval, on layout: KeyboardLayout) {
+        // While held space moves the cursor the keys are blank, and type nothing, as on Apple's.
+        guard !touches.movesCursor else { return }
         perform(touches.finishOthers())
         // Only where it can go on learning: with autocorrect's help.
         let point = places.flatMap { help == nil ? nil : habit.aim(landed, on: layout, places: $0) } ?? landed
@@ -567,25 +573,47 @@ final class KeyboardTalker {
             kind = .letter(SmartKeys.letter(at: point, under: under, places: places, chances: autocorrect.words.nextLetter(after: soFar)))
         }
         perform(touches.began(id, on: kind, at: landed, aimed: point, time: time, swipeFrom: swipeFrom))
+        if kind == .space { waitForHold(id) }
+    }
+
+    /// A finger that stays put sends no moves, so space being held is checked for when the time is up.
+    private func waitForHold(_ id: Int) {
+        holdTimer?.invalidate()
+        holdTimer = Timer.scheduledTimer(withTimeInterval: KeyTouches.hold, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.holdTimer = nil
+                // The same clock as a touch's time.
+                let effects = self.touches.held(id, time: ProcessInfo.processInfo.systemUptime)
+                self.perform(effects)
+            }
+        }
     }
 
     func touchMoved(_ id: Int, through points: [SwipePoint], on layout: KeyboardLayout) {
         // All at once, so they're drawn once.
         var next = touches
-        for point in points { next.moved(id, to: point.place, time: point.time, on: layout) }
+        var effects: [KeyTouches.Effect] = []
+        for point in points { effects += next.moved(id, to: point.place, time: point.time, on: layout) }
         touches = next
+        perform(effects)
     }
 
     func touchEnded(_ id: Int) { perform(touches.ended(id)) }
+    func forgetLost(_ on: Set<Int>) { perform(touches.forgetLost(on)) }
     func touchCancelled(_ id: Int) { perform(touches.cancelled(id)) }
 
     func letGoOfKeys() {
+        let moving = touches.movesCursor
         touches = KeyTouches()
+        holdTimer?.invalidate()
+        holdTimer = nil
         stopDeleting()
+        if moving { textChanged() }
     }
 
     private func showTouches() {
-        keysView?.show(pressed: touches.pressed, raised: touches.raised, trail: touches.trail)
+        keysView?.show(pressed: touches.pressed, raised: touches.raised, trail: touches.trail, blank: touches.movesCursor)
     }
 
     private func perform(_ effects: [KeyTouches.Effect]) {
@@ -596,8 +624,30 @@ final class KeyboardTalker {
             case .act(let kind, let point, let landed): act(kind, at: point, landed: landed)
             case .swipe(let points): typeSwipe(points)
             case .stopDeleting: stopDeleting()
+            case .startCursor:
+                cursorText = nil
+                feelTap()
+            case .moveCursor(let across, let down): moveCursor(across: across, down: down)
+            case .endCursor:
+                cursorText = nil
+                textChanged()
             }
         }
+    }
+
+    /// Space held and moved (SPEC.md 9.2): the cursor goes with the finger.
+    private func moveCursor(across: Int, down: Int) {
+        guard let proxy = keyboard?.textDocumentProxy else { return }
+        // Read once, then moved along with the cursor, as iOS can be a move or two behind.
+        var text = cursorText.flatMap { $0.runsOut(across: across, down: down) ? nil : $0 }
+            ?? CursorText(before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput)
+        let offset = text.move(across: across, down: down, lineLength: CursorMoves.lineLength(width: keysView?.bounds.width ?? 393))
+        // Selected text is in neither side, and the first move ends the selection: read it all again next time.
+        cursorText = hasSelection ? nil : text
+        guard offset != 0 else { return }
+        proxy.adjustTextPosition(byCharacterOffset: offset)
+        // The word being typed is behind the cursor now, and autocorrect's undo with it.
+        typing.forget()
     }
 
     /// What a key does. VoiceOver presses keys this way too. `landed` is where the finger
