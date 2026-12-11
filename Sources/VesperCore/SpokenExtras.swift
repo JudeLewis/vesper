@@ -12,13 +12,18 @@ public enum Literal {
         "ellipsis", "dot dot dot", "new line", "new paragraph", "press enter", "press return", "scratch that",
         "open bracket", "close bracket", "open square bracket", "close square bracket", "open quote", "close quote",
         "end quote", "unquote", "quote", "forward slash", "open paren", "close paren",
-    ] + Emoji.names.keys.map { "\($0) emoji" }
+    ]
 
     nonisolated(unsafe) private static let regex: NSRegularExpression? = {
         let phrases = commands.sorted { $0.count > $1.count }.map { NSRegularExpression.escapedPattern(for: $0) }
         return try? NSRegularExpression(
             pattern: "(?<![\\p{L}\\p{N}])literal[,.]? (\(phrases.joined(separator: "|")))(?![\\p{L}\\p{N}])", options: [.caseInsensitive])
     }()
+
+    /// "literal" and then any emoji's name and "emoji": "literal thumbs up emoji".
+    nonisolated(unsafe) private static let emojiRegex = try? NSRegularExpression(
+        pattern: "(?<![\\p{L}\\p{N}])literal[,.]? ((?:[\\p{L}\\p{N}'\u{2019}-]+ ){1,\(Emoji.longestName)}emoji)(?![\\p{L}\\p{N}])",
+        options: [.caseInsensitive])
 
     /// A word with the hidden mark after its first letter: "c\u{2060}omma".
     private static func hide(_ phrase: Substring) -> String {
@@ -52,9 +57,22 @@ public enum Literal {
 
     /// "literal comma" to "comma", with a hidden mark inside so the rules after leave it alone.
     public static func protect(_ text: String) -> String {
-        guard let regex else { return text }
+        guard let regex, let emojiRegex else { return text }
         var result = text
-        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+        let range = NSRange(text.startIndex..., in: text)
+        // An emoji's name only counts if it's the whole phrase between "literal" and "emoji".
+        let emoji = emojiRegex.matches(in: text, range: range).filter { match in
+            guard let phrase = Range(match.range(at: 1), in: text) else { return false }
+            return Emoji.emoji(named: String(text[phrase].dropLast(" emoji".count))) != nil
+        }
+        var found: [NSTextCheckingResult] = []
+        // Where two would cover the same words, the first (and longer) one.
+        for match in (regex.matches(in: text, range: range) + emoji).sorted(by: {
+            ($0.range.location, -$0.range.length) < ($1.range.location, -$1.range.length)
+        }) where found.last.map({ NSMaxRange($0.range) <= match.range.location }) ?? true {
+            found.append(match)
+        }
+        for match in found.reversed() {
             guard let whole = Range(match.range, in: result), let phrase = Range(match.range(at: 1), in: result) else { continue }
             let hidden = hide(result[phrase])
             // "Literal fire emoji" at the start keeps its capital: "Fire emoji".
@@ -72,40 +90,92 @@ public enum Literal {
 
 /// Emoji by name (SPEC.md 4.6): "thumbs up emoji" writes 👍. Only with the word "emoji" after
 /// the name, so "thumbs up" on its own stays as said. Idea from FluidVoice (researched 18 Nov 2026).
+/// Every emoji's Unicode name works ("face with tears of joy emoji", EmojiNames.swift), as well as
+/// the everyday names below, and "face" can be left off or added ("laughing face emoji", 11 Dec 2026).
 public enum Emoji {
-    static let names: [String: String] = [
+    /// What people say, where Unicode's name is something else.
+    static let everyday: [String: String] = [
         "thumbs up": "👍", "thumbs down": "👎", "heart": "❤️", "red heart": "❤️", "smiley": "🙂", "smiley face": "🙂",
         "smiling": "😊", "smile": "😊", "grinning": "😀", "big smile": "😀", "laughing": "😂", "crying laughing": "😂",
-        "tears of joy": "😂", "crying": "😢", "sad": "🙁", "sad face": "🙁", "wink": "😉", "winking": "😉",
-        "thinking": "🤔", "fire": "🔥", "party": "🎉", "party popper": "🎉", "celebration": "🎉", "clapping": "👏",
-        "clap": "👏", "praying hands": "🙏", "pray": "🙏", "thank you": "🙏", "eyes": "👀", "tick": "✅", "check mark": "✅",
-        "cross": "❌", "star": "⭐", "rocket": "🚀", "hundred": "💯", "one hundred": "💯", "shrug": "🤷", "shrugging": "🤷",
-        "face palm": "🤦", "facepalm": "🤦", "skull": "💀", "sun": "☀️", "ok": "👌", "okay": "👌", "ok hand": "👌",
-        "wave": "👋", "waving": "👋", "muscle": "💪", "flexed biceps": "💪", "kiss": "😘", "blowing a kiss": "😘",
-        "angry": "😠", "heart eyes": "😍", "sunglasses": "😎", "cool": "😎", "upside down": "🙃", "upside down face": "🙃",
-        "raised hands": "🙌", "sparkles": "✨", "coffee": "☕", "cake": "🎂", "birthday cake": "🎂", "gift": "🎁",
-        "present": "🎁", "dog": "🐶", "cat": "🐱", "sleeping": "😴", "sweat smile": "😅", "nervous": "😅",
-        "grimacing": "😬", "mind blown": "🤯", "exploding head": "🤯", "hug": "🤗", "hugging": "🤗",
+        "laughing crying": "😂", "tears of joy": "😂", "lol": "😂", "rofl": "🤣", "crying": "😢", "sad": "🙁", "sad face": "🙁",
+        "wink": "😉", "winking": "😉", "thinking": "🤔", "fire": "🔥", "party": "🎉", "party popper": "🎉",
+        "celebration": "🎉", "clapping": "👏", "clap": "👏", "praying hands": "🙏", "pray": "🙏", "thank you": "🙏",
+        "eyes": "👀", "tick": "✅", "check mark": "✅", "cross": "❌", "star": "⭐", "rocket": "🚀", "hundred": "💯",
+        "one hundred": "💯", "shrug": "🤷", "shrugging": "🤷", "face palm": "🤦", "facepalm": "🤦", "skull": "💀",
+        "sun": "☀️", "ok": "👌", "okay": "👌", "ok hand": "👌", "wave": "👋", "waving": "👋", "muscle": "💪",
+        "flexed biceps": "💪", "kiss": "😘", "blowing a kiss": "😘", "angry": "😠", "heart eyes": "😍", "sunglasses": "😎",
+        "cool": "😎", "upside down": "🙃", "raised hands": "🙌", "sparkles": "✨", "coffee": "☕", "cake": "🎂",
+        "birthday cake": "🎂", "gift": "🎁", "present": "🎁", "dog": "🐶", "cat": "🐱", "sleeping": "😴", "sweat smile": "😅",
+        "nervous": "😅", "grimacing": "😬", "mind blown": "🤯", "exploding head": "🤯", "hug": "🤗", "hugging": "🤗",
+        "crying face": "😢", "sobbing": "😭", "heart break": "💔", "broken heart": "💔", "eye roll": "🙄", "rolling eyes": "🙄",
+        "poo": "💩", "poop": "💩", "devil": "😈", "angel": "😇", "money": "💰", "fingers crossed": "🤞", "peace": "✌️",
+        "salute": "🫡", "melting": "🫠", "shocked": "😮", "surprised": "😮", "scream": "😱", "screaming": "😱",
     ]
 
-    nonisolated(unsafe) private static let regex: NSRegularExpression? = {
-        let phrases = names.keys.sorted { $0.count > $1.count }.map { NSRegularExpression.escapedPattern(for: $0) }
-        return try? NSRegularExpression(
-            pattern: "(,? )?(?<![\\p{L}\\p{N}])(\(phrases.joined(separator: "|"))) emoji(?![\\p{L}\\p{N}])",
-            options: [.caseInsensitive])
+    /// Unicode's names, read the first time one is needed.
+    nonisolated(unsafe) static let unicode: [String: String] = {
+        var names: [String: String] = [:]
+        for line in unicodeList.split(separator: "\n") {
+            let parts = line.split(separator: "\t")
+            if parts.count == 2 { names[String(parts[0])] = String(parts[1]) }
+        }
+        return names
     }()
+
+    /// The most words in a name to look back for (Unicode's longest is 7: "woman with white cane facing right"...).
+    static let longestName = 7
+
+    /// The emoji for a name as said: any capitals, a "face" more or less.
+    public static func emoji(named said: String) -> String? {
+        let name = said.lowercased().replacingOccurrences(of: "\u{2019}", with: "'").split(separator: " ").joined(separator: " ")
+        guard !name.isEmpty else { return nil }
+        func look(_ name: String) -> String? { everyday[name] ?? unicode[name] }
+        if let found = look(name) { return found }
+        if name.hasSuffix(" face") { return look(String(name.dropLast(" face".count))) }
+        return look(name + " face")
+    }
+
+    nonisolated(unsafe) private static let regex = try? NSRegularExpression(
+        pattern: "(?<![\\p{L}\\p{N}])emoji(?![\\p{L}\\p{N}])", options: [.caseInsensitive])
 
     public static func apply(to text: String) -> String {
         guard let regex else { return text }
         var result = text
         for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
-            guard let whole = Range(match.range, in: result), let name = Range(match.range(at: 2), in: result),
-                  let emoji = names[result[name].lowercased()] else { continue }
+            guard let word = Range(match.range, in: result), let (start, emoji) = name(before: word.lowerBound, in: result) else { continue }
             // One space before it, and a comma the model guessed there goes: "That's great 👍".
-            let spaceBefore = match.range(at: 1).location != NSNotFound
-            result.replaceSubrange(whole, with: spaceBefore ? " " + emoji : emoji)
+            var from = start
+            let before = result[..<start]
+            if before.hasSuffix(", ") { from = result.index(start, offsetBy: -2) } else if before.hasSuffix(" ") { from = result.index(before: start) }
+            result.replaceSubrange(from..<word.upperBound, with: from == start ? emoji : " " + emoji)
         }
         return result
+    }
+
+    /// The longest emoji name just before `end` (the word "emoji"), and where it starts.
+    private static func name(before end: String.Index, in text: String) -> (String.Index, String)? {
+        guard end > text.startIndex, text[text.index(before: end)] == " " else { return nil }
+        // The words before, back to any punctuation.
+        var starts: [String.Index] = []
+        var index = text.index(before: end)
+        while starts.count < longestName, index > text.startIndex {
+            let wordEnd = index
+            var wordStart = wordEnd
+            while wordStart > text.startIndex {
+                let previous = text[text.index(before: wordStart)]
+                guard previous.isLetter || previous.isNumber || "'\u{2019}-".contains(previous) else { break }
+                wordStart = text.index(before: wordStart)
+            }
+            guard wordStart < wordEnd else { break }
+            starts.append(wordStart)
+            guard wordStart > text.startIndex, text[text.index(before: wordStart)] == " " else { break }
+            index = text.index(before: wordStart)
+        }
+        let nameEnd = text.index(before: end)
+        for start in starts.reversed() {
+            if let emoji = emoji(named: String(text[start..<nameEnd])) { return (start, emoji) }
+        }
+        return nil
     }
 }
 

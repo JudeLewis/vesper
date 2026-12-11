@@ -28,11 +28,44 @@ struct AITidyTests {
         #expect(accepted(said, "(By the way, I only found out about this today. I literally know nothing about it.)") != nil)
         #expect(accepted("she said \"hello there\" to me", "She said \u{201C}hello there\u{201D} to me.") != nil)
         #expect(accepted("I need milk and eggs", "I need milk (and eggs).") == nil)
+        // Emoji too: the AI dropped one on 11 Dec 2026.
+        #expect(accepted("thats so funny 😂", "That's so funny.") == nil)
+        #expect(accepted("love you ❤️ see you soon", "Love you ❤️, see you soon.") != nil)
+        #expect(accepted("love you ❤️ see you soon", "Love you \u{2764}, see you soon.") != nil)
+        #expect(accepted("love you ❤️ see you soon", "Love you, see you soon.") == nil)
+        #expect(accepted("it costs ten pounds", "It costs \u{00A3}10.") != nil)
         // An answer wrapped in quotes, straight or curly, is unwrapped first.
         #expect(accepted("she said \u{201C}hello there\u{201D}", "\u{201C}She said \u{201C}hello there.\u{201D}\u{201D}")
             == "She said \u{201C}hello there.\u{201D}")
         // Symbols the speech model writes itself may become words.
         #expect(accepted("we need R&D input and the and/or case", "We need R and D input, and the and or case.") != nil)
+    }
+
+    @Test func aWordPutInMustSoundLikeTheOneItReplaces() {
+        // The AI made "homie" "mate" on 11 Dec 2026.
+        #expect(accepted("see you later homie", "See you later, mate.") == nil)
+        #expect(accepted("whats up dude are you coming tonight", "What's up, mate, are you coming tonight?") == nil)
+        #expect(accepted("see you later homie", "See you later, homie.") == "See you later, homie.")
+        // Mishearings and words run together still get fixed.
+        #expect(accepted("I would of come if I could", "I would have come if I could.") != nil)
+        #expect(accepted("I think some times the team will be at the party on Friday night after work",
+                         "I think sometimes the team will be at the party on Friday night after work.") != nil)
+        #expect(accepted("we need to by some more chairs and tables for the party there coming at six tonight",
+                         "We need to buy some more chairs and tables for the party. They're coming at 6 tonight.") != nil)
+    }
+
+    @Test func aDashTheAIAddsBecomesACommaOrAHyphen() {
+        // The AI used a long dash on 11 Dec 2026, though it's told not to.
+        #expect(accepted("I went to the shop and it was shut", "I went to the shop \u{2014} and it was shut.") == "I went to the shop, and it was shut.")
+        #expect(AddedDashes.remove(from: "It's 3\u{2013}5 days\u{2014}maybe more.", original: "its three to five days maybe more")
+            == "It's 3-5 days, maybe more.")
+        #expect(AddedDashes.remove(from: "It takes 3 \u{2013} 5 days.", original: "it takes three to five days") == "It takes 3-5 days.")
+        #expect(AddedDashes.remove(from: "Well \u{2014}, fine.", original: "well fine") == "Well, fine.")
+        #expect(AddedDashes.remove(from: "Fine \u{2014}", original: "fine") == "Fine")
+        // A dash that was there already stays.
+        #expect(AddedDashes.remove(from: "Fine \u{2014} really.", original: "Fine \u{2014} really") == "Fine \u{2014} really.")
+        #expect(SelfCorrection.accept(original: "Meet me at five, no wait, six at the station.", fixed: "Meet me at six \u{2014} at the station.")
+            == "Meet me at six, at the station.")
     }
 
     @Test func aReplyThatDropsOrRewordsIsIgnored() {

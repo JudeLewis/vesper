@@ -27,7 +27,8 @@ public enum AITidy {
             clearly misheard when the right one is obvious from the sentence. Speech recognition leaves out most \
             punctuation, so add every comma, full stop, question mark and apostrophe a careful writer would use \
             (dont becomes don't, a list gets commas, a question gets a question mark, two sentences run together \
-            are split). Write numbers as \(numbers) Keep every sentence and keep the speaker's own words in the same order. Never reword, \
+            are split). Write numbers as \(numbers) Keep every sentence and keep the speaker's own words in the same order, \
+            slang and casual words included. Never reword, \
             shorten, summarise, add words or explain.\(british ? " British English spelling, no Oxford comma," : " American English spelling,") \
             no dashes. Reply with only the fixed text, without the tags.
             Examples:
@@ -168,6 +169,9 @@ public enum AITidy {
         // A word put in place of a misheard one is fine; one added on top only if it's a small
         // word grammar needs ("on the table"), never a fact ("by 4" to "by 4 pm").
         guard added.count <= removed.count + 1, added.filter({ !smallWords.contains($0) }).count <= removed.count else { return nil }
+        // And it must sound like a word it replaced: a mishearing ("by" to "buy"), not a word of
+        // the AI's choosing ("homie" to "mate", seen 11 Dec 2026).
+        guard added.allSatisfy({ smallWords.contains($0) || soundsLike($0, oneOf: removed) }) else { return nil }
         guard negations(kept) == negations(said) else { return nil }
         guard SpokenNumbers.numbers(kept) == SpokenNumbers.numbers(said) else { return nil }
         // A weight can't become money ("it weighed twenty pounds" to "It weighed £20."): no more £
@@ -180,19 +184,36 @@ public enum AITidy {
             guard !plainPhrase.isEmpty else { continue }
             if SelfCorrection.contains(plainSaid, plainPhrase) && !SelfCorrection.contains(plainKept, plainPhrase) { return nil }
         }
-        return tidied
+        return AddedDashes.remove(from: tidied, original: original)
     }
 
-    /// Brackets and quotes are there because they were said ("open bracket"): the check on words
-    /// can't see them, and the AI once dropped a pair (10 Dec 2026). None may go, and none be
-    /// added. Curly and straight double quotes count as one. Not "&" or "/": the speech model
+    /// How alike a word put in must sound to one taken out. "Homie" and "mate" are 0.38, "dude"
+    /// and "mate" 0.46; "by" and "buy" 1, "of" and "have" 0.62 (SoundAlike, 11 Dec 2026).
+    static let alike = 0.55
+
+    /// `word` sounds like one of `removed`, or two of them run together ("every one" to
+    /// "everyone"), or is part of one ("everyday" to "every day"). Digits and signs always do,
+    /// as the numbers check has already compared them.
+    static func soundsLike(_ word: String, oneOf removed: [String]) -> Bool {
+        guard word.contains(where: \.isLetter) else { return true }
+        let pairs = zip(removed, removed.dropFirst()).map { $0 + $1 }
+        return (removed + pairs).contains { other in
+            (word.count >= 3 && other.count >= 3 && (other.contains(word) || word.contains(other)))
+                || SoundAlike.likeness(word, other) >= alike
+        }
+    }
+
+    /// Brackets, quotes and emoji are there because they were said ("open bracket", "laughing face
+    /// emoji"): the check on words can't see them, and the AI dropped a pair of brackets (10 Dec 2026)
+    /// and an emoji (11 Dec 2026). None may go, and none be added. Curly and straight double quotes count as one. Not "&" or "/": the speech model
     /// writes those itself ("R&D", "and/or"), and the AI writing them as words is fine.
     static func sameMarks(_ original: String, _ tidied: String) -> Bool {
         func marks(_ text: String) -> [Character: Int] {
             var counts: [Character: Int] = [:]
-            for character in text {
+            // With or without the mark that asks for an emoji's picture ("\u{2764}\u{FE0F}" and "\u{2764}").
+            for character in text.replacingOccurrences(of: "\u{FE0F}", with: "") {
                 let mark: Character = "\u{201C}\u{201D}".contains(character) ? "\"" : character
-                if saidMarks.contains(mark) { counts[mark, default: 0] += 1 }
+                if saidMarks.contains(mark) || isEmoji(character) { counts[mark, default: 0] += 1 }
             }
             return counts
         }
@@ -200,6 +221,14 @@ public enum AITidy {
     }
 
     private static let saidMarks: Set<Character> = ["(", ")", "[", "]", "{", "}", "\""]
+
+    /// Shown as a picture: "😂", "❤️" (a heart and the mark that makes it one), not "1" or "\u{00A9}".
+    static func isEmoji(_ character: Character) -> Bool {
+        let scalars = character.unicodeScalars
+        return scalars.contains { $0.properties.isEmojiPresentation }
+            || (scalars.count > 1 && scalars.first?.properties.isEmoji == true)
+            || (scalars.first.map { $0.value >= 0x2600 && $0.properties.isEmoji } ?? false)
+    }
 
     /// Words to compare, with apostrophes taken out so "dont" and "don't" are the same word.
     /// Money and percent signs are words of their own ("£50" is "£", "50").
@@ -438,4 +467,38 @@ enum SpokenNumbers {
     }
 
     private static func isDigits(_ token: String) -> Bool { !token.isEmpty && token.allSatisfy(\.isNumber) }
+}
+
+/// The AI is told never to use dashes, but sometimes does (seen 11 Dec 2026). A long or short dash
+/// it added becomes a comma between words, or a hyphen between numbers ("3\u{2013}5" to "3-5").
+/// If the text had dashes already, the answer is left as it is.
+public enum AddedDashes {
+    private static let dashes: Set<Character> = ["\u{2014}", "\u{2013}"]
+
+    public static func remove(from answer: String, original: String) -> String {
+        guard answer.contains(where: dashes.contains), !original.contains(where: dashes.contains) else { return answer }
+        let characters = Array(answer)
+        var result = ""
+        var index = 0
+        while index < characters.count {
+            guard dashes.contains(characters[index]) else {
+                result.append(characters[index])
+                index += 1
+                continue
+            }
+            var next = index + 1
+            while next < characters.count, characters[next] == " " { next += 1 }
+            let following = next < characters.count ? characters[next] : nil
+            if let last = result.last(where: { $0 != " " }), last.isNumber, following?.isNumber == true {
+                while result.last == " " { result.removeLast() }
+                result.append("-")
+            } else {
+                while result.last == " " { result.removeLast() }
+                if let last = result.last, let following, !",.;:!?".contains(last), !",.;:!?".contains(following) { result.append(",") }
+                if !result.isEmpty, let following, !",.;:!?".contains(following) { result.append(" ") }
+            }
+            index = next
+        }
+        return result
+    }
 }

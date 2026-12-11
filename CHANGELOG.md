@@ -8,6 +8,9 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Brackets, quotes and symbols you say out loud are no longer lost when the AI tidy-up is on.
 - "Comma" works when the speech model writes it as "Commer".
 - "Scratch that" works when it comes straight after a word, with no pause before it, as long as you start the sentence again after it.
+- Any emoji by its name: say the name and "emoji", such as "laughing face emoji" or "four leaf clover emoji". About 2,100 names, with "face" or without.
+- The AI tidy-up keeps your own words: it only swaps a word for one that sounds like it (a mishearing), so "homie" no longer becomes "mate".
+- No more long dashes from the AI tidy-up: one it adds becomes a comma.
 
 ### Mac
 - Fix last dictation: Control-Command-E, or "Fix last dictation…" in the menu, opens your last dictation in a small window. Put the wrong words right and press Return: Vesper changes them in the app and learns them for next time. It works in every app, including those where Vesper can't see your edits.

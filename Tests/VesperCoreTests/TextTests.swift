@@ -507,6 +507,21 @@ struct LiteralAndEmojiTests {
         #expect(written("Give it a thumbs up") == "Give it a thumbs up")
         #expect(written("Literal fire emoji") == "Fire emoji")
     }
+
+    @Test func anyEmojiByItsNameWithOrWithoutFace() {
+        // As said on 11 Dec 2026.
+        #expect(written("That's so funny laughing face emoji") == "That's so funny 😂")
+        #expect(written("That's so funny, face with tears of joy emoji.") == "That's so funny 😂.")
+        #expect(written("Rolling on the floor laughing emoji") == "🤣")
+        #expect(written("Grinning squinting emoji") == "😆")
+        #expect(written("Home soon United Kingdom flag emoji") == "Home soon 🇬🇧")
+        #expect(written("Good luck four leaf clover emoji") == "Good luck 🍀")
+        #expect(written("Literal laughing face emoji") == "Laughing face emoji")
+        // Without a name just before it, "emoji" stays.
+        #expect(written("Which emoji should I use?") == "Which emoji should I use?")
+        #expect(written("I sent the wrong emoji") == "I sent the wrong emoji")
+        #expect(written("The face emoji") == "The face emoji")
+    }
 }
 
 @Suite("4.6 Spoken commands: lists")

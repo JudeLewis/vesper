@@ -134,7 +134,7 @@ public enum SelfCorrection {
            !firstWord.dropFirst().contains(where: \.isUppercase) {
             fixed = first.uppercased() + fixed.dropFirst()
         }
-        return fixed
+        return AddedDashes.remove(from: fixed, original: original)
     }
 
     static let commandPhrases = ["press enter", "press return", "new line", "new paragraph"]
