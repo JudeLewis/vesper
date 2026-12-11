@@ -11,6 +11,7 @@ Live work only. Finished items move to archive/.
   - [ ] A full-size listening view, with sounds and a Dynamic Island (archive/2026-12-07-iphone-smoother.md): try the sounds and the island on a real iPhone.
 - [ ] iPhone: the new look (archive/2026-12-08-new-look.md): try the keyboard, next words, the bars, the tones, learning from corrections, listening for dictionary words and the app's four pages on a real iPhone.
 - [ ] Fewer mistakes (archive/2026-12-08-fewer-mistakes.md): check listening for word list words, and words said twice, on recordings of real voices (`./scripts/check-recordings.sh`), as they've only been measured with computer voices.
+- [ ] "No wait" with a spoken emoji (found 11 Dec 2026): "lunch on Monday, no wait, Tuesday, laughing face emoji" isn't corrected on the Mac, as the fix sees the emoji's words. Run the emoji names before the "no wait" fix, or keep them out of what the AI sees, then try it with `--fix`.
 - [ ] The Qwen backup (idea 8): only if Apple's model keeps dropping out.
 - [ ] Watch Apple's model: it was "not ready" twice on 17 Nov 2026, first while it downloaded after the macOS 27 update, then because test downloads filled the disk (fixed). The menu now says when it's missing. If it keeps dropping out, build the Qwen 3.5 4B backup.
 
