@@ -42,6 +42,9 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // Vesper has its own mic, so iOS leaves out the one it draws below the keyboard and
+        // only one shows. Without Full Access Vesper's can't listen, so iOS's stays.
+        hasDictationKey = hasFullAccess
         matchTextBox()
         talker.appeared()
     }
@@ -190,6 +193,9 @@ final class KeyboardTalker {
     @ObservationIgnored private var places: LetterPlaces?
     @ObservationIgnored private var placedLayout: KeyboardLayout?
     @ObservationIgnored private var settings: KeyboardSettings?
+    /// Where this person's fingers land (SPEC.md 9.2), kept in the keyboard's own settings: only numbers.
+    @ObservationIgnored private var habit: TouchHabit = UserDefaults.standard.data(forKey: "touchHabit")
+        .flatMap { try? JSONDecoder().decode(TouchHabit.self, from: $0) } ?? TouchHabit()
     /// Names from Contacts and text replacements, as iOS gives them to keyboards: in memory only.
     @ObservationIgnored private var names: [String: String] = [:]
     @ObservationIgnored private let spelling = Spelling()
@@ -549,8 +555,10 @@ final class KeyboardTalker {
         }
     }
 
-    func touchBegan(_ id: Int, at point: CGPoint, time: TimeInterval, on layout: KeyboardLayout) {
+    func touchBegan(_ id: Int, at landed: CGPoint, time: TimeInterval, on layout: KeyboardLayout) {
         perform(touches.finishOthers())
+        // Only where it can go on learning: with autocorrect's help.
+        let point = places.flatMap { help == nil ? nil : habit.aim(landed, on: layout, places: $0) } ?? landed
         guard var kind = layout.key(at: point)?.kind else { return }
         var swipeFrom: CGFloat?
         if case .letter(let under) = kind, let autocorrect, let places, !plainText {
@@ -558,7 +566,7 @@ final class KeyboardTalker {
             let soFar = typing.soFar(before: keyboard?.textDocumentProxy.documentContextBeforeInput)
             kind = .letter(SmartKeys.letter(at: point, under: under, places: places, chances: autocorrect.words.nextLetter(after: soFar)))
         }
-        perform(touches.began(id, on: kind, at: point, time: time, swipeFrom: swipeFrom))
+        perform(touches.began(id, on: kind, at: landed, aimed: point, time: time, swipeFrom: swipeFrom))
     }
 
     func touchMoved(_ id: Int, through points: [SwipePoint], on layout: KeyboardLayout) {
@@ -583,22 +591,23 @@ final class KeyboardTalker {
     private func perform(_ effects: [KeyTouches.Effect]) {
         for effect in effects {
             switch effect {
-            case .pressed: feelTap()
-            case .act(.delete, _): startDeleting()
-            case .act(let kind, let point): act(kind, at: point)
+            case .pressed: feelKey()
+            case .act(.delete, _, _): startDeleting()
+            case .act(let kind, let point, let landed): act(kind, at: point, landed: landed)
             case .swipe(let points): typeSwipe(points)
             case .stopDeleting: stopDeleting()
             }
         }
     }
 
-    /// What a key does. VoiceOver presses keys this way too.
-    func act(_ kind: KeyKind, at point: CGPoint?) {
+    /// What a key does. VoiceOver presses keys this way too. `landed` is where the finger
+    /// really landed, if it was moved for where this person's fingers land.
+    func act(_ kind: KeyKind, at point: CGPoint?, landed: CGPoint? = nil) {
         if !hasTyped { hasTyped = true }
         // The first delete would take the selected text, not the word before it.
         if hasSelection { typing.forget() }
         switch kind {
-        case .letter(let letter): typeLetter(letter, at: point)
+        case .letter(let letter): typeLetter(letter, at: point, landed: landed)
         case .character(let mark): type(mark)
         case .space: type(" ")
         case .newLine: type("\n")
@@ -610,9 +619,9 @@ final class KeyboardTalker {
     }
 
     /// A letter from the letters page, a capital if shift is on.
-    private func typeLetter(_ letter: String, at point: CGPoint?) {
+    private func typeLetter(_ letter: String, at point: CGPoint?, landed: CGPoint?) {
         var next = keys
-        apply(typing.letter(next.type(letter), at: point), keys: next)
+        apply(typing.letter(next.type(letter), at: point, landed: landed), keys: next)
         updateSuggestions()
         typed(finishing: false)
     }
@@ -625,6 +634,7 @@ final class KeyboardTalker {
         let proxy = keyboard?.textDocumentProxy
         let found = next.type(words: autocorrect.words(for: swipe), before: proxy?.documentContextBeforeInput, capitals: capitals)
         apply(typing.swipe(found, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now, help: help), keys: next)
+        learnTouches()
         if !hasTyped { hasTyped = true }
         updateSuggestions()
         typed(finishing: true)
@@ -634,6 +644,7 @@ final class KeyboardTalker {
     private func type(_ mark: String) {
         let proxy = keyboard?.textDocumentProxy
         apply(typing.mark(mark, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now, help: help))
+        learnTouches()
         // Back to the letters, as on Apple's keyboard.
         if page != .letters, mark == " " || mark == "'" { page = .letters }
         updateSuggestions()
@@ -642,7 +653,7 @@ final class KeyboardTalker {
 
     /// An emoji from the emoji page, which stays open for more.
     func type(emoji: String) {
-        feelTap()
+        feelKey()
         hasTyped = true
         typing.forget()
         keyboard?.textDocumentProxy.insertText(emoji)
@@ -665,19 +676,19 @@ final class KeyboardTalker {
 
     /// The emoji page's own keys.
     func pressDelete() {
-        feelTap()
+        feelKey()
         startDeleting()
     }
 
     func releaseDelete() { stopDeleting() }
 
     func show(_ page: KeyboardPage) {
-        feelTap()
+        feelKey()
         self.page = page
     }
 
     func pick(_ suggestion: Suggestion) {
-        feelTap()
+        feelKey()
         let proxy = keyboard?.textDocumentProxy
         apply(typing.pick(suggestion, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput))
         if let word = typing.takeKept() { keptWord = word }
@@ -923,7 +934,19 @@ final class KeyboardTalker {
         Shared.store?.neverLearn(offer.entry.written)
     }
 
-    /// A light tap, kept ready so it comes at once.
+    /// A word typed right teaches the keys where this person's fingers land (SPEC.md 9.2).
+    private func learnTouches() {
+        guard let settled = typing.takeSettled(), let places, let placedLayout, TouchHabit.learns(on: placedLayout) else { return }
+        habit.learn(settled.word, landed: settled.landed, places: places)
+        UserDefaults.standard.set(try? JSONEncoder().encode(habit), forKey: "touchHabit")
+    }
+
+    /// A light tap for a key or a word above them: only with "Feel the keys" on, as on Apple's keyboard.
+    private func feelKey() {
+        if settings?.keyTaps == true { feelTap() }
+    }
+
+    /// A light tap for one of Vesper's own buttons, kept ready so it comes at once.
     private func feelTap() {
         tapFeel.impactOccurred()
         tapFeel.prepare()

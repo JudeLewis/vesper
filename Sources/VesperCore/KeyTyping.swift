@@ -22,11 +22,15 @@ public struct KeyboardSettings: Codable, Equatable, Sendable {
     public var autocorrect: Bool
     /// The user's word list, as each is written.
     public var words: [String]
+    /// A light tap you can feel as each key is pressed: off unless turned on (11 Dec 2026), as
+    /// on Apple's keyboard. Missing from files written before then.
+    public var keyTaps: Bool?
 
-    public init(british: Bool, autocorrect: Bool, words: [String]) {
+    public init(british: Bool, autocorrect: Bool, words: [String], keyTaps: Bool = false) {
         self.british = british
         self.autocorrect = autocorrect
         self.words = words
+        self.keyTaps = keyTaps
     }
 }
 
@@ -64,6 +68,8 @@ public struct KeyTyping: Sendable {
     /// The letters typed since the last space or mark, and where each was touched.
     private var letters: [Character] = []
     private var points: [CGPoint?] = []
+    /// Where each letter's finger really landed, before TouchHabit moved it.
+    private var landings: [CGPoint?] = []
     /// The last correction, until something else is typed: delete puts back what was typed.
     private var corrected: (typed: String, became: String)?
     /// Words put back or chosen as typed, so they aren't corrected again.
@@ -76,6 +82,16 @@ public struct KeyTyping: Sendable {
     /// The last swiped word, until something else is typed: all that was added for it, and what
     /// else it might have been. Delete takes it out whole.
     private var swiped: (lead: String, word: String, trail: String, others: [String])?
+
+    /// The last word ended, if it was typed right on the keys: a listed word, left as it was
+    /// typed. Where its letters were touched teaches TouchHabit where this person's fingers land.
+    private var settled: (word: String, landed: [CGPoint?])?
+
+    /// The word just typed right, once, and where each letter's finger landed.
+    public mutating func takeSettled() -> (word: String, landed: [CGPoint?])? {
+        defer { settled = nil }
+        return settled
+    }
 
     private func isAfterSwipe(_ before: String?) -> Bool {
         swiped.map { before?.hasSuffix($0.lead + $0.word + $0.trail) == true } ?? false
@@ -115,6 +131,7 @@ public struct KeyTyping: Sendable {
     public mutating func forget() {
         letters = []
         points = []
+        landings = []
         corrected = nil
         spaceAdded = nil
         lastSpace = nil
@@ -141,14 +158,16 @@ public struct KeyTyping: Sendable {
 
     // MARK: The keys
 
-    /// A letter, as it should be typed. `point` is where it was touched.
-    public mutating func letter(_ letter: String, at point: CGPoint?) -> LiveEdit {
+    /// A letter, as it should be typed. `point` is where it was touched, as moved for where this
+    /// person's fingers land; `landed` where the finger really landed, if that's elsewhere.
+    public mutating func letter(_ letter: String, at point: CGPoint?, landed: CGPoint? = nil) -> LiveEdit {
         corrected = nil
         spaceAdded = nil
         lastSpace = nil
         swiped = nil
         letters += Array(letter)
         points += [point]
+        landings += [landed ?? point]
         // Longer than any word: not worth keeping.
         if letters.count > 30 { forget() }
         return LiveEdit(delete: 0, type: letter)
@@ -161,6 +180,11 @@ public struct KeyTyping: Sendable {
         let pending = help.flatMap { help in
             // A single letter and a full stop may be "i.e." or initials.
             Self.endings.contains(mark) && !(mark == "." && letters.count == 1) ? before.flatMap { reading(before: $0, after: after, help: help) } : nil
+        }
+        settled = nil
+        if let pending, pending.reading.correction == nil, Array(pending.word) == letters, landings.count == letters.count,
+           help?.autocorrect.words.contains(pending.word.lowercased()) == true {
+            settled = (pending.word, landings)
         }
         forget()
         if mark == " " { lastSpace = now }

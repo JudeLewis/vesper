@@ -44,6 +44,7 @@ struct SettingsView: View {
                 Heading("Keyboard").padding(.top, 12)
                 Card {
                     choice("Autocorrect", nil, $vesper.autocorrect)
+                    choice("Feel the keys", "A light tap as you press each key", $vesper.keyTaps)
                     choice("Type as I speak", "Words appear as you talk. Turns AI tidy-up off", $vesper.typeAsISpeak)
                     choice("Sounds", "A soft chime as it starts and stops", $vesper.sounds)
                     HStack {

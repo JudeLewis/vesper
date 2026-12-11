@@ -34,6 +34,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | try the AI tidy-up on any text | `.build/debug/Vesper --tidy "so i was thinking we could go to the park what do you think"` or `--tidy-file lines.txt` (each line as if the speech model wrote it, with timings) |
 | see the set-up window without a screen | `.build/debug/Vesper --set-up-pictures folder` (a picture of each state, light and dark) |
 | see what Vesper reads before the cursor | `.build/debug/Vesper --before` (click into a text box within 2 seconds; prints the app, the text and whether it's mid-sentence) |
+| measure the iPhone keyboard | `./scripts/keyboard-bench.sh` (pretend typists on 2,000 real sentences, and 5,427 real swipes; downloads 330 MB to a temporary folder) |
 | try the faster finish on a recording | `.build/debug/Vesper --ahead file.wav [--exact or --ultra]` (plays it at its own speed, reading along as the iPhone does, then times the wait at the end both ways) |
 | try spoken edits on any text | `.build/debug/Vesper --edit "Hi Sam, lunch on Monday? No, start again. Hi Sam, lunch on Friday?"` or `--edit-file lines.txt` (what Vesper would ask, and the text after a yes) |
 | try the on-device AI | `.build/debug/Vesper --rewrite "make this friendlier" "Send me the report."` or `--fix "Monday, no wait, I mean Tuesday."` |
@@ -89,6 +90,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   PhoneLink.swift          iPhone: what the keyboard shows, sends and types; the letters page's shift and capitals; the 10 minute session
   KeyboardLayout.swift     iPhone keyboard: where each key is, and what fingers on them press
   SmartKeys.swift          iPhone keyboard: which letter a touch meant, by what's likely next
+  TouchHabit.swift         iPhone keyboard: where this person's fingers land, learnt from words typed right
   Autocorrect.swift        iPhone keyboard: the word most likely meant by a mistyped one
   TypingWords.swift        iPhone keyboard: reading and searching its word list
   NextWords.swift          iPhone keyboard: the words likeliest to come next
@@ -130,11 +132,11 @@ iPhone/                    The iPhone app and keyboard
   Activity/, Island/       The Dynamic Island and Lock Screen: what's shared by app and widget, and the widget
   Config/                  Info.plist and entitlements for each target
   Screenshots/             The App Store pictures, as a UI test (VesperScreenshots); run by app-store-pictures.sh
-Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests checks project rules
+Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests checks project rules; KeyboardBench measures taps and swipes on real sentences and swipes (only when given them)
 Resources/Info.plist       Name Vesper, bundle id com.judelewis.murmur; menu bar only; microphone reason
 Resources/Vesper.entitlements  Microphone and Contacts under the hardened runtime, for releases
 Resources/Logo/vesper.svg  The logo (starlings at dusk); scripts/make-icons.sh turns it into both app icons
-scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-sounds.py, make-word-list.py, make-next-words.py, make-emoji.py, make-emoji-names.py; logged-in-session.zsh (signing over SSH); apple-key.zsh (signing in to Apple)
+scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-sounds.py, make-word-list.py, make-next-words.py, make-emoji.py, make-emoji-names.py, keyboard-bench.sh and make-bench-data.py; logged-in-session.zsh (signing over SSH); apple-key.zsh (signing in to Apple)
 docs/architecture.md       How a dictation works step by step, where things live, and why
 docs/rivals.md             What other dictation apps do; a monthly check adds to it
 docs/app-store.md          The iPhone app's App Store and TestFlight text, and the notes for Apple's review

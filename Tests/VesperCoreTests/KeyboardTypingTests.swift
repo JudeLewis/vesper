@@ -491,6 +491,105 @@ struct KeyTypingTests {
     }
 }
 
+@Suite("9.2 The Vesper keyboard: where fingers land")
+struct TouchHabitTests {
+    /// Where a word's letters are touched, each so far off its key's middle, in keys and rows.
+    private func touches(_ word: String, across: Double = 0, down: Double = 0) -> [CGPoint?] {
+        word.map { letter in
+            CGPoint(x: middle(String(letter)).x + across * layout.keyWidth, y: middle(String(letter)).y + down * places.rowHeight)
+        }
+    }
+
+    @Test func aNewHabitMovesNothing() {
+        let point = CGPoint(x: 100, y: 80)
+        #expect(TouchHabit().aim(point, on: layout, places: places) == point)
+    }
+
+    @Test func fingersThatLandLowAreAllowedFor() {
+        var habit = TouchHabit()
+        for _ in 0..<60 { habit.learn("hello", landed: touches("hello", down: 0.15), places: places) }
+        let aimed = habit.aim(CGPoint(x: middle("j").x, y: middle("j").y + 0.15 * places.rowHeight), on: layout, places: places)
+        #expect(abs(aimed.y - middle("j").y) < 1)
+        #expect(abs(aimed.x - middle("j").x) < 1)
+    }
+
+    @Test func neverByMoreThanAQuarterOfAKey() {
+        var habit = TouchHabit()
+        for _ in 0..<100 { habit.learn("hello", landed: touches("hello", across: -0.45, down: 0.45), places: places) }
+        let point = CGPoint(x: middle("j").x, y: middle("j").y)
+        let aimed = habit.aim(point, on: layout, places: places)
+        #expect(abs(aimed.x - point.x - 0.25 * layout.keyWidth) < 0.5)
+        #expect(abs(point.y - aimed.y - 0.25 * places.rowHeight) < 0.5)
+    }
+
+    @Test func aFewTouchesCountForLittle() {
+        var habit = TouchHabit()
+        habit.learn("hello", landed: touches("hello", down: 0.2), places: places)
+        let point = middle("j")
+        #expect(abs(habit.aim(point, on: layout, places: places).y - point.y) < 1)
+    }
+
+    @Test func touchesFarOffAreLeftOut() {
+        var habit = TouchHabit()
+        for _ in 0..<100 { habit.learn("hello", landed: touches("hello", across: 0.8), places: places) }
+        #expect(habit == TouchHabit())
+        habit.learn("hello", landed: [nil, nil, nil, nil, nil], places: places)
+        #expect(habit == TouchHabit(), "letters slid to aren't where the finger landed")
+    }
+
+    @Test func itKeepsOnlyNumbers() throws {
+        var habit = TouchHabit()
+        habit.learn("hello", landed: touches("hello", down: 0.1), places: places)
+        let saved = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(habit)) as? [String: [Double]])
+        #expect(Set(saved.keys) == ["across", "down", "touches"])
+        #expect(saved.values.allSatisfy { $0.count == 9 })
+    }
+
+    @Test func otherKeysAreNeverMovedOnto() {
+        var habit = TouchHabit()
+        for _ in 0..<100 {
+            habit.learn("zxcvbnm", landed: touches("zxcvbnm", down: 0.3), places: places)
+            habit.learn("qwertyuiop", landed: touches("qwertyuiop", down: -0.3), places: places)
+        }
+        let space = layout.key(.space)!.touch, back = layout.key(.delete)!.touch
+        let onSpace = CGPoint(x: space.midX, y: space.minY + 3)
+        #expect(habit.aim(onSpace, on: layout, places: places) == onSpace, "space isn't a letter")
+        let nearDelete = CGPoint(x: back.minX - 3, y: middle("m").y)
+        #expect(layout.key(at: habit.aim(nearDelete, on: layout, places: places))?.kind == .letter("m"), "nor is delete")
+    }
+
+    @Test func aDamagedSaveStartsAfresh() throws {
+        let short = #"{"across":[0.1],"down":[0.1],"touches":[5]}"#
+        #expect(try JSONDecoder().decode(TouchHabit.self, from: Data(short.utf8)) == TouchHabit())
+        #expect(try JSONDecoder().decode(TouchHabit.self, from: Data("{}".utf8)) == TouchHabit())
+        var habit = TouchHabit()
+        habit.learn("hello", landed: touches("hello", down: 0.1), places: places)
+        #expect(try JSONDecoder().decode(TouchHabit.self, from: JSONEncoder().encode(habit)) == habit)
+    }
+
+    @Test func onlyOnTheLettersUpright() {
+        #expect(TouchHabit.learns(on: layout))
+        #expect(!TouchHabit.learns(on: KeyboardLayout(.numbers, width: 393, globe: false)))
+        #expect(!TouchHabit.learns(on: KeyboardLayout(.letters, width: 852, globe: false)))
+    }
+
+    @Test func onlyWordsTypedRightTeachIt() {
+        var box = TextBox()
+        box.type("hello ")
+        let settled = box.typing.takeSettled()
+        #expect(settled?.word == "hello")
+        #expect(settled?.landed == touches("hello"))
+        #expect(box.typing.takeSettled() == nil, "once")
+        box.type("teh ")
+        #expect(box.typing.takeSettled() == nil, "corrected")
+        box.type("Zqxv ")
+        #expect(box.typing.takeSettled() == nil, "not a listed word")
+        box.type("hel")
+        box.swipe("world")
+        #expect(box.typing.takeSettled() == nil, "a word cut short by a swipe")
+    }
+}
+
 /// Pretend typing: fingers land near each key's middle with the spread people's fingers have,
 /// and the same words go through the plain keys, smart keys, and smart keys with autocorrect.
 @Suite("9.2 The Vesper keyboard: fewer mistakes")
@@ -553,6 +652,47 @@ struct KeyboardMistakesTests {
         #expect(finishedWords * 3 < plainWords, "\(plainWords) wrong words became \(finishedWords)")
         #expect(spoiled == 0)
     }
+
+    /// Wrong words after autocorrect, typing the sample four times by fingers that land so far
+    /// low and towards the middle, with or without learning where they land.
+    private func wrongWords(low: Double, inward: Double, learning: Bool) -> Int {
+        var dice = Dice(state: 11)
+        let autocorrect = Autocorrect(words: words)
+        let letterKeys = layout.keys.filter { if case .letter = $0.kind { true } else { false } }
+        let sample = Self.sample.split(whereSeparator: \.isWhitespace).map(String.init)
+        var habit = TouchHabit(), wrong = 0
+        for round in 0..<4 {
+            for word in sample {
+                var typed = "", points: [CGPoint?] = [], landings: [CGPoint?] = []
+                for letter in word.map(String.init) {
+                    let side: CGFloat = middle(letter).x < layout.width / 3 ? 1 : middle(letter).x > 2 * layout.width / 3 ? -1 : 0
+                    var point = CGPoint(x: middle(letter).x + side * inward * layout.keyWidth + 11 * dice.bell(),
+                                        y: middle(letter).y + low * places.rowHeight + 12.6 * dice.bell())
+                    let landed = point
+                    if learning { point = habit.aim(point, on: layout, places: places) }
+                    let key = letterKeys.min { KeyboardLayout.distance(point, $0.touch) < KeyboardLayout.distance(point, $1.touch) }!
+                    guard case .letter(let under) = key.kind else { continue }
+                    typed += SmartKeys.letter(at: point, under: under, places: places, chances: words.nextLetter(after: typed))
+                    points.append(point)
+                    landings.append(landed)
+                }
+                let finished = (autocorrect.reading(of: typed, points: points, places: places).correction ?? typed).lowercased().replacing("'", with: "")
+                if learning, finished == typed, words.contains(typed) { habit.learn(typed, landed: landings, places: places) }
+                if round > 0, finished != word { wrong += 1 }
+            }
+        }
+        return wrong
+    }
+
+    @Test func learningWhereFingersLandCutsTheMistakes() {
+        let before = wrongWords(low: 0.15, inward: 0.15, learning: false), after = wrongWords(low: 0.15, inward: 0.15, learning: true)
+        #expect(after * 4 < before * 3, "\(before) wrong words became \(after)")
+    }
+
+    @Test func learningCostsLittleWhereFingersLandTrue() {
+        let before = wrongWords(low: 0, inward: 0, learning: false), after = wrongWords(low: 0, inward: 0, learning: true)
+        #expect(after * 10 <= before * 11 + 10, "\(before) wrong words became \(after)")
+    }
 }
 
 /// A finger drawn in straight lines through a word's letters, a little off each one's middle.
@@ -603,6 +743,31 @@ struct SwipeTouchesTests {
         var touches = begin("h", from: far)
         touches.moved(1, to: CGPoint(x: middle("h").x + 10, y: middle("h").y), time: 10.05, on: layout)
         #expect(touches.ended(1) == [.act(.letter("h"), at: middle("h"))])
+    }
+
+    @Test func aFingerRollingOntoTheNextKeyAsItLiftsTypesWhereItLanded() {
+        var touches = KeyTouches()
+        let edge = CGPoint(x: middle("h").x + 0.4 * layout.keyWidth, y: middle("h").y)
+        _ = touches.began(1, on: .letter("h"), at: edge, time: 10, swipeFrom: far)
+        touches.moved(1, to: CGPoint(x: edge.x + 14, y: edge.y), time: 10.06, on: layout)
+        #expect(touches.raised == .letter("h"))
+        #expect(touches.ended(1) == [.act(.letter("h"), at: edge)])
+    }
+
+    @Test func aRollIsntASlideWhereSwipingIsOffEither() {
+        var touches = KeyTouches()
+        let edge = CGPoint(x: middle("h").x + 0.4 * layout.keyWidth, y: middle("h").y)
+        _ = touches.began(1, on: .letter("h"), at: edge, time: 10)
+        touches.moved(1, to: CGPoint(x: edge.x + 14, y: edge.y), time: 10.06, on: layout)
+        #expect(touches.ended(1) == [.act(.letter("h"), at: edge)])
+    }
+
+    @Test func distancesCountFromWhereTheFingerLanded() {
+        var touches = KeyTouches()
+        let landed = middle("h"), aimed = CGPoint(x: landed.x - 10, y: landed.y - 10)
+        _ = touches.began(1, on: .letter("h"), at: landed, aimed: aimed, time: 10, swipeFrom: far)
+        touches.moved(1, to: CGPoint(x: landed.x + 2, y: landed.y), time: 10.4, on: layout)
+        #expect(touches.ended(1) == [.act(.letter("h"), at: aimed, landed: landed)], "2 points isn't a slide, though it's 12 from where it aimed")
     }
 
     @Test func partwayThroughAWordItTakesMore() {

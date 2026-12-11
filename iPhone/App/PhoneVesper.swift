@@ -61,6 +61,8 @@ final class PhoneVesper {
     }
     /// Autocorrect and word suggestions on the keyboard (SPEC.md 9.2).
     var autocorrect: Bool { didSet { defaults.set(autocorrect, forKey: "autocorrect"); tellKeyboard() } }
+    /// A tap you can feel on each key (SPEC.md 9.2), off to start with.
+    var keyTaps: Bool { didSet { defaults.set(keyTaps, forKey: "keyTaps"); tellKeyboard() } }
     /// "Monday, no wait, I mean Tuesday" becomes "Tuesday" (SPEC.md 4.8).
     var fixCorrections: Bool { didSet { defaults.set(fixCorrections, forKey: "fixCorrections"); tellKeyboard() } }
     /// Quiet recordings made louder before the model hears them (SPEC.md 3.4).
@@ -154,12 +156,13 @@ final class PhoneVesper {
         defaults.register(defaults: [
             // UK or US English (SPEC.md 4.1): from the phone's region until chosen.
             "tidy": true, "british": English.britishByDefault(region: Locale.current.region?.identifier), "fixCorrections": true, "whisper": false, "words": WordList.template,
-            "aiTidy": true, "typeAsISpeak": false, "autocorrect": true, "sounds": true, "listensForWords": true,
+            "aiTidy": true, "typeAsISpeak": false, "autocorrect": true, "keyTaps": false, "sounds": true, "listensForWords": true,
         ])
         mode = WritingMode(aiTidy: defaults.bool(forKey: "aiTidy"), typeAsISpeak: defaults.bool(forKey: "typeAsISpeak"))
         tidy = defaults.bool(forKey: "tidy")
         british = defaults.bool(forKey: "british")
         autocorrect = defaults.bool(forKey: "autocorrect")
+        keyTaps = defaults.bool(forKey: "keyTaps")
         sounds = defaults.bool(forKey: "sounds")
         let ready = MicReady(saved: defaults.string(forKey: "micReady"))
         micReady = ready
@@ -249,7 +252,7 @@ final class PhoneVesper {
     /// What the keyboard needs for autocorrect (SPEC.md 9.2). It reads this when it opens.
     private func tellKeyboard() {
         let words = WordList.parse(defaults.string(forKey: "words") ?? "").map(\.written).filter { !$0.isEmpty }
-        store?.save(KeyboardSettings(british: british, autocorrect: autocorrect, words: words))
+        store?.save(KeyboardSettings(british: british, autocorrect: autocorrect, words: words, keyTaps: keyTaps))
         #if KEYBOARD_MIC
         store?.save(KeyboardEarSettings(
             on: earOn, model: earModel?.rawValue, readyIn: defaults.string(forKey: "modelReadyIn"), words: WordList.parse(defaults.string(forKey: "words") ?? ""),

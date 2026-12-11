@@ -12,6 +12,11 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - The AI tidy-up keeps your own words: it only swaps a word for one that sounds like it (a mishearing), so "homie" no longer becomes "mate".
 - No more long dashes from the AI tidy-up: one it adds becomes a comma.
 
+### iPhone
+- The keyboard no longer shows iOS's own mic in the corner below it, which looked like a second Vesper mic. Vesper's mic is the round one at the top.
+- Keys no longer give a tap you feel as you type, as on Apple's keyboard. "Feel the keys" in Settings turns it back on.
+- Fewer wrong letters: the keyboard learns where your fingers tend to land and allows for it, and a quick tap that rolls onto the next key as you lift types the key you meant.
+
 ### Mac
 - Emails: a list just before the sign-off no longer leaves two blank lines above "Thanks".
 - Fix last dictation: Control-Command-E, or "Fix last dictation…" in the menu, opens your last dictation in a small window. Put the wrong words right and press Return: Vesper changes them in the app and learns them for next time. It works in every app, including those where Vesper can't see your edits.
