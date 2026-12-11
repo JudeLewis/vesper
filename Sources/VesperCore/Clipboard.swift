@@ -18,3 +18,18 @@ public enum ClipboardTiming {
         return min(latest, max(soonest, taken + afterTaken))
     }
 }
+
+/// Whether the old clipboard goes back after a paste (SPEC.md 4.4). Password managers mark a
+/// copied password as concealed and clear it after a short while, but only while it's still
+/// their own copy on the clipboard. Put back by Vesper, it would no longer be theirs, so it
+/// would stay there for good. So a concealed clipboard is left empty instead, as the password
+/// manager would have left it.
+public enum ClipboardRestore {
+    /// The mark password managers put on what they copy (nspasteboard.org).
+    public static let concealed = "org.nspasteboard.ConcealedType"
+
+    /// `items` holds the types of each item that was on the clipboard.
+    public static func putsBack(_ items: [[String]]) -> Bool {
+        !items.contains { $0.contains(concealed) }
+    }
+}

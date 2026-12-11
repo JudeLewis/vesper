@@ -36,6 +36,10 @@
 	<true/>
 	<key>SUFeedURL</key>
 	<string>https://github.com/JudeLewis/vesper/releases/latest/download/appcast.xml</string>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
 	<key>SUPublicEDKey</key>
 	<string>JsCtcpbCaRqinN/6vF6PKsK2ZhDseTZmodCzkazRtGA=</string>
 </dict>

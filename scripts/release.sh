@@ -123,15 +123,14 @@ spctl --assess --type open --context context:primary-signature "$DMG"
 # sign_update reading the keychain itself waits on a hidden "allow" box, so generate_keys, which
 # made the key and may read it, hands it over in a private folder, deleted straight after (and
 # on any exit). A file, as generate_keys won't write to a pipe; it's there for under a second.
-KEY_COPY="$(mktemp -d)"
-trap 'rm -rf "$STAGE" "$KEY_COPY"' EXIT
-"$SPARKLE/generate_keys" -x "$KEY_COPY/key" >/dev/null
-SIGNATURE="$("$SPARKLE/sign_update" --ed-key-file "$KEY_COPY/key" "$DMG")"  # sparkle:edSignature="..." length="..."
-rm -rf "$KEY_COPY"
 BUILD="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")"
 REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
 MINIMUM="$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' Resources/Info.plist)"
 NOTES="$(./scripts/release-notes.sh "$VERSION")"
+KEY_COPY="$(mktemp -d)"
+trap 'rm -rf "$STAGE" "$KEY_COPY"' EXIT
+"$SPARKLE/generate_keys" -x "$KEY_COPY/key" >/dev/null
+SIGNATURE="$("$SPARKLE/sign_update" --ed-key-file "$KEY_COPY/key" "$DMG")"  # sparkle:edSignature="..." length="..."
 cat >build/appcast.xml <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
@@ -149,6 +148,12 @@ cat >build/appcast.xml <<EOF
   </channel>
 </rss>
 EOF
+xmllint --noout build/appcast.xml
+# From 0.3, copies only take a signed appcast (SURequireSignedFeed, docs/architecture.md), so it's
+# signed with the same key; the signature goes in a comment at the end. Then the key copy goes.
+"$SPARKLE/sign_update" --ed-key-file "$KEY_COPY/key" build/appcast.xml >/dev/null
+"$SPARKLE/sign_update" --verify --ed-key-file "$KEY_COPY/key" build/appcast.xml
+rm -rf "$KEY_COPY"
 xmllint --noout build/appcast.xml
 
 # Also as plain Vesper.dmg, so the README's link (releases/latest/download/Vesper.dmg) always gets the newest.

@@ -19,6 +19,9 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Fewer wrong letters: the keyboard learns where your fingers tend to land and allows for it, and a quick tap that rolls onto the next key as you lift types the key you meant.
 
 ### Mac
+- Dictated text stays on this Mac: Universal Clipboard no longer sends it to your iPhone or iPad as it's pasted, or when it's left on the clipboard for you to paste.
+- A password copied from a password manager isn't put back on the clipboard after a dictation, so it no longer stays there for good.
+- Updates after this one are checked more strictly: before they're unpacked, and the list of versions must be signed too.
 - Emails: a list just before the sign-off no longer leaves two blank lines above "Thanks".
 - Fix last dictation: Control-Command-E, or "Fix last dictation…" in the menu, opens your last dictation in a small window. Put the wrong words right and press Return: Vesper changes them in the app and learns them for next time. It works in every app, including those where Vesper can't see your edits.
 

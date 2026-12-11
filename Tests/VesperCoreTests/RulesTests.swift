@@ -57,8 +57,26 @@ struct RulesTests {
         }
     }
 
-    /// The repository is public: no device ids, personal email or family, and notes say what
-    /// was decided, not who asked (private notes go in the uncommitted CLAUDE.local.md).
+    /// Every file git keeps, from `git ls-files`, or nil where git can't be asked.
+    private static func trackedFiles() -> [URL]? {
+        let git = Process()
+        git.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        git.arguments = ["git", "-C", root.path, "ls-files", "-z"]
+        let out = Pipe()
+        git.standardOutput = out
+        git.standardError = FileHandle.nullDevice
+        guard (try? git.run()) != nil else { return nil }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        git.waitUntilExit()
+        guard git.terminationStatus == 0 else { return nil }
+        let names = String(decoding: data, as: UTF8.self).split(separator: "\0").map(String.init)
+        return names.isEmpty ? nil : names.map { root.appending(path: $0) }
+    }
+
+    /// The repository is public: no device ids, personal email or family, no addresses of the
+    /// machines it's built on or keys, and notes say what was decided, not who asked (private
+    /// notes go in the uncommitted CLAUDE.local.md). Every file git keeps is read, except
+    /// pictures and sounds, and the keyboard's word lists of ordinary words.
     /// The patterns are split up so this file doesn't match itself.
     @Test func nothingPersonalInThePublicFiles() throws {
         let personal = [
@@ -69,17 +87,48 @@ struct RulesTests {
             try Regex("Jude" + "['’]s"),
             try Regex("Jude (" + "asked|chose|found|picked|wanted|said|tries|tried|agreed|liked)"),
             try Regex("not a " + "coder"),
+            // Where the build Macs are: Tailscale names and addresses, home networks, home folders.
+            try Regex(#"\.ts"# + #"\.net\b"#),
+            try Regex(#"\btail"# + #"[0-9a-f]{4,6}\b"#),
+            try Regex(#"\b10"# + #"0\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b"#),
+            try Regex("fd7a" + ":115c:a1e0").ignoresCase(),
+            try Regex(#"\b10"# + #"\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b"#),
+            try Regex(#"\b172\."# + #"(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}\b"#),
+            try Regex(#"\b192\."# + #"168\.[0-9]{1,3}\.[0-9]{1,3}\b"#),
+            try Regex("/Users" + "/[A-Za-z]").ignoresCase(),
+            // Keys: the update key, Apple's sign-in key and the like.
+            try Regex("BEGIN [A-Z ]*" + "PRIVATE KEY"),
+            try Regex("Auth" + "Key_[A-Z0-9]{10}"),
+            // A key written out on its own (an update key is 32 or 64 bytes, or 96 in older Sparkle).
+            try Regex(#"(^|[^A-Za-z0-9+/])([A-Za-z0-9+/]{43}=|[A-Za-z0-9+/]{86}==|[A-Za-z0-9+/]{128})"# + #"($|[^A-Za-z0-9+/=])"#),
         ]
+        // The one key that is meant to be public: what updates are checked against.
+        let publicKey = "JsCtcpbCaRqinN/6vF6PKsK2ZhDseTZmodCzkazRtGA="
+        // The private addresses of the build Macs and the iPhone, where this copy has them.
+        let privateValues = ["scripts/install-target", "scripts/phone-target"]
+            .map { Self.read(Self.root.appending(path: $0)).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { $0.count >= 6 }
+
         let folders = [("Sources", ".swift"), ("Tests", ".swift"), ("iPhone/App", ".swift"), ("iPhone/Keyboard", ".swift"),
                        ("iPhone/Shared", ".swift"), ("iPhone/Activity", ".swift"), ("iPhone/Island", ".swift"), ("iPhone/Screenshots", ".swift"), ("iPhone/Config", ".plist"), ("docs", ".md"), ("archive", ".md"),
-                       ("scripts", ".sh"), ("scripts", ".zsh"), (".github", ".yml")]
-        let files = folders.flatMap { Self.files(in: $0.0, ending: $0.1) }
+                       ("scripts", ".sh"), ("scripts", ".zsh"), ("scripts", ".py"), (".github", ".yml"), (".githooks", "pre-commit"),
+                       ("Resources", ".plist"), ("Resources", ".entitlements"), ("iPhone/Vesper.xcodeproj", ".pbxproj"),
+                       ("iPhone/Vesper.xcodeproj/xcshareddata", ".xcscheme")]
+        let fallback = folders.flatMap { Self.files(in: $0.0, ending: $0.1) }
             + ["CLAUDE.md", "SPEC.md", "TODO.md", "FUTURE_TEST.md", "README.md", "PRIVACY.md", "CHANGELOG.md",
-               "CONTRIBUTING.md", "SECURITY.md", "Package.swift", "Resources/Info.plist"].map { Self.root.appending(path: $0) }
+               "CONTRIBUTING.md", "SECURITY.md", "BRAND_GUIDE.md", ".env.local.example", "Package.swift"].map { Self.root.appending(path: $0) }
+        let notText: Set<String> = ["png", "gif", "jpg", "icns", "wav", "caf", "mp4", "mov", "pdf", "dmg", "zip"]
+        let files = (Self.trackedFiles() ?? fallback).filter {
+            !notText.contains($0.pathExtension.lowercased()) && $0.pathExtension != "txt"
+        }
+        #expect(files.count > 50, "Too few files to check: \(files.count)")
         for file in files {
-            let text = Self.read(file)
+            let text = Self.read(file).replacingOccurrences(of: publicKey, with: "")
             for pattern in personal {
                 #expect(text.firstMatch(of: pattern) == nil, "\(file.lastPathComponent) has something personal in it")
+            }
+            for value in privateValues {
+                #expect(!text.contains(value), "\(file.lastPathComponent) has a private address in it")
             }
         }
     }

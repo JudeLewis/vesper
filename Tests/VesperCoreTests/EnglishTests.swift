@@ -139,4 +139,11 @@ struct ClipboardTimingTests {
         #expect(ClipboardTiming.restoreAfter(taken: nil) == 5)
         #expect(ClipboardTiming.restoreAfter(taken: 9) == 5)
     }
+
+    @Test func aPasswordIsNeverPutBack() {
+        #expect(ClipboardRestore.putsBack([["public.utf8-plain-text"], ["public.png"]]))
+        #expect(ClipboardRestore.putsBack([]))
+        #expect(!ClipboardRestore.putsBack([["public.utf8-plain-text", "org.nspasteboard.ConcealedType"]]))
+        #expect(!ClipboardRestore.putsBack([["public.png"], ["org.nspasteboard.ConcealedType", "public.utf8-plain-text"]]))
+    }
 }

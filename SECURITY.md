@@ -10,4 +10,4 @@ You'll get a reply as soon as possible. Fixes go out in a new release, and you'l
 
 ## Supported versions
 
-Only the latest release gets fixes. Releases are signed with a Developer ID and notarised by Apple.
+Only the latest release gets fixes. Releases are signed with a Developer ID and notarised by Apple. Updates are also signed with Vesper's own update key, and for copies on 0.3 or later, so is the list of versions they come from.

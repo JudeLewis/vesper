@@ -28,11 +28,11 @@ enum Paster {
     /// clipboard's change count, or nil without Accessibility.
     static func pasteLeavingClipboard(_ text: String) -> Int? {
         let board = NSPasteboard.general
-        board.clearContents()
+        // This Mac only: Universal Clipboard doesn't send what's dictated to the iPhone and iPad.
+        board.prepareForNewContents(with: .currentHostOnly)
         guard AXIsProcessTrusted() else {
             // Left for the user to paste, perhaps after Vesper has quit, so the text itself.
-            board.setString(text, forType: .string)
-            board.setString("", forType: transient)
+            leave(text)
             return nil
         }
         // A promise: macOS asks Vesper for the text when an app pastes, so Vesper
@@ -65,9 +65,20 @@ enum Paster {
         }
     }
 
+    /// Copies text the user asked for (a recent dictation from the menu), like any copy.
     static func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// Leaves a dictation on the clipboard when it couldn't be pasted, for the user to paste:
+    /// on this Mac only, so Universal Clipboard doesn't send it to the iPhone and iPad, and
+    /// marked so clipboard history apps don't keep it, as with a paste.
+    static func leave(_ text: String) {
+        let board = NSPasteboard.general
+        board.prepareForNewContents(with: .currentHostOnly)
+        board.setString(text, forType: .string)
+        board.setString("", forType: transient)
     }
 
     /// What's on the clipboard now, to put back later with `restore`.
@@ -86,9 +97,11 @@ enum Paster {
         restore(pending.saved)
     }
 
+    /// A copied password isn't put back: the clipboard is left empty (ClipboardRestore).
     static func restore(_ items: [NSPasteboardItem]) {
         let board = NSPasteboard.general
         board.clearContents()
+        guard ClipboardRestore.putsBack(items.map { $0.types.map(\.rawValue) }) else { return }
         if !items.isEmpty { board.writeObjects(items) }
     }
 

@@ -489,7 +489,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if live.gaveUp {
             // Part of it is typed already, so pasting it all would double that part.
-            Paster.copy(Tidy.forInsertion(dictation.text, pressEnter: dictation.pressEnter))
+            Paster.leave(Tidy.forInsertion(dictation.text, pressEnter: dictation.pressEnter))
             pill.flash("Typing stopped part way. The whole dictation is copied.", seconds: 5)
         } else if live.lostTheEnd {
             pill.flash("Missed the last few words. Say them again?", seconds: 4)
@@ -741,7 +741,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if pasted {
             remember(text, app: last.app)
         } else {
-            Paster.copy(text)
+            Paster.leave(text)
             // Not watched: the box may still have the old words, which would look like fixes the wrong way round.
             if isStill {
                 correctionCheck?.cancel()
@@ -909,7 +909,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
                 let before = await Task.detached { Selection.textBeforeCursor(in: pid, limit: last.text.utf16.count + 20) }.value
                 guard last.charactersToRemove(before: before) == replacingLast else {
-                    Paster.copy(text)
+                    Paster.leave(text)
                     pill.flash("The cursor moved, so the new version is copied. Press ⌘V to paste.", seconds: 4)
                     return
                 }

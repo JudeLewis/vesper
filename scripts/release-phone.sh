@@ -45,6 +45,15 @@ xcodebuild -project iPhone/Vesper.xcodeproj -scheme VesperPhone -configuration R
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" -derivedDataPath iPhone/build/DerivedData \
   -allowProvisioningUpdates "${AUTH[@]}" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" -quiet archive
 
+# Nothing about this Mac in the upload: a folder would give away its user name.
+find "$ARCHIVE/Products/Applications" -type f -perm -u+x | while IFS= read -r binary; do
+  file -b "$binary" | grep -q Mach-O || continue
+  if [[ "$(strings -a "$binary" | grep -c "/Users/" || true)" != 0 ]]; then
+    echo "${binary:t} has this Mac's folder names in it, so it isn't sent."
+    exit 1
+  fi
+done
+
 OPTIONS="$(mktemp -d)/ExportOptions.plist"
 trap 'rm -rf "$(dirname "$OPTIONS")"' EXIT
 cat >"$OPTIONS" <<EOF

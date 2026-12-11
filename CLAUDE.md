@@ -185,6 +185,7 @@ Format: **Rule**: why it matters.
 - **Never load a speech model in the keyboard while the app is using one**: iOS closed the iPhone keyboard twice on 8 Dec 2026, as a keyboard may use little memory. The test keyboard waits until the app has got the model ready and has no session, keeps the model once loaded, and checks the free memory first (docs/architecture.md).
 - **Try a rule that changes words on lots of ordinary sentences first**: the first version of Repeats passed its tests but wrongly changed 174 of two million sentences from Tatoeba, and FluidAudio's word listening, unchecked, harmed other words (8 Dec 2026).
 - **Wake Apple's model before asking it**: cold, the first answer after a pause took over the 2.5 second limit and the dictation wasn't tidied (17 Nov 2026). OnDeviceAI.warmUpTidy runs when listening starts.
+- **A copy built from main can't check for updates by hand until 0.3 is released**: since 11 Dec 2026 Vesper only takes a signed appcast.xml (SURequireSignedFeed), and 0.2's isn't signed, so "Check for updates…" shows an error on installed test builds. Not a bug: release.sh signs every appcast from 0.3 on, and 0.2 itself still updates as before.
 - **Judge a sentence by its loudest word when leaving out quieter voices**: averaging a whole sentence cut off the trailing-off end of the user's own dictation (30 Nov 2026). QuietVoices keeps a sentence if its loudest word is at least a quarter of the voice's usual loudness, and cuts nothing if more than half would go. Enforced by the "4.10" tests.
 
 ## Sources of truth
