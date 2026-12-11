@@ -60,6 +60,14 @@ The first time you open Vesper, it downloads its speech model (about 600 MB, bes
 
 There's a free Mac app too, at github.com/JudeLewis/vesper.
 
+## What's New in 1.1
+
+Vesper hears you better.
+- Any emoji by name: "laughing face emoji", "four leaf clover emoji".
+- Brackets and quotes you say stay in.
+- "Comma" and "scratch that" work more often.
+- The tidy-up keeps your own words, slang included, and adds no long dashes.
+
 ## TestFlight
 
 - **Beta app description:** the promotional text above, then "Please report problems at github.com/JudeLewis/vesper/issues."

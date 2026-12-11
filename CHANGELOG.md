@@ -15,6 +15,14 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 ### Mac
 - Fix last dictation: Control-Command-E, or "Fix last dictation…" in the menu, opens your last dictation in a small window. Put the wrong words right and press Return: Vesper changes them in the app and learns them for next time. It works in every app, including those where Vesper can't see your edits.
 
+## iPhone 1.1 (11 December 2026)
+
+### iPhone
+- Any emoji by name: say the name and "emoji", such as "laughing face emoji" or "four leaf clover emoji". About 2,100 names, with "face" or without.
+- Brackets, quotes and emoji you say out loud are no longer lost when the AI tidy-up is on.
+- "Comma" works when the speech model writes it as "Commer", and "scratch that" works straight after a word, as long as you start the sentence again after it.
+- The AI tidy-up keeps your own words: it only swaps a word for one that sounds like it, so "homie" no longer becomes "mate". No more long dashes from it either.
+
 ## 0.2 (9 December 2026)
 
 A set-up window, automatic updates, your dictionary and spoken edits. 0.1 can't update itself: choose Quit Vesper in its menu, then download this one from the release and drag it into Applications; your settings and dictionary are kept.
