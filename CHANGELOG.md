@@ -13,6 +13,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - No more long dashes from the AI tidy-up: one it adds becomes a comma.
 
 ### Mac
+- Emails: a list just before the sign-off no longer leaves two blank lines above "Thanks".
 - Fix last dictation: Control-Command-E, or "Fix last dictation…" in the menu, opens your last dictation in a small window. Put the wrong words right and press Return: Vesper changes them in the app and learns them for next time. It works in every app, including those where Vesper can't see your edits.
 
 ## iPhone 1.1 (11 December 2026)

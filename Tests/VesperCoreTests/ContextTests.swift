@@ -92,6 +92,12 @@ struct EmailTests {
         #expect(EmailLayout.isEmail(app: "com.microsoft.edgemac", windowTitle: "Mail - Sam Lee - Outlook - Personal - Microsoft Edge"))
     }
 
+    @Test func aListBeforeTheSignOffLeavesOneBlankLine() {
+        #expect(Tidy.dictation("Hi Alex, thanks for today. New paragraph. For Friday, colon, one, book the room. Two, send the slides. Three, order lunch. Thanks, Jude.",
+                               words: [], british: true, email: true).text
+            == "Hi Alex,\n\nThanks for today.\n\nFor Friday:\n1. Book the room.\n2. Send the slides.\n3. Order lunch.\n\nThanks,\nJude")
+    }
+
     @Test func greetingAndSignOffGetTheirOwnLines() {
         #expect(EmailLayout.apply("Hi Sam. Thanks for sending the report. Best, Alex.")
             == "Hi Sam,\n\nThanks for sending the report.\n\nBest,\nAlex")

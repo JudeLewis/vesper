@@ -105,7 +105,8 @@ public enum EmailLayout {
         let isName = !words.isEmpty && words.count <= 3
             && words.allSatisfy { $0.first?.isUppercase == true && !$0.contains(where: { ",!?".contains($0) }) }
         guard isName || (name.isEmpty && signOffsAlone.contains(phrase)) else { return nil }
-        let before = text[..<sentence.startIndex].trimmingCharacters(in: .whitespaces)
+        // Line breaks too: a list ends with one, which would make two blank lines (11 Dec 2026).
+        let before = text[..<sentence.startIndex].trimmingCharacters(in: .whitespacesAndNewlines)
         guard !before.isEmpty else { return nil }
         let signed = sentence[..<phraseEnd] + "," + (name.isEmpty ? "" : "\n" + name)
         return before + "\n\n" + signed
