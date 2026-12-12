@@ -75,6 +75,7 @@ A keyboard that's easier to type on.
 - Fewer wrong letters: the keys learn where your fingers land.
 - One mic: only Vesper's shows.
 - Quiet keys. For a tap as you type, turn on Feel the keys in Settings.
+- The AI tidy-up keeps your words: one it swaps is put back as you said it.
 
 ## TestFlight
 

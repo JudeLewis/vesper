@@ -31,7 +31,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | try any recording | `.build/debug/Vesper --transcribe file.wav [--exact] [--whisper] [--ignore-quieter] [--listen-for "Siobhan,Vesper"]` |
 | try Type as I speak on a recording | `.build/debug/Vesper --live file.wav` (what would be on screen each second, how much was corrected, then the finished text and the all-at-once text) |
 | check the AI tidy-up end to end | `./scripts/check-tidy.sh` (made-up dictations through Apple's model, prints OK or NOT OK; run after a macOS update) |
-| try the AI tidy-up on any text | `.build/debug/Vesper --tidy "so i was thinking we could go to the park what do you think"` or `--tidy-file lines.txt` (each line as if the speech model wrote it, with timings) |
+| try the AI tidy-up on any text | `.build/debug/Vesper --tidy "so i was thinking we could go to the park what do you think"` or `--tidy-file lines.txt` (each line as if the speech model wrote it, with timings; `--replies` shows what Apple's model wrote when the final check changed or refused it) |
 | see the set-up window without a screen | `.build/debug/Vesper --set-up-pictures folder` (a picture of each state, light and dark) |
 | see what Vesper reads before the cursor | `.build/debug/Vesper --before` (click into a text box within 2 seconds; prints the app, the text and whether it's mid-sentence) |
 | measure the iPhone keyboard | `./scripts/keyboard-bench.sh` (pretend typists on 2,000 real sentences, and 5,427 real swipes; downloads 330 MB to a temporary folder) |

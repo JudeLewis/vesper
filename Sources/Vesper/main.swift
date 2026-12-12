@@ -105,8 +105,9 @@ if let index = CommandLine.arguments.firstIndex(of: "--live"), index + 1 < Comma
 // speech model had just written it, through what the app does with the menu's settings
 // (no tone or email layout, which depend on the app in front), with timings.
 //   Vesper --tidy "so i was thinking we could go to the park what do you think"
-//   Vesper --tidy-file dictations.txt
-// A line "text before the cursor || dictation" tries it mid-sentence (SPEC.md 4.12).
+//   Vesper --tidy-file dictations.txt [--replies]
+// A line "text before the cursor || dictation" tries it mid-sentence (SPEC.md 4.12). With --replies,
+// what Apple's model wrote is shown when the final check didn't use it as it was.
 if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 == "--tidy-file" }), index + 1 < CommandLine.arguments.count {
     let arguments = CommandLine.arguments
     Task { @MainActor in
@@ -115,6 +116,7 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
         let triggers = snippets.map(\.trigger)
         let protected = AITidy.protected(snippets: snippets, words: words, british: british)
         let fixOn = Settings.fixCorrections
+        let showReplies = arguments.contains("--replies")
         let lines = arguments[index] == "--tidy" ? [arguments[index + 1]]
             : ((try? String(contentsOfFile: arguments[index + 1], encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
         for whole in lines where !whole.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -131,9 +133,14 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
                 fix: { fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: $0, keeping: triggers) : nil },
                 tidy: { text in
                     do {
-                        let tidied = try await OnDeviceAI.tidy(text, keeping: protected, british: british, before: before)
-                        await note.set(tidied == nil ? "kept" : "tidied")
-                        return tidied
+                        guard let (reply, review) = try await OnDeviceAI.tidyReviewed(text, keeping: protected, british: british, before: before) else {
+                            await note.set("not asked")
+                            return nil
+                        }
+                        // With --replies, the model's own words when they weren't used as they were.
+                        let shown = showReplies && (review.refusal != nil || review.wordsPutBack > 0)
+                        await note.set(review.note(for: text) + (shown ? "; the AI wrote: \(reply)" : ""))
+                        return review.text.flatMap { $0 == text ? nil : $0 }
                     } catch {
                         await note.set(OnDeviceAI.message(for: error))
                         return nil

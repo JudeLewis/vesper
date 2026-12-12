@@ -99,13 +99,22 @@ public enum OnDeviceAI {
     /// fixed, or nil to keep it as it is (too short or long, or the reply did more than
     /// tidy). Throws if the model is off, slow or won't answer.
     public static func tidy(_ text: String, keeping phrases: [String], british: Bool, before: String? = nil) async throws -> String? {
+        guard let review = try await tidyReviewed(text, keeping: phrases, british: british, before: before)?.review,
+              let tidied = review.text, tidied != text else { return nil }
+        return tidied
+    }
+
+    /// The same, with the model's own reply and what the final check made of it (AITidy.review),
+    /// for the log and the test mode. Nil when the text wasn't worth asking about.
+    public static func tidyReviewed(
+        _ text: String, keeping phrases: [String], british: Bool, before: String? = nil
+    ) async throws -> (reply: String, review: AITidy.Review)? {
         guard AITidy.worthAsking(text) else { return nil }
         guard isAvailable else { throw Problem.unavailable }
         let reply = try await respond(
             instructions: AITidy.instructions(british: british), prompt: AITidy.prompt(text, before: before),
             within: AITidy.timeLimit(for: text), exact: true)
-        guard let tidied = AITidy.accept(original: text, tidied: reply, keeping: phrases, before: before), tidied != text else { return nil }
-        return tidied
+        return (reply, AITidy.review(original: text, tidied: reply, keeping: phrases, before: before))
     }
 
     /// Wakes the model while you're still talking, so the tidy-up afterwards doesn't wait

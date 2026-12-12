@@ -990,9 +990,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard tidyOn else { return nil }
                 let started = Date.now
                 do {
-                    let tidied = try await OnDeviceAI.tidy(text, keeping: protected, british: british, before: before)
+                    let review = try await OnDeviceAI.tidyReviewed(text, keeping: protected, british: british, before: before)?.review
+                    let tidied = review?.text.flatMap { $0 == text ? nil : $0 }
                     let seconds = String(format: "%.1f", Date.now.timeIntervalSince(started))
-                    log.notice("AI tidy-up \(tidied == nil ? "left the text as it was" : "used", privacy: .public) after \(seconds, privacy: .public) s")
+                    log.notice("AI tidy-up \(review?.note(for: text) ?? "not asked", privacy: .public) after \(seconds, privacy: .public) s")
                     await skipped.set("")
                     if let tidied, await refused.text != nil, !SpokenEdit.keepsEveryWord(of: text, in: tidied) { return nil }
                     return tidied

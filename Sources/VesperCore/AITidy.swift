@@ -141,14 +141,48 @@ public enum AITidy {
     ///   digits ("six" may become "6", "three thirty" "3:30", "fifty pounds" "£50", "fifty dollars" "$50");
     /// - spoken commands and snippet phrases (`keeping`) kept, so they still work afterwards;
     /// - no line breaks added.
-    /// Anything else gives nil, and the text is used as it was. The text before the cursor,
-    /// if the reply starts by repeating it, is taken off first (SPEC.md 4.12).
+    /// Anything else gives nil, and the text is used as it was, unless putting back the words the
+    /// AI swapped for its own makes it pass (`review`). The text before the cursor, if the reply
+    /// starts by repeating it, is taken off first (SPEC.md 4.12).
     public static func accept(
         original: String, tidied reply: String, keeping phrases: [String] = [], before: String? = nil
     ) -> String? {
+        review(original: original, tidied: reply, keeping: phrases, before: before).text
+    }
+
+    /// What the check made of a reply (SPEC.md 4.11).
+    public struct Review: Equatable, Sendable {
+        /// The text to use, or nil to keep the dictation as it was.
+        public let text: String?
+        /// Words the AI swapped for its own, put back as they were said.
+        public let wordsPutBack: Int
+        /// Why the reply wasn't used, when it wasn't.
+        public let refusal: Refusal?
+
+        /// For the log: what happened to `original`, never the words.
+        public func note(for original: String) -> String {
+            if let refusal { return "left the text as it was (\(refusal.rawValue))" }
+            if text == original { return "left the text as it was (no change)" }
+            return wordsPutBack == 0 ? "used" : "used, with \(wordsPutBack) word\(wordsPutBack == 1 ? "" : "s") put back as said"
+        }
+    }
+
+    /// Why a reply wasn't used: the first check it failed.
+    public enum Refusal: String, Sendable {
+        case empty, beforeCursor, lineBreaks, marks, tooManyChanges, addedWords, swappedWords, negation, numbers, money, command
+    }
+
+    /// The final check (12 Dec 2026): the reply is compared word by word with what was said.
+    /// One that only tidied is used as it is. One that fails because the AI put in words of its
+    /// own ("my mate" for "my homie") gets the words that were said put back, keeping its
+    /// punctuation and capitals, and is used if it then passes every check. Before, the whole
+    /// reply went, so one swapped word cost the sentence its capitals and full stops too.
+    public static func review(
+        original: String, tidied reply: String, keeping phrases: [String] = [], before: String? = nil
+    ) -> Review {
         var tidied = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         for extra in ["<dictation>", "</dictation>"] { tidied = tidied.replacingOccurrences(of: extra, with: "") }
-        guard !tidied.contains("<before_cursor>") else { return nil }
+        guard !tidied.contains("<before_cursor>") else { return Review(text: nil, wordsPutBack: 0, refusal: .beforeCursor) }
         tidied = withoutRepeat(of: BeforeCursor.context(before), in: tidied, original: original)
         if tidied.lowercased().hasPrefix("output:") { tidied = String(tidied.dropFirst(7)) }
         tidied = tidied.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -158,33 +192,131 @@ public enum AITidy {
            !quotes.contains(original.first ?? " ") {
             tidied = String(tidied.dropFirst().dropLast())
         }
-        guard !tidied.isEmpty, tidied.contains("\n") == original.contains("\n") else { return nil }
-        guard sameMarks(original, tidied) else { return nil }
+        guard let refusal = problem(original: original, tidied: tidied, keeping: phrases) else {
+            return Review(text: AddedDashes.remove(from: tidied, original: original), wordsPutBack: 0, refusal: nil)
+        }
+        let wordRefusals: Set<Refusal> = [.tooManyChanges, .addedWords, .swappedWords, .negation]
+        if wordRefusals.contains(refusal) {
+            let (repaired, count) = puttingBack(said: original, in: tidied)
+            // No more than the changes a tidy-up may make: past that it's a rewrite, not a slip.
+            if count > 0, count <= max(1, words(original).count / 8), problem(original: original, tidied: repaired, keeping: phrases) == nil {
+                return Review(text: AddedDashes.remove(from: repaired, original: original), wordsPutBack: count, refusal: nil)
+            }
+        }
+        return Review(text: nil, wordsPutBack: 0, refusal: refusal)
+    }
+
+    /// The first check `tidied` fails against `original`, or nil if it only tidied (`accept`).
+    static func problem(original: String, tidied: String, keeping phrases: [String]) -> Refusal? {
+        guard !tidied.isEmpty else { return .empty }
+        guard tidied.contains("\n") == original.contains("\n") else { return .lineBreaks }
+        guard sameMarks(original, tidied) else { return .marks }
 
         // Numbers as digits on both sides, so "six" to "6" isn't a change but "six" to "7" is.
         let said = SpokenNumbers.normalised(words(original)), kept = SpokenNumbers.normalised(words(tidied))
         let (removed, added) = differences(said, kept)
         let allowed = max(1, said.count / 8)
-        guard removed.count <= allowed, added.count <= allowed else { return nil }
+        guard removed.count <= allowed, added.count <= allowed else { return .tooManyChanges }
         // A word put in place of a misheard one is fine; one added on top only if it's a small
         // word grammar needs ("on the table"), never a fact ("by 4" to "by 4 pm").
-        guard added.count <= removed.count + 1, added.filter({ !smallWords.contains($0) }).count <= removed.count else { return nil }
+        guard added.count <= removed.count + 1, added.filter({ !smallWords.contains($0) }).count <= removed.count else { return .addedWords }
         // And it must sound like a word it replaced: a mishearing ("by" to "buy"), not a word of
         // the AI's choosing ("homie" to "mate", seen 11 Dec 2026).
-        guard added.allSatisfy({ smallWords.contains($0) || soundsLike($0, oneOf: removed) }) else { return nil }
-        guard negations(kept) == negations(said) else { return nil }
-        guard SpokenNumbers.numbers(kept) == SpokenNumbers.numbers(said) else { return nil }
+        guard added.allSatisfy({ smallWords.contains($0) || soundsLike($0, oneOf: removed) }) else { return .swappedWords }
+        // A small word may be added for grammar, but not put in place of one of your words unless
+        // it sounds like it ("too" to "to"): "I saw Sarah" can't become "I saw it" (12 Dec 2026).
+        for run in changes(said, kept) where takesYourWordsAway(Array(said[run.said]), Array(kept[run.kept])) {
+            return .swappedWords
+        }
+        guard negations(kept) == negations(said) else { return .negation }
+        guard SpokenNumbers.numbers(kept) == SpokenNumbers.numbers(said) else { return .numbers }
         // A weight can't become money ("it weighed twenty pounds" to "It weighed £20."): no more £
         // than the fixed rules give, besides "pound" they leave as said ("a five pound note").
         let pounds = WrittenNumbers.apply(to: original).filter { $0 == "£" }.count + words(original).filter { $0 == "pound" }.count
-        guard tidied.filter({ $0 == "£" }).count <= pounds else { return nil }
+        guard tidied.filter({ $0 == "£" }).count <= pounds else { return .money }
         let plainSaid = said.joined(separator: " "), plainKept = kept.joined(separator: " ")
         for phrase in SelfCorrection.commandPhrases + phrases {
             let plainPhrase = SpokenNumbers.normalised(words(phrase)).joined(separator: " ")
             guard !plainPhrase.isEmpty else { continue }
-            if SelfCorrection.contains(plainSaid, plainPhrase) && !SelfCorrection.contains(plainKept, plainPhrase) { return nil }
+            if SelfCorrection.contains(plainSaid, plainPhrase) && !SelfCorrection.contains(plainKept, plainPhrase) { return .command }
         }
-        return AddedDashes.remove(from: tidied, original: original)
+        return nil
+    }
+
+    /// The reply with the words that were said put back where the AI swapped them for words of
+    /// its own choosing, and how many went back. A word that sounds like the one heard stays, as
+    /// that's a mishearing fixed ("buy" for "by"), and so do small words grammar needs. Numbers
+    /// are left to the numbers check. Words the AI only added or only took out are left as they
+    /// are: putting back punctuation around them can't be done safely, so those replies still go,
+    /// and so does a reply that moved one of your words, as putting back around a move loses or
+    /// doubles words ("me and Sam" to "Sam and I").
+    static func puttingBack(said original: String, in tidied: String) -> (text: String, count: Int) {
+        let heard = wordRanges(original), written = wordRanges(tidied)
+        let runs = changes(heard.map(\.word), written.map(\.word))
+        let taken = Set(runs.flatMap { heard[$0.said].map(\.word) }.filter { !smallWords.contains($0) })
+        let put = Set(runs.flatMap { written[$0.kept].map(\.word) }.filter { !smallWords.contains($0) })
+        guard taken.isDisjoint(with: put) else { return (tidied, 0) }
+        var result = "", count = 0
+        var copied = tidied.startIndex
+        for whole in runs {
+            // A number at either end of both sides is for the numbers check ("six homie" to "6, mate").
+            var run = whole
+            while !run.said.isEmpty, !run.kept.isEmpty, isNumberLike(heard[run.said.lowerBound].word), isNumberLike(written[run.kept.lowerBound].word) {
+                run = (run.said.dropFirst(), run.kept.dropFirst())
+            }
+            while !run.said.isEmpty, !run.kept.isEmpty, isNumberLike(heard[run.said.upperBound - 1].word), isNumberLike(written[run.kept.upperBound - 1].word) {
+                run = (run.said.dropLast(), run.kept.dropLast())
+            }
+            guard !run.said.isEmpty, !run.kept.isEmpty else { continue }
+            let removed = heard[run.said].map(\.word), added = written[run.kept].map(\.word)
+            guard !(removed + added).contains(where: isNumberLike) else { continue }
+            let chosen = added.contains { !smallWords.contains($0) && !soundsLike($0, oneOf: removed) }
+            guard chosen || negations(added) != negations(removed) || takesYourWordsAway(removed, added) else { continue }
+            let from = heard[run.said.lowerBound].range.lowerBound, to = heard[run.said.upperBound - 1].range.upperBound
+            let span = written[run.kept.lowerBound].range.lowerBound..<written[run.kept.upperBound - 1].range.upperBound
+            // Not across a full stop the AI wrote ("P.R." for "pr" would leave "pr."): that reply still goes.
+            guard !tidied[span].contains(".") else { continue }
+            result += tidied[copied..<span.lowerBound]
+            result += casing(String(original[from..<to]), like: tidied[span], startsSentence: startsSentence(tidied, at: span.lowerBound))
+            copied = span.upperBound
+            count += removed.count
+        }
+        result += tidied[copied...]
+        return (result, count)
+    }
+
+    /// One of your words replaced only by small words that don't sound like it ("Sarah" by "it").
+    static func takesYourWordsAway(_ removed: [String], _ added: [String]) -> Bool {
+        !added.isEmpty && added.allSatisfy(smallWords.contains) && removed.contains { !smallWords.contains($0) }
+            && !added.contains { soundsLike($0, oneOf: removed) }
+    }
+
+    /// Said words in the place of the AI's: a capital where the AI starts a sentence there, and
+    /// letters said one by one in capitals where the AI wrote them so ("tv" as "TV's"). A capital
+    /// the words had is kept, as it may be a name.
+    static func casing(_ said: String, like written: Substring, startsSentence: Bool) -> String {
+        var words = said.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        for (index, word) in words.enumerated() where isLetters(word.lowercased()) && written.contains(word.uppercased()) {
+            words[index] = word.uppercased()
+        }
+        let result = words.joined(separator: " ")
+        guard startsSentence, let first = result.first, first.isLowercase else { return result }
+        return first.uppercased() + result.dropFirst()
+    }
+
+    /// Nothing before `index` but spaces, or the end of a sentence or a line.
+    static func startsSentence(_ text: String, at index: String.Index) -> Bool {
+        for character in text[..<index].reversed() {
+            if character.isNewline { return true }
+            if character.isWhitespace { continue }
+            return ".?!".contains(character)
+        }
+        return true
+    }
+
+    private static func isNumberLike(_ word: String) -> Bool {
+        word.contains(where: \.isNumber) || word.contains(where: SpokenNumbers.signs.contains)
+            || SpokenNumbers.units[word] != nil || SpokenNumbers.tens[word] != nil || SpokenNumbers.scales[word] != nil
     }
 
     /// How alike a word put in must sound to one taken out. "Homie" and "mate" are 0.38, "dude"
@@ -196,12 +328,31 @@ public enum AITidy {
     /// as the numbers check has already compared them.
     static func soundsLike(_ word: String, oneOf removed: [String]) -> Bool {
         guard word.contains(where: \.isLetter) else { return true }
+        // Letters said one by one ("pr", "tv") may gain an "s" ("PRs", "TV's"), but another word
+        // in their place is a guess, not a mishearing fixed ("press" for "pr", seen 12 Dec 2026).
+        if removed.contains(where: { isLetters($0) && (word == $0 || word == $0 + "s") }) { return true }
+        // A pronoun in place of a name is the AI's choice, however alike they sound ("her" for "Sarah").
+        if pronouns.contains(word) && !removed.contains(where: pronouns.contains) { return false }
+        let removed = removed.filter { !isLetters($0) }
         let pairs = zip(removed, removed.dropFirst()).map { $0 + $1 }
         return (removed + pairs).contains { other in
             (word.count >= 3 && other.count >= 3 && (other.contains(word) || word.contains(other)))
                 || SoundAlike.likeness(word, other) >= alike
         }
     }
+
+    /// Two to four letters and no vowel: letters said one by one, not a word. Accents don't
+    /// hide a vowel ("été"), and a few short words have none ("Dr", "hmm").
+    static func isLetters(_ word: String) -> Bool {
+        let plain = word.folding(options: .diacriticInsensitive, locale: nil)
+        return (2...4).contains(word.count) && word.allSatisfy(\.isLetter) && !plain.contains(where: "aeiouy".contains)
+            && !wordsWithoutVowels.contains(plain)
+    }
+
+    private static let wordsWithoutVowels: Set<String> = ["mr", "mrs", "ms", "dr", "st", "hmm", "mm", "mmm", "shh", "psst", "nth", "pp"]
+
+    /// Words for a person or thing already named, which can stand in for a name.
+    private static let pronouns: Set<String> = ["he", "she", "her", "him", "his", "hers", "they", "them", "it", "we", "us", "me", "i", "you"]
 
     /// Brackets, quotes and emoji are there because they were said ("open bracket", "laughing face
     /// emoji"): the check on words can't see them, and the AI dropped a pair of brackets (10 Dec 2026)
@@ -242,6 +393,35 @@ public enum AITidy {
             .map(String.init)
     }
 
+    /// The same words as `words`, each with where it is in the text.
+    static func wordRanges(_ text: String) -> [(word: String, range: Range<String.Index>)] {
+        var found: [(word: String, range: Range<String.Index>)] = []
+        var word = "", start: String.Index?, end = text.startIndex
+        func close() {
+            if let start { found.append((word, start..<end)) }
+            word = ""; start = nil
+        }
+        var index = text.startIndex
+        while index < text.endIndex {
+            let character = text[index], next = text.index(after: index)
+            if character == "\u{2019}" || character == "'" {
+                // Inside a word, as in "don't": no word of its own, and no end to the one it's in.
+            } else if SpokenNumbers.signs.contains(character) {
+                close()
+                found.append((String(character), index..<next))
+            } else if character.isLetter || character.isNumber {
+                if start == nil { start = index }
+                word += character.lowercased()
+                end = next
+            } else {
+                close()
+            }
+            index = next
+        }
+        close()
+        return found
+    }
+
     private static let smallWords: Set<String> = ["a", "an", "the", "to", "of", "is", "it", "and", "i", "be", "are", "in", "for"]
 
     private static let negativeWords: Set<String> = [
@@ -254,6 +434,12 @@ public enum AITidy {
     /// The words taken out of `said` and put into `kept`, lining the two up so as many
     /// words as possible match in order (the longest common subsequence).
     static func differences(_ said: [String], _ kept: [String]) -> (removed: [String], added: [String]) {
+        let runs = changes(said, kept)
+        return (runs.flatMap { said[$0.said] }, runs.flatMap { kept[$0.kept] })
+    }
+
+    /// The same, as runs: the words taken out and put in between two words that match.
+    static func changes(_ said: [String], _ kept: [String]) -> [(said: Range<Int>, kept: Range<Int>)] {
         var table = [[Int]](repeating: [Int](repeating: 0, count: kept.count + 1), count: said.count + 1)
         for i in stride(from: said.count - 1, through: 0, by: -1) {
             for j in stride(from: kept.count - 1, through: 0, by: -1) {
@@ -261,17 +447,19 @@ public enum AITidy {
             }
         }
         var (i, j) = (0, 0)
-        var removed: [String] = [], added: [String] = []
+        var runs: [(said: Range<Int>, kept: Range<Int>)] = []
+        var run: (said: Int, kept: Int)?
         while i < said.count || j < kept.count {
             if i < said.count, j < kept.count, said[i] == kept[j] {
+                if let start = run { runs.append((start.said..<i, start.kept..<j)); run = nil }
                 i += 1; j += 1
-            } else if j < kept.count, i == said.count || table[i][j + 1] >= table[i + 1][j] {
-                added.append(kept[j]); j += 1
             } else {
-                removed.append(said[i]); i += 1
+                if run == nil { run = (i, j) }
+                if j < kept.count, i == said.count || table[i][j + 1] >= table[i + 1][j] { j += 1 } else { i += 1 }
             }
         }
-        return (removed, added)
+        if let start = run { runs.append((start.said..<i, start.kept..<j)) }
+        return runs
     }
 }
 
