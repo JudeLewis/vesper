@@ -18,6 +18,8 @@ final class Pill {
     final class Model {
         var mode: Mode = .listening
         var levels: [Float] = Array(repeating: 0, count: Pill.barCount)
+        /// Whisper mode's Automatic heard a whisper (SPEC.md 3.4).
+        var whispering = false
     }
 
     static let barCount = 12
@@ -46,7 +48,10 @@ final class Pill {
     func show(_ mode: Mode) {
         hideTask?.cancel()
         model.mode = mode
-        if mode == .listening { model.levels = Array(repeating: 0, count: Self.barCount) }
+        if mode == .listening {
+            model.levels = Array(repeating: 0, count: Self.barCount)
+            model.whispering = false
+        }
         place()
         panel.orderFrontRegardless()
     }
@@ -64,6 +69,13 @@ final class Pill {
     func hide() {
         hideTask?.cancel()
         panel.orderOut(nil)
+    }
+
+    /// "Whispering" after the bars while listening, once Vesper hears a whisper.
+    func whispering(_ on: Bool) {
+        guard model.whispering != on, model.mode == .listening else { return }
+        model.whispering = on
+        place()
     }
 
     func push(level: Float) {
@@ -105,6 +117,7 @@ private struct PillView: View {
                 }
                 .frame(height: 22)
                 .animation(.linear(duration: 0.08), value: model.levels)
+                if model.whispering { Text("Whispering").foregroundStyle(.white.opacity(0.75)) }
             case .working(let text):
                 ProgressView().controlSize(.small).tint(.white)
                 Text(text).foregroundStyle(.white)

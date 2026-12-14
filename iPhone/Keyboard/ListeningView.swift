@@ -79,9 +79,29 @@ private struct Title: View {
     let isWriting: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
-            if talker.isCommand { Image(systemName: "sparkles") }
-            Text(words).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+        Group {
+            if talker.whispering, !isWriting, talker.note == nil {
+                // Made louder as a whisper (SPEC.md 3.4): tap if it isn't one.
+                Button { talker.notWhispering() } label: {
+                    HStack(spacing: 6) {
+                        Text("Whispering")
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .background(Color(KeyColours.key), in: .capsule)
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(Press())
+                .foregroundStyle(.primary)
+                .accessibilityLabel("Whispering")
+                .accessibilityHint("Made louder. Tap if you\u{2019}re not whispering")
+            } else {
+                HStack(spacing: 6) {
+                    if talker.isCommand { Image(systemName: "sparkles") }
+                    Text(words).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                }
+            }
         }
         .font(.system(size: 17, weight: .semibold))
     }

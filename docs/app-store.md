@@ -76,6 +76,7 @@ A keyboard that's easier to type on.
 - One mic: only Vesper's shows.
 - Quiet keys. For a tap as you type, turn on Feel the keys in Settings.
 - The AI tidy-up keeps your words: one it swaps is put back as you said it.
+- Whisper, and Vesper notices: it makes your words louder by itself.
 
 ## TestFlight
 

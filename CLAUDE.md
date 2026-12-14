@@ -29,6 +29,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | unit tests | `swift test` |
 | check the speech model end to end | `./scripts/check-speech.sh` (makes speech with `say`, transcribes it, prints OK or NOT OK) |
 | try any recording | `.build/debug/Vesper --transcribe file.wav [--exact] [--whisper] [--ignore-quieter] [--listen-for "Siobhan,Vesper"]` |
+| is it a whisper? | `.build/debug/Vesper --whispering file.wav` (each half second: speech heard, how much of it hums like a voice, and whether it's a whisper) |
 | try Type as I speak on a recording | `.build/debug/Vesper --live file.wav` (what would be on screen each second, how much was corrected, then the finished text and the all-at-once text) |
 | check the AI tidy-up end to end | `./scripts/check-tidy.sh` (made-up dictations through Apple's model, prints OK or NOT OK; run after a macOS update) |
 | try the AI tidy-up on any text | `.build/debug/Vesper --tidy "so i was thinking we could go to the park what do you think"` or `--tidy-file lines.txt` (each line as if the speech model wrote it, with timings; `--replies` shows what Apple's model wrote when the final check changed or refused it) |
@@ -69,7 +70,8 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   SpokenPunctuation.swift  "question mark" and friends become symbols; full stops that can't be real go
   SpokenSymbols.swift      Brackets, quotes and slashes said out loud; letters said one by one; doubled marks
   Ducking.swift            Turning music down while listening (Mac)
-  OnDeviceAIPrompts.swift  Command Mode and self-correction prompts and checks; Whisper mode; ⌃⌘V; microphone choice
+  OnDeviceAIPrompts.swift  Command Mode and self-correction prompts and checks; Whisper mode's boost; ⌃⌘V; microphone choice
+  Whispering.swift         Whisper mode: Automatic, Always or Off, and hearing a whisper as you talk (a voice hums, a whisper doesn't)
   AITidy.swift             AI tidy-up: the instructions for Apple's model and the check that it only tidied
   TidyAhead.swift          A faster finish: the AI tidy-up in pieces, most of them asked about while you talk
   WrittenNumbers.swift     Numbers as digits by fixed rules: money, percentages, years, times, over ten

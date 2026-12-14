@@ -237,6 +237,10 @@ final class KeyboardTalker {
     private var aiOn = false
     /// The recording being made or written is a Command Mode instruction.
     private(set) var isCommand = false
+    /// Heard as a whisper and made louder (SPEC.md 3.4): "Whispering" shows, to tap if it isn't.
+    private(set) var whispering = false
+    /// The recording it was tapped for: hidden until the app has heard, so it doesn't flash back.
+    private var notWhisperingFor: Int?
 
     func appeared() {
         onScreen = true
@@ -313,6 +317,8 @@ final class KeyboardTalker {
         // Not while the keyboard is listening by itself: that's the app's last word, not this one.
         let newCommand = state == appState && status?.command ?? false
         if isCommand != newCommand { isCommand = newCommand }
+        let newWhispering = state == appState && state == .listening && status?.whispering == true && status?.recording != notWhisperingFor
+        if whispering != newWhispering { whispering = newWhispering }
         if Listening.screen(in: state) == nil {
             if heard != nil { heard = nil }
         } else if state == appState, heard != status?.heard {
@@ -486,6 +492,14 @@ final class KeyboardTalker {
         if ear.phase == .listening { return ear.cancel() }
         #endif
         send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .cancel))
+    }
+
+    /// "Whispering" tapped: this recording isn't a whisper, so it isn't made louder (SPEC.md 3.4).
+    func notWhispering() {
+        tapFeel.impactOccurred()
+        whispering = false
+        notWhisperingFor = status?.recording
+        send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .notWhispering))
     }
 
     /// The "turn mic off" button: ends the session, so the orange dot goes.

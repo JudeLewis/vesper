@@ -300,7 +300,13 @@ final class KeyboardEarModel {
 
     private func read(_ samples: [Float]) async throws -> String {
         guard let transcriber = Self.transcriber, let settings, let model = SpeechModel(rawValue: settings.model ?? "") else { throw CancellationError() }
-        let audio = settings.whisper ? await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain) }.value : samples
+        // Whisper mode (SPEC.md 3.4): the start of the recording can hold the start sound, so it's left out when judging.
+        let (always, automatic, rate) = (settings.whisper, settings.whisperMode == .automatic, sampleRate)
+        let audio = await Task.detached {
+            let after = Int(Loudness.startSound * rate)
+            guard always || automatic && WhisperEar.hears(Array(samples.dropFirst(after)), sampleRate: rate) else { return samples }
+            return Loudness.boosted(samples, maxGain: Loudness.whisperGain, after: after)
+        }.value
         return try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model)
     }
 

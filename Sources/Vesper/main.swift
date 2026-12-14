@@ -38,6 +38,31 @@ if let index = CommandLine.arguments.firstIndex(of: "--transcribe"), index + 1 <
     dispatchMain()
 }
 
+// Test mode for Whisper mode's Automatic (SPEC.md 3.4), without a microphone:
+//   Vesper --whispering recording.wav
+// plays the recording to the whisper check half a second at a time and prints what it made of
+// it each time: speech heard, the share of it that hummed like a voice, and whether it's a whisper.
+if let index = CommandLine.arguments.firstIndex(of: "--whispering"), index + 1 < CommandLine.arguments.count {
+    do {
+        let samples = try Transcriber.samples(fromFile: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
+        var ear = WhisperEar(sampleRate: 16_000)
+        let started = Date()
+        for start in stride(from: 0, to: samples.count, by: 8_000) {
+            ear.hear(samples[start..<min(samples.count, start + 8_000)])
+            let at = Double(min(samples.count, start + 8_000)) / 16_000
+            print(String(format: "%5.1fs  speech %4.1fs  hums %3.0f%%  %@", at, ear.speechSeconds, ear.humming * 100,
+                         ear.isWhispering ? "Whispering" : "-"))
+        }
+        let length = Double(samples.count) / 16_000
+        print(String(format: "%@ (%.0f ms for %.1f seconds of sound)", ear.isWhispering ? "Whispering" : "Not whispering",
+                     Date().timeIntervalSince(started) * 1000, length))
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
+        exit(1)
+    }
+}
+
 // Test mode for the text before the cursor (SPEC.md 4.12): after 2 seconds, what Vesper can
 // read in the app in front, and whether it counts as the middle of a sentence.
 //   Vesper --before

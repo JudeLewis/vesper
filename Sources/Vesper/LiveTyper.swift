@@ -10,7 +10,9 @@ final class LiveTyper {
     private let recorder: Recorder
     private let transcriber: Transcriber
     private let model: SpeechModel
-    private let whisper: Bool
+    /// Whether to make it louder, asked at each reading, as Whisper mode's Automatic can decide
+    /// part way: nil if not, or how many samples at the start to leave out when judging how loud.
+    private let louder: () -> Int?
     /// The words as they should look: other voices left out, tidying, spelling and so on.
     private let shape: ([HeardWord]) -> Dictation
     private var live = LiveTranscript()
@@ -31,13 +33,13 @@ final class LiveTyper {
     private var clipboard: (saved: [NSPasteboardItem], ourChange: Int)?
 
     init(
-        recorder: Recorder, transcriber: Transcriber, model: SpeechModel, whisper: Bool, app: String?,
+        recorder: Recorder, transcriber: Transcriber, model: SpeechModel, louder: @escaping () -> Int?, app: String?,
         shape: @escaping ([HeardWord]) -> Dictation
     ) {
         self.recorder = recorder
         self.transcriber = transcriber
         self.model = model
-        self.whisper = whisper
+        self.louder = louder
         self.app = app
         self.shape = shape
     }
@@ -104,12 +106,14 @@ final class LiveTyper {
         let rate = recorder.sampleRate
         // Each reading gets its own Whisper boost, so loudness is put back to as heard,
         // or other people's voices couldn't be told from yours (SPEC.md 4.10).
-        let (audio, gain) = whisper
-            ? await Task.detached { () -> ([Float], Float) in
-                let gain = Loudness.gain(for: samples, maxGain: Loudness.whisperGain)
-                return (gain == 1 ? samples : samples.map { $0 * gain }, gain)
+        let (audio, gain) = if let after = louder() {
+            await Task.detached { () -> ([Float], Float) in
+                let gain = Loudness.gain(for: samples, maxGain: Loudness.whisperGain, after: after)
+                return (gain == 1 ? samples : samples.map { min(1, max(-1, $0 * gain)) }, gain)
             }.value
-            : (samples, 1)
+        } else {
+            (samples, Float(1))
+        }
         guard let words = try? await transcriber.words(audio, sampleRate: rate, model: model) else { return nil }
         return words.map { HeardWord($0.text, start: $0.start, end: $0.end, loudness: $0.loudness.map { $0 / gain }) }
     }

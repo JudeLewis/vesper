@@ -102,10 +102,14 @@ public struct KeyboardEarSettings: Codable, Equatable, Sendable {
     public var british: Bool
     public var aiTidy: Bool
     public var fixCorrections: Bool
+    /// Whisper mode on Always. Kept beside `whisperMode`, which came later (14 Dec 2026), so
+    /// settings saved before still read.
     public var whisper: Bool
+    public var whisperMode: WhisperMode?
 
     public init(
-        on: Bool, model: String?, readyIn: String?, words: [WordEntry], snippets: [Snippet], british: Bool, aiTidy: Bool, fixCorrections: Bool, whisper: Bool
+        on: Bool, model: String?, readyIn: String?, words: [WordEntry], snippets: [Snippet], british: Bool, aiTidy: Bool, fixCorrections: Bool, whisper: Bool,
+        whisperMode: WhisperMode? = nil
     ) {
         self.on = on
         self.model = model
@@ -116,6 +120,7 @@ public struct KeyboardEarSettings: Codable, Equatable, Sendable {
         self.aiTidy = aiTidy
         self.fixCorrections = fixCorrections
         self.whisper = whisper
+        self.whisperMode = whisperMode
     }
 }
 

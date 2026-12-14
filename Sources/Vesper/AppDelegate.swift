@@ -31,7 +31,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var limitTask: Task<Void, Never>?
     private var accessibilityTimer: Timer?
     /// The last recording, kept if it couldn't be turned into text, so it can be tried again.
-    private var unsent: (samples: [Float], sampleRate: Double)?
+    private var unsent: (samples: [Float], sampleRate: Double, louder: Louder?)?
+    /// Whisper mode's Automatic (SPEC.md 3.4): the whisper check, how many samples of this
+    /// recording it has heard, and the timer that gives it the rest twice a second.
+    private var whisperEar: WhisperEar?
+    private var whisperHeard = 0
+    private var whisperTimer: Timer?
+    /// The samples at the start that can hold the Tink, heard by the microphone: left out when
+    /// judging a whisper and how loud it is (SPEC.md 3.4).
+    private var startSound = 0
+    /// Made louder, judged after the start sound (SPEC.md 3.4).
+    struct Louder { var after: Int }
     /// The app in front when listening started: it decides the writing style.
     private var dictatingInto: String?
     /// The volume before Vesper turned it down, what the device then reported,
@@ -354,8 +364,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         listenForWords()
         spotEmail(in: front)
         readTextBeforeCursor()
+        startSound = Settings.sounds ? Int(Loudness.startSound * (recorder?.sampleRate ?? 0)) : 0
         playSound("Tink")
         pill.show(.listening)
+        listenForWhispers()
         // Waking the model for the tidy-up wakes it for spoken edits too.
         if Settings.aiTidy || (Settings.spokenEdits && !Settings.typeAsISpeak), !commandMode { OnDeviceAI.warmUpTidy(british: Settings.british) }
         // After the Tink, so it isn't turned down too.
@@ -377,6 +389,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.toggle()
         }
         startTypingLive()
+    }
+
+    /// Whisper mode's Automatic (SPEC.md 3.4): listens for a whisper as the recording comes in.
+    private func listenForWhispers() {
+        whisperTimer?.invalidate()
+        whisperTimer = nil
+        whisperEar = nil
+        whisperHeard = startSound
+        guard Settings.whisper == .automatic, let recorder else { return }
+        whisperEar = WhisperEar(sampleRate: recorder.sampleRate)
+        whisperTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hearWhispers() }
+        }
+    }
+
+    /// The part of the recording the whisper check hasn't heard yet; `all` is the whole recording once stopped.
+    private func hearWhispers(in all: [Float]? = nil) {
+        guard var ear = whisperEar else { return }
+        let new: [Float]
+        if let all {
+            new = whisperHeard < all.count ? Array(all[whisperHeard...]) : []
+        } else if let recorder {
+            new = recorder.heard(from: whisperHeard)
+        } else {
+            return
+        }
+        whisperHeard += new.count
+        let before = ear.isWhispering
+        ear.hear(new)
+        whisperEar = ear
+        guard ear.isWhispering != before else { return }
+        log.notice("\(ear.isWhispering ? "Heard a whisper: making it louder" : "Not a whisper after all", privacy: .public)")
+        pill.whispering(Settings.whisper.shows(whispering: ear.isWhispering))
+    }
+
+    /// Whether this dictation is made louder: Whisper mode on Always, or on Automatic once it's heard a whisper.
+    private var louder: Louder? {
+        let mode = Settings.whisper
+        return mode.boosts(whispering: whisperEar?.isWhispering ?? false) ? Louder(after: mode.judgedAfter(startSound: startSound)) : nil
     }
 
     /// Emails (SPEC.md 4.9): a mail app is known straight away; for a browser the
@@ -425,7 +476,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // if it came later, the start would be retyped, and it could include Vesper's own typing.
         var before: String??
         // Whether it's an email may only be known a moment after listening starts.
-        liveTyper = LiveTyper(recorder: recorder, transcriber: transcriber, model: model, whisper: Settings.whisperMode, app: dictatingInto) {
+        liveTyper = LiveTyper(recorder: recorder, transcriber: transcriber, model: model, louder: { [weak self] in self?.louder?.after }, app: dictatingInto) {
             [weak self] heard in
             let kept = quiet ? QuietVoices.keep(heard) : heard
             self?.liveLeftOutQuieter = kept.count < heard.count
@@ -470,9 +521,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let samples = recorder.stop()
         log.notice("Recorded \(Double(samples.count) / recorder.sampleRate, format: .fixed(precision: 1)) s at \(Int(recorder.sampleRate)) Hz")
+        hearWhispers(in: samples)
         turnMusicBackUp()
         playSound("Pop")
-        transcribe(samples, sampleRate: recorder.sampleRate, command: isCommand)
+        transcribe(samples, sampleRate: recorder.sampleRate, command: isCommand, louder: louder)
     }
 
     private func finishTypingLive(_ live: LiveTyper, seconds: Double) async {
@@ -822,15 +874,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return try? Transcriber.samples(fromFile: file)
     }
 
-    private func transcribe(_ samples: [Float], sampleRate: Double, command: Bool = false) {
+    private func transcribe(_ samples: [Float], sampleRate: Double, command: Bool = false, louder: Louder?) {
         pill.show(.working(loading == .ready ? (command ? "Thinking" : "Writing") : "Tuning in"))
         let model = Settings.model
-        let whisper = Settings.whisperMode
         let quiet = Settings.ignoreQuieterVoices && !command
         Task {
             do {
                 // Off the main thread: a long recording is millions of samples.
-                let audio = whisper ? await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain) }.value : samples
+                let audio = if let louder {
+                    await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain, after: louder.after) }.value
+                } else {
+                    samples
+                }
                 let raw: String
                 var leftOut = false
                 if quiet {
@@ -866,7 +921,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     pill.flash("Didn't catch that. Try again?", seconds: 4)
                     return
                 }
-                unsent = (samples, sampleRate)
+                unsent = (samples, sampleRate, louder)
                 pill.flash("Couldn't make that out. Try again?", seconds: 5)
             }
         }
@@ -1097,6 +1152,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func stopWatching() {
         levelTimer?.invalidate()
         levelTimer = nil
+        whisperTimer?.invalidate()
+        whisperTimer = nil
         limitTask?.cancel()
         limitTask = nil
     }
@@ -1366,6 +1423,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return menuItem
     }
 
+    /// Whisper mode (SPEC.md 3.4): Automatic, Always or Off.
+    private func whisperMenu() -> NSMenuItem {
+        let submenu = NSMenu()
+        for mode in WhisperMode.allCases {
+            let entry = item(mode.name, #selector(chooseWhisper(_:)), on: Settings.whisper == mode, line: mode.line)
+            entry.representedObject = mode.rawValue
+            submenu.addItem(entry)
+        }
+        let menuItem = NSMenuItem(title: "Whisper mode", action: nil, keyEquivalent: "")
+        menuItem.submenu = submenu
+        return menuItem
+    }
+
     private func settingsMenu() -> NSMenuItem {
         let submenu = NSMenu()
         // Apple's model can be missing for a while, such as after a macOS update (SPEC.md 4.11).
@@ -1384,7 +1454,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              line: "Keeps only what you meant, with Apple Intelligence"))
         submenu.addItem(item("Spoken edits", #selector(toggleSpokenEdits), on: Settings.spokenEdits,
                              line: "Say \u{201C}delete that, start again\u{201D}. Vesper asks first"))
-        submenu.addItem(item("Whisper mode", #selector(toggleWhisperMode), on: Settings.whisperMode, line: "For when you can\u{2019}t be loud"))
+        submenu.addItem(whisperMenu())
         submenu.addItem(item("Keep recordings for testing", #selector(toggleKeepRecordings), on: Settings.keepRecordings, line: "For 7 days, on this Mac only"))
         submenu.addItem(.separator())
         submenu.addItem(item("Hold Fn to talk", #selector(toggleHoldToTalk), on: Settings.holdToTalk))
@@ -1416,7 +1486,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func retryUnsent() {
         guard let unsent, flow.retry() else { return }
         updateIcon()
-        transcribe(unsent.samples, sampleRate: unsent.sampleRate)
+        transcribe(unsent.samples, sampleRate: unsent.sampleRate, louder: unsent.louder)
     }
 
     @objc private func checkForUpdates() { updates?.checkNow() }
@@ -1483,7 +1553,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         listenForWords()
     }
 
-    @objc private func toggleWhisperMode() { Settings.whisperMode.toggle() }
+    @objc private func chooseWhisper(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let mode = WhisperMode(rawValue: raw) else { return }
+        Settings.whisper = mode
+    }
 
     @objc private func toggleKeepRecordings() {
         Settings.keepRecordings.toggle()

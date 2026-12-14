@@ -32,7 +32,7 @@ The same thing has the same name on the Mac and the iPhone.
 - **Tones:** Polished, Relaxed, Low-key and Bright on both, with the same symbols and lines (written once, in `Sources/VesperCore/Styles.swift`). Each line is written the way its tone writes: Relaxed has no full stop, Low-key is all small letters, Bright ends on "!". The Mac adds As said and Code, below a line.
 - **Your dictionary**, never "word list", in anything people read. A word's other box is "Sounds like".
 - **Tidy speech:** "Cuts the ums and ers".
-- **Whisper mode:** "For when you can't be loud".
+- **Whisper mode:** Automatic ("Louder when Vesper hears you whisper"), Always ("Every dictation made louder") or Off ("Never made louder"), from `WhisperMode` in `Sources/VesperCore/Whispering.swift`. While it's at work, the pill and the keyboard say "Whispering".
 - **Sounds:** "A soft chime as it starts and stops".
 - **Numbers:** words, words a minute, day streak.
 - **Mic**, not microphone, in Vesper's own lines; Apple's pages keep their names (Microphone, Accessibility, or Device Control and Data Access from macOS 27).

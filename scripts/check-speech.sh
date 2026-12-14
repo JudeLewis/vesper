@@ -16,4 +16,10 @@ for word in realised favourite colour grey report Tuesday; do
   if [[ "$TEXT" != *"$word"* ]]; then echo "NOT OK: missing \"$word\""; exit 1; fi
 done
 if [[ "$TEXT" == *" um"* ]]; then echo "NOT OK: \"um\" was kept"; exit 1; fi
+
+# Whisper mode's Automatic (SPEC.md 3.4): the Mac's whispering voice is a whisper, Daniel isn't.
+WHISPER="$(dirname "$CLIP")/whisper.aiff"
+say -v Whisper -o "$WHISPER" "Could you pick up some milk and bread on the way home tonight?"
+if [[ "$(.build/debug/Vesper --whispering "$WHISPER" | tail -1)" != Whispering* ]]; then echo "NOT OK: a whisper wasn't heard as one"; exit 1; fi
+if [[ "$(.build/debug/Vesper --whispering "$CLIP" | tail -1)" != Not\ whispering* ]]; then echo "NOT OK: a voice was heard as a whisper"; exit 1; fi
 echo "OK"

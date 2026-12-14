@@ -70,6 +70,12 @@ final class Recorder {
         return captured.withLock { (Array($0.samples[...]), Double($0.samples.count) / rate) }
     }
 
+    /// What's been heard from sample `start` on, for the whisper check (SPEC.md 3.4): only the
+    /// new part, as copying it all twice a second would add up over a long dictation.
+    func heard(from start: Int) -> [Float] {
+        captured.withLock { start < $0.samples.count ? Array($0.samples[start...]) : [] }
+    }
+
     /// Stops the microphone without copying what was heard, for Type as I
     /// speak; hands back how many seconds were heard.
     func stopListening() -> Double {

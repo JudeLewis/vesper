@@ -170,16 +170,24 @@ public enum SelfCorrection {
 /// model hears them, up to `maxGain` times, so the loudest moment reaches 0.9.
 public enum Loudness {
     public static let whisperGain: Float = 20
+    /// The start of a recording that can hold Vesper's own start sound, heard by the microphone,
+    /// in seconds. The sound is far louder than a whisper, so how loud the recording is is judged
+    /// after it, as is whether it's a whisper (SPEC.md 3.4).
+    public static let startSound = 1.0
 
-    public static func boosted(_ samples: [Float], maxGain: Float) -> [Float] {
-        let gain = gain(for: samples, maxGain: maxGain)
-        return gain == 1 ? samples : samples.map { $0 * gain }
+    /// `after`: how many samples at the start to leave out when judging how loud it is, for the
+    /// start sound. They're made louder too, but no further than full scale.
+    public static func boosted(_ samples: [Float], maxGain: Float, after start: Int = 0) -> [Float] {
+        let gain = gain(for: samples, maxGain: maxGain, after: start)
+        return gain == 1 ? samples : samples.map { min(1, max(-1, $0 * gain)) }
     }
 
     /// How much `boosted` multiplies by: 1 for near-total silence (boosting it
-    /// would only make hiss) or audio that's loud enough already.
-    public static func gain(for samples: [Float], maxGain: Float) -> Float {
-        let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
+    /// would only make hiss) or audio that's loud enough already. A recording no longer
+    /// than `after` is judged whole.
+    public static func gain(for samples: [Float], maxGain: Float, after start: Int = 0) -> Float {
+        let judged = start > 0 && start < samples.count ? samples[start...] : samples[...]
+        let peak = judged.reduce(Float(0)) { max($0, abs($1)) }
         guard peak > 0.001 else { return 1 }
         return max(1, min(maxGain, 0.9 / peak))
     }

@@ -148,10 +148,11 @@ enum Settings {
 
     static var recordingsFolder: URL { folder.appending(path: "Recordings") }
 
-    /// Boost quiet recordings (SPEC.md 3.4).
-    static var whisperMode: Bool {
-        get { defaults.bool(forKey: "whisperMode") }
-        set { defaults.set(newValue, forKey: "whisperMode") }
+    /// Whisper mode (SPEC.md 3.4): Automatic, Always or Off. Until 14 Dec 2026 it was a switch
+    /// ("whisperMode"); on carries over as Always.
+    static var whisper: WhisperMode {
+        get { WhisperMode.saved(defaults.string(forKey: "whisper"), oldSwitch: defaults.bool(forKey: "whisperMode")) }
+        set { defaults.set(newValue.rawValue, forKey: "whisper") }
     }
 
     /// The chosen microphone's id; nil for Automatic (SPEC.md 3.3).

@@ -181,9 +181,10 @@ struct FirstRunView: View {
                         .underline()
                         .buttonStyle(.plain)
                 }
-                if run.step == .whisper, run.isDone {
-                    Toggle("Keep Whisper mode on", isOn: Binding { vesper.whisper } set: { vesper.whisper = $0 })
-                        .tint(Dusk.glow)
+                if run.step == .whisper, run.isDone, vesper.whisperMode == .automatic {
+                    Text("From now on, Vesper notices when you whisper.")
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
                 }
                 if run.step.isPractice, let problem = vesper.micProblem ?? vesper.modelProblem { Text(problem).font(.footnote) }
             }
