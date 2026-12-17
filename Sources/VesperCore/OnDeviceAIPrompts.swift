@@ -82,6 +82,8 @@ public enum SelfCorrection {
         Output: Call me at six o'clock.
         Input: The meeting is in London, no, Manchester.
         Output: The meeting is in Manchester.
+        Input: Put the box on the left side, no, scratch that, on the right side of the door.
+        Output: Put the box on the right side of the door.
         Input: I'll bring the cake.
         Output: I'll bring the cake.
         Input: I actually really enjoyed the film, sorry it took me so long to say.
@@ -107,6 +109,13 @@ public enum SelfCorrection {
     /// Only a fix that takes words out is used, and only a careful one:
     /// - its words appear in what was said, in the same order, and it isn't longer;
     /// - it ends with the same word (a correction keeps what came last: "five, sorry, six" can't become "five");
+    /// - it keeps what was said after the last correction words, which is what was finally meant,
+    ///   bar words leading into it ("actually make it six" to "six"): "based on the word,
+    ///   no, scratch that, based on the letters typed" can't lose "based on the letters typed", as
+    ///   Apple's model did on 17 Dec 2026, keeping the mistake instead;
+    /// - it takes out something said before the correction words, as that's the mistake (the same
+    ///   day it took out only "scratch that" from "based on the word, no, scratch that, based on"),
+    ///   but not much more than what came after them: it also took out half a sentence of 21 words;
     /// - it keeps every "not", "never" and "n't" (so "I don't think" can't become "I think");
     /// - it keeps spoken commands and snippet phrases (`keeping`), such as "press enter".
     /// - its emoji were all said, in order, none swapped for another; any it left out go back
@@ -119,6 +128,10 @@ public enum SelfCorrection {
         let said = words(original)
         let kept = words(fixed)
         guard isInOrder(kept, within: said), kept.last == said.last else { return nil }
+        // Any of the corrections can be the one it made, as a later "rather" or "sorry" may be an
+        // ordinary word ("no wait, Tuesday, I'd rather go early").
+        let found = splits(original)
+        guard found.isEmpty || found.contains(where: { fits(kept, mistake: $0.mistake, meant: $0.meant) }) else { return nil }
         // A correction takes out the mistake too. Only correction words gone ("The flat is
         // actually bigger" to "The flat is bigger") means it was emphasis, not a correction.
         let gone = AITidy.differences(said, kept).removed
@@ -146,6 +159,60 @@ public enum SelfCorrection {
     public static func shown(_ text: String) -> String { Emoji.apply(to: text) }
 
     static let commandPhrases = ["press enter", "press return", "new line", "new paragraph"]
+    /// Words that can lead into a correction and go with it ("make it", "I meant", "let's say").
+    static let leadIn: Set<String> = ["make", "it", "that", "i", "meant", "it's", "let's", "say", "should", "be", "is", "was"]
+
+    /// Whether a fix keeps what was said after the correction words (`meant`), bar words leading into
+    /// it, and takes out some of what came before them (`mistake`), but not much more than `meant`.
+    static func fits(_ kept: [String], mistake: [String], meant: [String]) -> Bool {
+        let leadIn = meant.prefix { Self.leadIn.contains($0) }.count
+        guard (0...leadIn).contains(where: { kept.suffix(meant.count - $0).elementsEqual(meant.dropFirst($0)) }) else { return false }
+        guard !mistake.isEmpty else { return true }
+        let keptOfIt = zip(mistake, kept).prefix { $0 == $1 }.count
+        return keptOfIt < mistake.count && mistake.count - keptOfIt <= max(3, meant.count + 2)
+    }
+
+    /// For each run of correction words ("no wait", "no, scratch that", the rest of `cues`), the
+    /// words said before it, which end with the mistake, and the words after it, what was meant.
+    static func splits(_ text: String) -> [(mistake: [String], meant: [String])] {
+        let plain = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        let found = cueRanges(in: plain)
+        func joined(_ gap: Substring) -> Bool { gap.allSatisfy { $0.isWhitespace || $0.isPunctuation } }
+        return found.compactMap { cue in
+            // Only the last of a run: "no," in "no, scratch that" isn't one of its own.
+            guard !found.contains(where: { $0.lowerBound >= cue.upperBound && joined(plain[cue.upperBound..<$0.lowerBound]) }) else { return nil }
+            var start = cue.lowerBound
+            while let earlier = found.first(where: { $0.upperBound <= start && joined(plain[$0.upperBound..<start]) }) {
+                start = earlier.lowerBound
+            }
+            return (words(String(plain[..<start])), words(String(plain[cue.upperBound...])))
+        }
+    }
+
+    /// The words said after the last correction words: what was finally meant.
+    static func afterLastCue(_ text: String) -> [String] {
+        splits(text).max { $0.meant.count > $1.meant.count }?.meant ?? []
+    }
+
+    /// The words said before the last correction words and any straight before them; nil without any.
+    static func beforeLastCues(_ text: String) -> [String]? {
+        splits(text).max { $0.mistake.count < $1.mistake.count }?.mistake
+    }
+
+    /// Where each of the correction words is, in lower case text.
+    private static func cueRanges(in plain: String) -> [Range<String.Index>] {
+        var found: [Range<String.Index>] = []
+        for cue in cues {
+            let pattern = "(?<![\\p{L}])" + NSRegularExpression.escapedPattern(for: cue) + (cue.hasSuffix(",") ? "" : "(?![\\p{L}])")
+            var from = plain.startIndex
+            while let range = plain.range(of: pattern, options: .regularExpression, range: from..<plain.endIndex) {
+                found.append(range)
+                from = range.upperBound
+            }
+        }
+        return found
+    }
+
     /// Not "I", "no" or "or", which can be the mistake itself ("I, no wait, we should go").
     private static let correctionWords: Set<String> = ["actually", "sorry", "mean", "wait", "rather", "correction"]
 

@@ -133,14 +133,23 @@ public enum ScratchThat {
             var before = String(result[..<range.lowerBound])
             var after = Substring(result[range.upperBound...])
             let commaAfter = after.first == ","
+            // In the middle of a sentence: "keys, the one based on the word, no, scratch that, ...".
+            let midSentence = before.last(where: { $0 != " " }).map { ",;:".contains($0) } ?? false
             // The words since the last sentence end (or line break) go, with the
             // punctuation the model put between them and the command; a question too ("For six? Scratch that").
             while let last = before.last, ",;:-.?! ".contains(last) { before.removeLast() }
-            let kept = before.lastIndex(where: { ".!?\n".contains($0) }).map { String(before[...$0]) } ?? ""
+            let sentenceStart = before.lastIndex(where: { ".!?\n".contains($0) }).map { before.index(after: $0) } ?? before.startIndex
+            var kept = String(before[..<sentenceStart])
             after = after.drop { ",.;:!? ".contains($0) }
             // "Scratch that, no, Monday" and "Scratch that. No, Monday": the "no" goes with it (17 Dec
             // 2026). Not "Scratch that. No one came", or "Scratch that. Sorry, I can't come".
             if let lead = after.prefixMatch(of: commaAfter ? Self.saidAfter : Self.noAfter) { after = after[lead.range.upperBound...] }
+            // In the middle of a sentence, less goes: from where the words after it were first said
+            // ("based on the word, scratch that, based on the letters"), or else the last part after a
+            // comma. Taking the whole sentence lost half a long one when the AI's fix wasn't used (17 Dec 2026).
+            if midSentence, let cut = Self.sameStart(as: after, in: before[sentenceStart...]) {
+                kept = String(before[..<cut]).trimmingCharacters(in: .whitespaces)
+            }
             if kept.last?.isNewline == true { after = after.drop { $0.isWhitespace } }
             var next = String(after)
             // A capital to start the sentence, unless the word has one inside ("iPhone").
@@ -244,6 +253,21 @@ public enum ScratchThat {
             if mark.map({ ",.;:!?\n".contains($0) }) ?? true { found = at }
         }
         return found
+    }
+
+    /// Where in `sentence` the correction after "scratch that" begins: the last place its first two
+    /// words were said ("based on"), or else just after the sentence's last comma, so "If it rains,
+    /// we'll stay in, scratch that, we'll go out" keeps "If it rains,". Nil to take the whole sentence.
+    static func sameStart(as correction: Substring, in sentence: Substring) -> String.Index? {
+        let next = correction.split(whereSeparator: \.isWhitespace).prefix(2).map(plain)
+        let words = sentence.split(whereSeparator: \.isWhitespace)
+        if next.count == 2, words.count > 1,
+           let at = (0..<(words.count - 1)).last(where: { plain(words[$0]) == next[0] && plain(words[$0 + 1]) == next[1] }) {
+            return words[at].startIndex
+        }
+        // A mark with a space after it, not one inside "1,000" or "10:30".
+        return sentence.indices.last { ",;:".contains(sentence[$0]) && sentence[sentence.index(after: $0)...].first?.isWhitespace == true }
+            .map { sentence.index(after: $0) }
     }
 
     private static func plain(_ word: Substring) -> String {

@@ -225,6 +225,28 @@ struct ScratchThatTests {
         #expect(ScratchThat.apply("Let's meet at three, no scratch that, four.") == "Four.")
     }
 
+    /// When the AI's fix wasn't used, the rule took out the whole of a long sentence, leaving
+    /// "Based on the letters being typed, is chosen." (17 Dec 2026).
+    @Test func inTheMiddleOfASentenceLessGoes() async {
+        let said = "Is there currently something that if, for example, you tap in between two keys, the one that's more probable based on the word, no, scratch that, based on the letters being typed is chosen"
+        let meant = "Is there currently something that if, for example, you tap in between two keys, the one that's more probable based on the letters being typed is chosen"
+        #expect(ScratchThat.apply(said) == meant)
+        let dictation = await Tidy.dictation(said, words: [], british: true, fix: { _ in nil })
+        #expect(dictation.text.hasPrefix("Is there currently something"))
+        #expect(!dictation.text.lowercased().contains("scratch"))
+        #expect(ScratchThat.apply("I went to the shop to buy milk, no, scratch that, to buy bread.") == "I went to the shop to buy bread.")
+        // Nothing said again: back to the last comma.
+        #expect(ScratchThat.apply("If it rains, we'll stay in, scratch that, we'll go to the cinema.") == "If it rains, we'll go to the cinema.")
+        #expect(ScratchThat.apply("Hello Sam. If it rains, we'll stay in; scratch that, we'll go out.") == "Hello Sam. If it rains, we'll go out.")
+        // Not a comma inside a number.
+        #expect(ScratchThat.apply("We need 1,000 chairs, no, scratch that, 2,000 chairs.") == "2,000 chairs.")
+        #expect(ScratchThat.apply("Hi Sam, we need 1,000 chairs, scratch that, 2,000 chairs.") == "Hi Sam, 2,000 chairs.")
+        // No comma before it: the sentence, as before.
+        #expect(ScratchThat.apply("The deadline is Friday, no, scratch that, Monday.") == "Monday.")
+        // After a full stop, still the whole sentence before it.
+        #expect(ScratchThat.apply("Hi Sam, it's at six. Scratch that, at seven.") == "At seven.")
+    }
+
     @Test func otherNosStay() {
         // "No." after a question is the answer being changed (Apple's model kept it, 17 Dec 2026).
         #expect(ScratchThat.apply("Are you coming tonight? No. Scratch that. Yes, I'll be there.") == "Are you coming tonight? Yes, I'll be there.")

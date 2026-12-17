@@ -9,6 +9,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - "Comma" works when the speech model writes it as "Commer".
 - "Scratch that" works when it comes straight after a word, with no pause before it, as long as you start the sentence again after it.
 - "No, scratch that" no longer leaves the "no" behind, or the sentence you meant to take out: "Friday. No, scratch that. Monday." and "Friday. Scratch that, no, Monday." both write "Monday.". It takes out a question before it too.
+- "No, scratch that" in the middle of a long sentence takes out only the words you changed, not the whole sentence before it: "the one based on the word, no, scratch that, based on the letters" keeps "the one".
 - Any emoji by its name: say the name and "emoji", such as "laughing face emoji" or "four leaf clover emoji". About 2,100 names, with "face" or without.
 - The AI tidy-up keeps your own words: it only swaps a word for one that sounds like it (a mishearing), so "homie" no longer becomes "mate". If it swaps one anyway, the word you said goes back and the rest of its tidy-up is kept, rather than none of it. Letters said one by one, like "PR", are never swapped for a word.
 - No more long dashes from the AI tidy-up: one it adds becomes a comma.

@@ -162,6 +162,34 @@ struct SelfCorrectionTests {
         #expect(SelfCorrection.accept(original: "I, no wait, we should go.", fixed: "We should go.") != nil)
     }
 
+    /// What comes after the correction words is what was meant (17 Dec 2026: Apple's model kept the
+    /// mistake and took out the correction).
+    @Test func whatWasMeantIsKept() {
+        let said = "Is there something where the one that's more probable based on the word, no, scratch that, based on the letters being typed is chosen?"
+        #expect(SelfCorrection.accept(original: said, fixed: "Is there something where the one that's more probable based on the word, no, is chosen?") == nil)
+        #expect(SelfCorrection.accept(original: said, fixed: "Is there something where the one that's more probable based on the letters being typed is chosen?") != nil)
+        #expect(SelfCorrection.accept(original: "Meet at five, no wait, at six by the station.", fixed: "Meet at five by the station.") == nil)
+        #expect(SelfCorrection.accept(original: "Meet at five, no wait, I meant six.", fixed: "Meet at six.") != nil, "a lead-in can go")
+        #expect(SelfCorrection.afterLastCue("Five, sorry, six. No wait, seven o'clock") == ["seven", "o'clock"])
+        #expect(SelfCorrection.afterLastCue("Nothing to see here.").isEmpty)
+    }
+
+    /// The mistake comes before the correction words, so a fix takes something out from there.
+    @Test func theMistakeGoes() {
+        let said = "The one based on the word, no, scratch that, based on the letters is chosen."
+        #expect(SelfCorrection.accept(original: said, fixed: "The one based on the word, no, based on the letters is chosen.") == nil)
+        #expect(SelfCorrection.accept(original: said, fixed: "The one based on the word, based on the letters is chosen.") == nil)
+        #expect(SelfCorrection.accept(original: said, fixed: "The one based on the letters is chosen.") != nil)
+        let long = "Is there something that if, for example, you tap between two keys, the one that's more probable based on the word, no, scratch that, based on the letters is chosen"
+        #expect(SelfCorrection.accept(original: long, fixed: "Based on the letters, is chosen.") == nil, "not half the sentence")
+        #expect(SelfCorrection.beforeLastCues(said) == ["the", "one", "based", "on", "the", "word"])
+        #expect(SelfCorrection.beforeLastCues("Hi Sam. Lunch Monday, no wait, Tuesday.") == ["hi", "sam", "lunch", "monday"])
+        #expect(SelfCorrection.beforeLastCues("No cues here.") == nil)
+        // A later cue word used as an ordinary word doesn't stop the fix of an earlier one.
+        #expect(SelfCorrection.accept(original: "Let's meet Monday, no wait, Tuesday, I'd rather go early.", fixed: "Let's meet Tuesday, I'd rather go early.")
+            == "Let's meet Tuesday, I'd rather go early.")
+    }
+
     @Test func theFixComesAfterSpellingAndBeforeSnippets() async {
         let snippet = Snippet(trigger: "my email", text: "sam@example.com")
         let seen = Box()
