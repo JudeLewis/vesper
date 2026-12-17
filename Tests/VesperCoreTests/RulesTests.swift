@@ -165,4 +165,12 @@ struct RulesTests {
         }
         #expect(Self.read(Self.root.appending(path: "scripts/release-phone.sh")).contains("-scheme VesperPhone -configuration Release"))
     }
+
+    @Test func theKeysTakeTouchesBetweenThem() {
+        // With a clear background, iOS passed by taps that landed between two keys, so they typed
+        // nothing: a third of the keyboard, and many letters when typing fast (17 Dec 2026).
+        let keys = Self.read(Self.root.appending(path: "iPhone/Keyboard/KeyTouchArea.swift"))
+        #expect(!keys.contains("backgroundColor = .clear"))
+        #expect(keys.contains("backgroundColor = UIColor(white: 0.5, alpha: 0.012)"))
+    }
 }

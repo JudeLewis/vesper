@@ -16,7 +16,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Send feedback, at the bottom of the iPhone app's Settings and in the Mac's menu: a short form opens in your web browser, and you don't need an account. On the Mac, Vesper's version, your system's and a few settings are already filled in below it; nothing you've typed or said is in it.
 
 ### iPhone
-- Fast typing no longer drops letters or types the key next door: a quick tap counts where your thumb landed, however it rolls as it lifts.
+- Fast typing no longer drops letters or types the key next door: a tap between two keys types the nearer one, as on Apple's keyboard, and a quick tap counts where your thumb landed, however it rolls as it lifts.
 - A Whisper button at the top of the keyboard while you talk: tap it and your words are made louder until the mic goes off, and it fills in by itself when Vesper hears you whisper. "Listening" is now small at the bottom.
 - Hold space to move the cursor, as on Apple's keyboard: the keys go blank and the cursor follows your finger, left and right a letter at a time, and up and down a line.
 - The keyboard no longer shows iOS's own mic in the corner below it, which looked like a second Vesper mic. Vesper's mic is the round one at the top.

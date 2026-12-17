@@ -40,7 +40,9 @@ final class KeysView: UIView {
         self.talker = talker
         super.init(frame: .zero)
         isMultipleTouchEnabled = true
-        backgroundColor = .clear
+        // Not quite clear: where nothing is drawn, iOS passed touches by, so a tap between two keys typed
+        // nothing (17 Dec 2026). Every touch goes to the nearest key, as on Apple's keyboard.
+        backgroundColor = UIColor(white: 0.5, alpha: 0.012)
         // VoiceOver reads and presses the keys themselves.
         isAccessibilityElement = false
         trail.fillColor = nil
