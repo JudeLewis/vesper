@@ -176,6 +176,38 @@ struct SelfCorrectionTests {
         #expect(dictation.text == "My favourite colour is sam@example.com.")
     }
 
+    /// Found 11 Dec 2026: an emoji's name after the correction stopped the fix.
+    @Test func theFixSeesEmojiAsPictures() async {
+        #expect(SelfCorrection.shown("Lunch on Monday. No wait, Tuesday. Laughing face emoji.") == "Lunch on Monday. No wait, Tuesday. 😂.")
+        // "Literal" keeps the name as words, for the rules after the fix.
+        #expect(SelfCorrection.shown("Tuesday, literal fire emoji") == "Tuesday, literal fire emoji")
+        // Spoken edits, asked about in the same step, still see the names ("change fire emoji to heart emoji").
+        let seen = Box()
+        _ = await Tidy.dictation("That's great fire emoji. Change fire emoji to heart emoji.", words: [], british: true) { text in
+            await seen.set(text)
+            return nil
+        }
+        #expect(await seen.text == "That's great fire emoji. Change fire emoji to heart emoji.")
+    }
+
+    @Test func anEmojiTheFixLeftOutGoesBack() {
+        // As Apple's model answered on 17 Dec 2026.
+        #expect(SelfCorrection.accept(original: "Lunch on Monday. No wait, Tuesday. 😆", fixed: "Lunch on Tuesday.") == "Lunch on Tuesday. 😆")
+        #expect(SelfCorrection.accept(original: "The 🍕 place on Monday, no wait, Tuesday.", fixed: "The place on Tuesday.")
+            == "The 🍕 place on Tuesday.")
+        #expect(SelfCorrection.accept(original: "Lunch on Monday, no wait, Tuesday 😆", fixed: "Lunch on Tuesday 😆") == "Lunch on Tuesday 😆")
+        // One that went with the mistake stays out, even when the same emoji was said again.
+        #expect(SelfCorrection.accept(original: "Pizza 🍕, no wait, pasta 🍝.", fixed: "Pasta 🍝.") == "Pasta 🍝.")
+        #expect(SelfCorrection.accept(original: "See you Monday 🙂, no wait, see you Tuesday 🙂", fixed: "See you Tuesday 🙂")
+            == "See you Tuesday 🙂")
+    }
+
+    @Test func anEmojiTheFixAddedOrSwappedStopsIt() {
+        #expect(SelfCorrection.accept(original: "Pizza 🍕, no wait, pasta.", fixed: "Pasta 🍝.") == nil)
+        #expect(SelfCorrection.accept(original: "Lunch on Monday. No wait, Tuesday. 😂", fixed: "Lunch on Tuesday. 😆") == nil)
+        #expect(SelfCorrection.accept(original: "Lunch on Monday, no wait, Tuesday.", fixed: "Lunch on Tuesday 🎉.") == nil)
+    }
+
     @Test func withNoFixTheDictationIsAsBefore() async {
         let dictation = await Tidy.dictation("hello there new line how are you", words: [], british: true) { _ in nil }
         #expect(dictation == Tidy.dictation("hello there new line how are you", words: [], british: true))

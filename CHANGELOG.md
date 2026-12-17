@@ -11,6 +11,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Any emoji by its name: say the name and "emoji", such as "laughing face emoji" or "four leaf clover emoji". About 2,100 names, with "face" or without.
 - The AI tidy-up keeps your own words: it only swaps a word for one that sounds like it (a mishearing), so "homie" no longer becomes "mate". If it swaps one anyway, the word you said goes back and the rest of its tidy-up is kept, rather than none of it. Letters said one by one, like "PR", are never swapped for a word.
 - No more long dashes from the AI tidy-up: one it adds becomes a comma.
+- "No wait" works when an emoji comes after it: "lunch on Monday, no wait, Tuesday, laughing face emoji" writes "Lunch on Tuesday 😂". And an emoji the AI tidy-up leaves out goes back, rather than the whole tidy-up going without it.
 - Whisper mode notices a whisper by itself: whisper, and Vesper makes that dictation louder so every word is heard. "Whispering" shows while it does (on the iPhone keyboard, tap it if you're not whispering). Settings has Automatic, Always or Off, Automatic to start with; if Whisper mode was on, it stays on as Always.
 
 ### iPhone

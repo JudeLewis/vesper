@@ -517,6 +517,9 @@ struct LiteralAndEmojiTests {
         #expect(written("Home soon United Kingdom flag emoji") == "Home soon 🇬🇧")
         #expect(written("Good luck four leaf clover emoji") == "Good luck 🍀")
         #expect(written("Literal laughing face emoji") == "Laughing face emoji")
+        // Before Literal has run, as the "no wait" fix sees it, the name stays too.
+        #expect(Emoji.apply(to: "Use literal, fire emoji here") == "Use literal, fire emoji here")
+        #expect(Emoji.apply(to: "That's fire emoji") == "That's 🔥")
         // Without a name just before it, "emoji" stays.
         #expect(written("Which emoji should I use?") == "Which emoji should I use?")
         #expect(written("I sent the wrong emoji") == "I sent the wrong emoji")

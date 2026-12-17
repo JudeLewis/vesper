@@ -142,7 +142,8 @@ public enum Emoji {
         guard let regex else { return text }
         var result = text
         for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
-            guard let word = Range(match.range, in: result), let (start, emoji) = name(before: word.lowerBound, in: result) else { continue }
+            guard let word = Range(match.range, in: result), let (start, emoji) = name(before: word.lowerBound, in: result),
+                  !afterLiteral(start, in: result) else { continue }
             // One space before it, and a comma the model guessed there goes: "That's great 👍".
             var from = start
             let before = result[..<start]
@@ -151,6 +152,104 @@ public enum Emoji {
         }
         return result
     }
+
+    /// Straight after the word "literal", which keeps a name as words (`Literal`). Literal runs first
+    /// in the usual order, but the "no wait" fix sees emoji as pictures before it has (`Tidy.dictation`).
+    private static func afterLiteral(_ start: String.Index, in text: String) -> Bool {
+        var before = text[..<start]
+        guard before.hasSuffix(" ") else { return false }
+        before = before.dropLast()
+        if before.hasSuffix(",") || before.hasSuffix(".") { before = before.dropLast() }
+        guard before.lowercased().hasSuffix("literal") else { return false }
+        let wordStart = before.index(before.endIndex, offsetBy: -"literal".count)
+        return wordStart == before.startIndex || !(before[before.index(before: wordStart)].isLetter)
+    }
+
+    /// Emoji the on-device AI left out of its answer, put back after the word they came after: it
+    /// dropped the emoji from short dictations ending in one (12 Dec 2026), and from "no wait"
+    /// fixes. Where a mark came between that word and the emoji ("Tuesday. 😆"), it goes after the
+    /// answer's marks there too; where none did ("great 👍"), straight after the word. One with no
+    /// word before it goes back at the start. If the answer took out its word, it goes after the
+    /// last word before that the answer kept; for the "no wait" fix (`goesWithItsWord`) it stays
+    /// out, as it went with the mistake. An answer with an emoji that wasn't said, or with no
+    /// words, is left as it is, for the checks after.
+    public static func putBack(from original: String, into answer: String, goesWithItsWord: Bool = false) -> String {
+        let said = pictures(in: original), written = pictures(in: answer)
+        guard said.count > written.count else { return answer }
+        let heard = AITidy.wordRanges(original), kept = AITidy.wordRanges(answer)
+        guard !kept.isEmpty else { return answer }
+        // Each said word's place in the answer: the same word, or the last of the words put in its place.
+        var place: [Int: Int] = [:]
+        var i = 0, j = 0
+        for run in AITidy.changes(heard.map(\.word), kept.map(\.word)) {
+            while i < run.said.lowerBound { place[i] = j; i += 1; j += 1 }
+            if !run.kept.isEmpty { for index in run.said { place[index] = run.kept.upperBound - 1 } }
+            i = run.said.upperBound; j = run.kept.upperBound
+        }
+        while i < heard.count { place[i] = j; i += 1; j += 1 }
+        func wordBefore(_ range: Range<String.Index>, in words: [(word: String, range: Range<String.Index>)]) -> Int? {
+            words.lastIndex { $0.range.upperBound <= range.lowerBound }
+        }
+        // The answer's word each said emoji belongs after (-1: the start), or nil if it went with its word.
+        let belongs: [Int?] = said.map { picture in
+            guard let word = wordBefore(picture.range, in: heard) else { return -1 }
+            if let target = place[word] { return target }
+            if goesWithItsWord { return nil }
+            return (0..<word).reversed().lazy.compactMap { place[$0] }.first ?? -1
+        }
+        let after = written.map { wordBefore($0.range, in: kept) ?? -1 }
+        // Each emoji in the answer matched to a said one: where it belongs first, then anywhere.
+        var matched = [Int?](repeating: nil, count: written.count)
+        for byPlace in [true, false] {
+            for (index, picture) in said.enumerated() where !matched.contains(index) {
+                if let found = written.indices.first(where: {
+                    matched[$0] == nil && plain(written[$0].emoji) == plain(picture.emoji) && (!byPlace || after[$0] == belongs[index])
+                }) { matched[found] = index }
+            }
+        }
+        guard !matched.contains(nil) else { return answer }
+        var inserts: [(at: Int, text: String)] = []
+        for (index, picture) in said.enumerated() where !matched.contains(index) {
+            guard let target = belongs[index] else { continue }
+            guard target >= 0 else { inserts.append((0, picture.emoji + " ")); continue }
+            var at = kept[target].range.upperBound
+            let word = wordBefore(picture.range, in: heard).map { heard[$0].range.upperBound } ?? original.startIndex
+            if original[word..<picture.range.lowerBound].contains(where: \.isPunctuation) {
+                while at < answer.endIndex, answer[at].isPunctuation { at = answer.index(after: at) }
+            }
+            // After any the answer kept there that were said before it ("Great 🎉 👍").
+            while let next = answer[at...].firstIndex(where: { $0 != " " }), let kept = written.firstIndex(where: { $0.range.lowerBound == next }),
+                  let earlier = matched[kept], earlier < index {
+                at = answer.index(after: next)
+            }
+            inserts.append((answer.distance(from: answer.startIndex, to: at), " " + picture.emoji))
+        }
+        var result = "", copied = 0
+        let characters = Array(answer)
+        for insert in inserts.enumerated().sorted(by: { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }).map(\.element) {
+            result += String(characters[copied..<insert.at]) + insert.text
+            copied = insert.at
+        }
+        return result + String(characters[copied...])
+    }
+
+    /// Every emoji in `answer` was said, in the same order: none added, and none swapped for another.
+    public static func onlySaid(in answer: String, from original: String) -> Bool {
+        var said = pictures(in: original).map { plain($0.emoji) }[...]
+        for emoji in pictures(in: answer).map({ plain($0.emoji) }) {
+            guard let found = said.firstIndex(of: emoji) else { return false }
+            said = said[(found + 1)...]
+        }
+        return true
+    }
+
+    /// The emoji in `text`, in order, each with where it is.
+    static func pictures(in text: String) -> [(emoji: String, range: Range<String.Index>)] {
+        text.indices.filter { AITidy.isEmoji(text[$0]) }.map { (String(text[$0]), $0..<text.index(after: $0)) }
+    }
+
+    /// With or without the mark that asks for an emoji's picture ("\u{2764}\u{FE0F}" and "\u{2764}").
+    private static func plain(_ emoji: String) -> String { emoji.replacingOccurrences(of: "\u{FE0F}", with: "") }
 
     /// The longest emoji name just before `end` (the word "emoji"), and where it starts.
     private static func name(before end: String.Index, in text: String) -> (String.Index, String)? {

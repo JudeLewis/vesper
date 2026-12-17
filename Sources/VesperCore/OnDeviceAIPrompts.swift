@@ -109,6 +109,8 @@ public enum SelfCorrection {
     /// - it ends with the same word (a correction keeps what came last: "five, sorry, six" can't become "five");
     /// - it keeps every "not", "never" and "n't" (so "I don't think" can't become "I think");
     /// - it keeps spoken commands and snippet phrases (`keeping`), such as "press enter".
+    /// - its emoji were all said, in order, none swapped for another; any it left out go back
+    ///   (`Emoji.putBack`), unless they went with the mistake.
     /// Anything else is ignored, so what was said is kept.
     public static func accept(original: String, fixed reply: String, keeping phrases: [String] = []) -> String? {
         var fixed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -134,8 +136,14 @@ public enum SelfCorrection {
            !firstWord.dropFirst().contains(where: \.isUppercase) {
             fixed = first.uppercased() + fixed.dropFirst()
         }
-        return AddedDashes.remove(from: fixed, original: original)
+        let complete = Emoji.putBack(from: original, into: AddedDashes.remove(from: fixed, original: original), goesWithItsWord: true)
+        return Emoji.onlySaid(in: complete, from: original) ? complete : nil
     }
+
+    /// What the AI is shown: emoji said by name as pictures ("Tuesday. 😂"), except after
+    /// "literal", as it took "laughing face emoji" after a correction for words to fix (11 Dec 2026).
+    /// Only here: spoken edits still see the names ("change fire emoji to heart emoji").
+    public static func shown(_ text: String) -> String { Emoji.apply(to: text) }
 
     static let commandPhrases = ["press enter", "press return", "new line", "new paragraph"]
     /// Not "I", "no" or "or", which can be the mistake itself ("I, no wait, we should go").

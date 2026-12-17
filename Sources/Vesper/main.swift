@@ -284,7 +284,8 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--rewrite" || $0
                     prompt: CommandMode.prompt(instruction: arguments[index + 1], selection: selection), within: 20)
                 print(CommandMode.finish(reply: reply, words: words, british: Settings.british, replacingSelection: selection != nil))
             } else {
-                let said = arguments[index + 1]
+                // Emoji as pictures, as the app shows the fix them (OnDeviceAI.fixSelfCorrection).
+                let said = SelfCorrection.shown(arguments[index + 1])
                 let reply = try await OnDeviceAI.respond(
                     instructions: SelfCorrection.instructions, prompt: SelfCorrection.prompt(said), within: 3)
                 print(SelfCorrection.accept(original: said, fixed: reply, keeping: Settings.snippets.map(\.trigger)) ?? said)

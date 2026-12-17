@@ -69,10 +69,11 @@ public enum OnDeviceAI {
     public static func fixSelfCorrection(in finished: String, keeping phrases: [String]) async throws -> String? {
         guard SelfCorrection.mightCorrect(finished) else { return nil }
         guard isAvailable else { throw Problem.unavailable }
+        let shown = SelfCorrection.shown(finished)
         let reply = try await respond(
-            instructions: SelfCorrection.instructions, prompt: SelfCorrection.prompt(finished), within: 3)
-        guard let fixed = SelfCorrection.accept(original: finished, fixed: reply, keeping: phrases),
-              fixed != finished else { return nil }
+            instructions: SelfCorrection.instructions, prompt: SelfCorrection.prompt(shown), within: 3)
+        guard let fixed = SelfCorrection.accept(original: shown, fixed: reply, keeping: phrases),
+              fixed != shown else { return nil }
         return fixed
     }
 

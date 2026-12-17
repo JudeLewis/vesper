@@ -28,11 +28,11 @@ struct AITidyTests {
         #expect(accepted(said, "(By the way, I only found out about this today. I literally know nothing about it.)") != nil)
         #expect(accepted("she said \"hello there\" to me", "She said \u{201C}hello there\u{201D} to me.") != nil)
         #expect(accepted("I need milk and eggs", "I need milk (and eggs).") == nil)
-        // Emoji too: the AI dropped one on 11 Dec 2026.
-        #expect(accepted("thats so funny 😂", "That's so funny.") == nil)
+        // Emoji too: the AI dropped one on 11 Dec 2026. One it leaves out goes back (Emoji.putBack).
+        #expect(accepted("thats so funny 😂", "That's so funny.") == "That's so funny 😂.")
         #expect(accepted("love you ❤️ see you soon", "Love you ❤️, see you soon.") != nil)
         #expect(accepted("love you ❤️ see you soon", "Love you \u{2764}, see you soon.") != nil)
-        #expect(accepted("love you ❤️ see you soon", "Love you, see you soon.") == nil)
+        #expect(accepted("love you ❤️ see you soon", "Love you, see you soon.") == "Love you ❤️, see you soon.")
         #expect(accepted("it costs ten pounds", "It costs \u{00A3}10.") != nil)
         // An answer wrapped in quotes, straight or curly, is unwrapped first.
         #expect(accepted("she said \u{201C}hello there\u{201D}", "\u{201C}She said \u{201C}hello there.\u{201D}\u{201D}")
@@ -309,6 +309,42 @@ struct AITidyProtectedTests {
         #expect(protected == ["Murmur"])
         #expect(AITidy.accept(original: "I use Murmur every day", tidied: "I use Murmurs every day.", keeping: protected) == nil)
         #expect(AITidy.accept(original: "I use Murmur every day", tidied: "I use Murmur every day.", keeping: protected) != nil)
+    }
+}
+
+@Suite("4.11 AI tidy-up: emoji put back")
+struct AITidyEmojiTests {
+    /// Found 12 Dec 2026: the AI dropped the emoji from short dictations ending in one, and the
+    /// whole answer went, full stop and all.
+    @Test func anEmojiTheAILeftOutGoesBack() {
+        #expect(AITidy.accept(original: "That's so funny 😂", tidied: "That's so funny.") == "That's so funny 😂.")
+        #expect(AITidy.accept(original: "See you tomorrow. 👍", tidied: "See you tomorrow!") == "See you tomorrow! 👍")
+        #expect(AITidy.accept(original: "Great 👍 🎉", tidied: "Great.") == "Great 👍 🎉.")
+        #expect(AITidy.accept(original: "👋 hi Sam", tidied: "Hi Sam.") == "👋 Hi Sam.")
+        #expect(AITidy.accept(original: "the 🍕 place on Friday", tidied: "The place on Friday.") == "The 🍕 place on Friday.")
+        #expect(AITidy.accept(original: "love you ❤️", tidied: "Love you \u{2764}.") == "Love you \u{2764}.")
+    }
+
+    @Test func itGoesAfterTheWordsPutInPlaceOfTheOnesSaid() {
+        #expect(Emoji.putBack(from: "my homie 👍", into: "My mate.") == "My mate 👍.")
+        #expect(AITidy.accept(original: "Thanks my homie 👍", tidied: "Thanks, my mate.") == "Thanks, my homie 👍.")
+    }
+
+    @Test func theSameEmojiTwiceOrSeveralTogether() {
+        #expect(Emoji.putBack(from: "great 👍 thanks 👍", into: "Great, thanks 👍.") == "Great 👍, thanks 👍.")
+        #expect(Emoji.putBack(from: "Great 🎉 👍", into: "Great 🎉.") == "Great 🎉 👍.")
+        #expect(Emoji.putBack(from: "Great 🎉 👍", into: "Great 👍.") == "Great 🎉 👍.")
+    }
+
+    /// The tidy-up takes out fillers, not mistakes, so an emoji after one goes back after the word before.
+    @Test func afterAWordTheAITookOut() {
+        #expect(AITidy.accept(original: "it was so funny like 😂", tidied: "It was so funny.") == "It was so funny 😂.")
+    }
+
+    @Test func anEmojiTheAIAddedStillStopsIt() {
+        #expect(AITidy.accept(original: "Great job everyone", tidied: "Great job everyone 👏.") == nil)
+        #expect(AITidy.accept(original: "Great job 👍", tidied: "Great job 👏.") == nil)
+        #expect(Emoji.putBack(from: "😂", into: "") == "")
     }
 }
 

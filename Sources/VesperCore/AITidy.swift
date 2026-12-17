@@ -192,6 +192,8 @@ public enum AITidy {
            !quotes.contains(original.first ?? " ") {
             tidied = String(tidied.dropFirst().dropLast())
         }
+        // An emoji the AI left out goes back, rather than the whole answer going for it (12 Dec 2026).
+        tidied = Emoji.putBack(from: original, into: tidied)
         guard let refusal = problem(original: original, tidied: tidied, keeping: phrases) else {
             return Review(text: AddedDashes.remove(from: tidied, original: original), wordsPutBack: 0, refusal: nil)
         }
