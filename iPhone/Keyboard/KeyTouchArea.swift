@@ -165,8 +165,8 @@ final class KeysView: UIView {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
             // A quick swipe's last letter can come only now.
-            if hasTrail, let layout { talker.touchMoved(id(touch), through: moves(touch, event), on: layout) }
-            talker.touchEnded(id(touch))
+            if talker.isSwiping(id(touch)), let layout { talker.touchMoved(id(touch), through: moves(touch, event), on: layout) }
+            talker.touchEnded(id(touch), at: touch.timestamp)
         }
     }
 

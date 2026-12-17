@@ -178,6 +178,101 @@ struct KeyboardBench {
         }
     }
 
+    /// Fast two-thumb typing through the keys' own touch handling (KeyTouches): each tap rolls a
+    /// little as the thumb lifts, and the next can land before the last has lifted. Up to `roll`
+    /// keys of roll, most much less. Counts words typed wrong on the keys, before autocorrect, and
+    /// letters wrong, missing or extra (17 Dec 2026, letters dropped when typing fast).
+    static func roll(_ sentences: [[String]], roll: Double, seed: UInt64) -> (words: Int, wrong: Int, lost: Int, letters: Int) {
+        var dice = Dice(state: seed)
+        let autocorrect = Autocorrect(words: words)
+        let key = Double(places.keyWidth), width = 10 * key
+        let space = layout.key(.space)!.touch
+        var words = 0, wrong = 0, lost = 0, letters = 0
+        for sentence in sentences {
+            // Every tap: where it lands, the key, when it lands and lifts, and where it rolls to.
+            struct Tap { var kind: KeyKind; var at: CGPoint; var down: Double; var up: Double; var to: CGPoint }
+            var taps: [Tap] = [], clock = 0.0
+            for (place, word) in sentence.enumerated() {
+                for character in (place == 0 ? "" : " ") + word {
+                    let middle = character == " " ? CGPoint(x: space.midX + key * dice.bell(), y: space.midY) : places.middles[Int(character.asciiValue!) - 97]
+                    let third = Double(middle.x) < width / 3 ? 1.0 : Double(middle.x) > 2 * width / 3 ? -1.0 : 0
+                    // Careful aim, so what goes wrong is the roll.
+                    let at = CGPoint(x: Double(middle.x) + 0.05 * third * key + 0.12 * key * dice.bell(), y: Double(middle.y) + 0.12 * key * dice.bell())
+                    let kind = character == " " ? KeyKind.space
+                        : letterKeys.min { KeyboardLayout.distance(at, $0.touch) < KeyboardLayout.distance(at, $1.touch) }!.kind
+                    let length = roll * key * min(abs(dice.bell()) / 2, 1), angle = Double.random(in: 0..<(2 * .pi), using: &dice)
+                    let down = clock, up = clock + Double.random(in: 0.06...0.14, using: &dice)
+                    taps.append(Tap(kind: kind, at: at, down: down, up: up, to: CGPoint(x: Double(at.x) + length * cos(angle), y: Double(at.y) + length * sin(angle))))
+                    clock += Double.random(in: 0.07...0.19, using: &dice)
+                }
+            }
+            // Played in time order, as iOS would send them.
+            enum Event { case down(Int), move(Int, CGPoint, Double), up(Int) }
+            var events: [(Double, Int, Event)] = []
+            for (n, tap) in taps.enumerated() {
+                events.append((tap.down, 0, .down(n)))
+                for step in 1...2 {
+                    let share = Double(step) / 2, time = tap.down + share * (tap.up - tap.down)
+                    events.append((time, 1, .move(n, CGPoint(x: tap.at.x + share * (tap.to.x - tap.at.x), y: tap.at.y + share * (tap.to.y - tap.at.y)), time)))
+                }
+                events.append((tap.up, 2, .up(n)))
+            }
+            events.sort { ($0.0, $0.1) < ($1.0, $1.1) }
+            var touches = KeyTouches(), text = ""
+            func perform(_ effects: [KeyTouches.Effect]) {
+                for effect in effects {
+                    switch effect {
+                    case .act(.letter(let letter), _, _): text += letter
+                    case .act(.space, _, _): text += " "
+                    case .swipe(let path):
+                        let found = Swipe(path, places: places).map { autocorrect.words(for: $0) } ?? []
+                        if let word = found.first {
+                            text += (text.isEmpty || text.hasSuffix(" ") ? "" : " ") + word.lowercased() + " "
+                        } else if let first = path.first, case .letter(let letter)? = layout.key(at: first.place)?.kind {
+                            // As the keyboard does: the letter it landed on.
+                            text += letter
+                        }
+                    default: break
+                    }
+                }
+            }
+            for (_, _, event) in events {
+                switch event {
+                case .down(let n):
+                    perform(touches.finishOthers(at: taps[n].down))
+                    let midWord = !(text.isEmpty || text.hasSuffix(" "))
+                    perform(touches.began(n, on: taps[n].kind, at: taps[n].at, time: taps[n].down,
+                                          swipeFrom: taps[n].kind == .space ? nil : layout.keyWidth * (midWord ? KeyTouches.swipeMidWord : KeyTouches.swipe)))
+                case .move(let n, let point, let time): perform(touches.moved(n, to: point, time: time, on: layout))
+                case .up(let n): perform(touches.ended(n, at: taps[n].up))
+                }
+            }
+            let typed = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+            words += sentence.count
+            wrong += typed.count == sentence.count ? zip(typed, sentence).count { $0 != $1 } : sentence.count
+            // Letters wrong, missing or extra: the edits from what was meant to what came out.
+            let meant = Array(sentence.joined(separator: " ")), came = Array(text.trimmingCharacters(in: .whitespaces))
+            var last = Array(0...came.count)
+            for (i, a) in meant.enumerated() {
+                var row = [i + 1]
+                for (j, b) in came.enumerated() { row.append(min(last[j + 1] + 1, row[j] + 1, last[j] + (a == b ? 0 : 1))) }
+                last = row
+            }
+            letters += meant.count
+            lost += last[came.count]
+        }
+        return (words, wrong, lost, letters)
+    }
+
+    @Test(.enabled(if: file != nil)) func rollingThumbs() {
+        let sentences = Self.sentences(Int(ProcessInfo.processInfo.environment["VESPER_BENCH_COUNT"] ?? "") ?? 1500)
+        func share(_ part: Int, _ whole: Int) -> String { String(format: "%5.2f%%", 100 * Double(part) / Double(max(whole, 1))) }
+        for roll in [0.0, 0.6, 1.0, 1.4] {
+            let result = Self.roll(sentences, roll: roll, seed: 7)
+            print("rolling thumbs, up to \(roll) keys: words wrong on the keys \(share(result.wrong, result.words)), letters wrong or lost \(share(result.lost, result.letters))")
+        }
+    }
+
     @Test(.enabled(if: file != nil)) func taps() {
         let sentences = Self.sentences(Int(ProcessInfo.processInfo.environment["VESPER_BENCH_COUNT"] ?? "") ?? 1500)
         var ways = [

@@ -117,6 +117,49 @@ struct KeyTouchesTests {
         #expect(touches.ended(1) == [.act(.letter("h"), at: edge)])
     }
 
+    // Fast thumbs roll as they lift: "Mary" came out "Ary", "eating" "eatibv" (17 Dec 2026).
+    private var key: CGFloat { layout.keyWidth }
+
+    @Test func aQuickTapThatRollsTypesWhereItLanded() {
+        // At the start of a word, where a short swipe used to swallow the letter.
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .letter("f"), at: middle("f"), time: 0, swipeFrom: key * KeyTouches.swipe)
+        touches.moved(1, to: CGPoint(x: middle("f").x + 0.9 * key, y: middle("f").y), time: 0.06, on: layout)
+        #expect(touches.trail.isEmpty, "no swipe line flashes")
+        #expect(touches.pressed == [.letter("f")])
+        #expect(touches.ended(1, at: 0.09) == [.act(.letter("f"), at: middle("f"))])
+        // In the middle of one, where it typed the key next door.
+        _ = touches.began(2, on: .letter("n"), at: middle("n"), time: 1, swipeFrom: key * KeyTouches.swipeMidWord)
+        touches.moved(2, to: CGPoint(x: middle("n").x - 0.6 * key, y: middle("n").y + 4), time: 1.08, on: layout)
+        #expect(touches.ended(2, at: 1.1) == [.act(.letter("n"), at: middle("n"))])
+    }
+
+    @Test func theOtherThumbLandingMeansItWasATap() {
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .letter("o"), at: middle("o"), time: 0, swipeFrom: key * KeyTouches.swipe)
+        touches.moved(1, to: CGPoint(x: middle("o").x - 0.9 * key, y: middle("o").y + 10), time: 0.05, on: layout)
+        #expect(touches.finishOthers(at: 0.07) == [.act(.letter("o"), at: middle("o"))])
+    }
+
+    @Test func realSwipesAndSlidesStillWork() {
+        // A swipe across the keys, at a swiping pace.
+        var touches = KeyTouches()
+        _ = touches.began(1, on: .letter("t"), at: middle("t"), time: 0, swipeFrom: key * KeyTouches.swipe)
+        touches.moved(1, to: middle("h"), time: 0.12, on: layout)
+        touches.moved(1, to: middle("e"), time: 0.25, on: layout)
+        #expect(touches.ended(1, at: 0.27).first.map { if case .swipe = $0 { true } else { false } } == true)
+        // A quick one that crosses the keyboard is a swipe too ("to"), its end only arriving as it lifts.
+        _ = touches.began(2, on: .letter("t"), at: middle("t"), time: 1, swipeFrom: key * KeyTouches.swipe)
+        touches.moved(2, to: CGPoint(x: middle("t").x + key, y: middle("t").y), time: 1.04, on: layout)
+        #expect(touches.isSwiping(2), "so the keys pass on its last moves before it lifts")
+        touches.moved(2, to: middle("o"), time: 1.09, on: layout)
+        #expect(touches.ended(2, at: 1.1).first.map { if case .swipe = $0 { true } else { false } } == true)
+        // A finger that stays down, then slides to put a letter right.
+        _ = touches.began(3, on: .letter("h"), at: middle("h"), time: 2, swipeFrom: key * KeyTouches.swipeMidWord)
+        touches.moved(3, to: middle("j"), time: 2.4, on: layout)
+        #expect(touches.ended(3, at: 2.45) == [.act(.letter("j"), at: nil)])
+    }
+
     @Test func theNextFingerFinishesTheOneBefore() {
         var touches = KeyTouches()
         _ = touches.began(1, on: .letter("t"), at: middle("t"))
@@ -971,11 +1014,11 @@ struct SwipeTouchesTests {
         #expect(touches.trail.isEmpty)
     }
 
-    @Test func theNextFingerFinishesIt() {
+    @Test func theNextFingerFinishesItAsATap() {
+        // Nobody swipes a word while the other thumb taps: it was a tap that rolled ("on the" came out "kg", 17 Dec 2026).
         var touches = begin("h", from: far)
         touches.moved(1, to: middle("l"), time: 10.1, on: layout)
-        guard case .swipe(let points)? = touches.finishOthers().first else { Issue.record("no swipe"); return }
-        #expect(points.count == 2)
+        #expect(touches.finishOthers(at: 10.12) == [.act(.letter("h"), at: middle("h"))])
         #expect(touches.ended(1) == [], "only once")
     }
 

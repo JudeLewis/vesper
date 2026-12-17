@@ -603,7 +603,7 @@ final class KeyboardTalker {
     func touchBegan(_ id: Int, at landed: CGPoint, time: TimeInterval, on layout: KeyboardLayout) {
         // While held space moves the cursor the keys are blank, and type nothing, as on Apple's.
         guard !touches.movesCursor else { return }
-        perform(touches.finishOthers())
+        perform(touches.finishOthers(at: time))
         // Only where it can go on learning: with autocorrect's help.
         let point = places.flatMap { help == nil ? nil : habit.aim(landed, on: layout, places: $0) } ?? landed
         guard var kind = layout.key(at: point)?.kind else { return }
@@ -640,7 +640,8 @@ final class KeyboardTalker {
         perform(effects)
     }
 
-    func touchEnded(_ id: Int) { perform(touches.ended(id)) }
+    func isSwiping(_ id: Int) -> Bool { touches.isSwiping(id) }
+    func touchEnded(_ id: Int, at time: TimeInterval) { perform(touches.ended(id, at: time)) }
     func forgetLost(_ on: Set<Int>) { perform(touches.forgetLost(on)) }
     func touchCancelled(_ id: Int) { perform(touches.cancelled(id)) }
 
@@ -719,11 +720,17 @@ final class KeyboardTalker {
 
     /// A word swiped across the letters (SPEC.md 9.2).
     private func typeSwipe(_ points: [SwipePoint]) {
-        guard let autocorrect, let places, let swipe = Swipe(points, places: places) else { return }
+        guard let autocorrect, let places else { return }
+        let words = Swipe(points, places: places).map { autocorrect.words(for: $0) } ?? []
+        // Nothing it could spell: the letter it landed on, rather than nothing (17 Dec 2026).
+        guard !words.isEmpty else {
+            if let first = points.first, case .letter(let letter)? = placedLayout?.key(at: first.place)?.kind { act(.letter(letter), at: first.place) }
+            return
+        }
         if hasSelection { typing.forget() }
         var next = keys
         let proxy = keyboard?.textDocumentProxy
-        let found = next.type(words: autocorrect.words(for: swipe), before: proxy?.documentContextBeforeInput, capitals: capitals)
+        let found = next.type(words: words, before: proxy?.documentContextBeforeInput, capitals: capitals)
         apply(typing.swipe(found, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, at: .now, help: help), keys: next)
         learnTouches()
         if !hasTyped { hasTyped = true }
