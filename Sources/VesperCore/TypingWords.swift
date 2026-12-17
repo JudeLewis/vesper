@@ -207,6 +207,36 @@ public struct TypingWords: Sendable {
         let cost: Double
     }
 
+    /// Two words run together ("thisis"), or another key hit instead of space ("thisnis"): the
+    /// likeliest two. Only the commonest words, as two rarer ones joined are more often a name or
+    /// a word of their own ("tobias", "audiobook"), and only two that people write one after the
+    /// other, so a slip in one word isn't made two ("theit" is their, not "the it"). A single
+    /// letter only for "a" and "I".
+    func split(_ typed: [UInt8], pairs: WordPairs, british: Bool) -> Match? {
+        guard typed.count >= 4 else { return nil }
+        let everything = total
+        var best: Match?
+        for cut in 1..<(typed.count - 1) {
+            for hit in [false, true] {
+                if hit, !Self.besideSpace.contains(typed[cut]) { continue }
+                let left = Array(typed[..<cut]), right = Array(typed[(cut + (hit ? 1 : 0))...])
+                // A letter by itself is "a" or "I", and never beside a key hit for space ("iman").
+                let short = left.count == 1 || right.count == 1
+                guard [left, right].allSatisfy({ $0.count > 1 || $0 == [Self.a] || $0 == [Self.a + 8] }), !(hit && short),
+                      let first = index(of: left), let second = index(of: right),
+                      let next = pairs.chance(of: right, after: left) else { continue }
+                let one = often(first, british: british)
+                let cost = hit ? Slips.spaceHit : Slips.spaceMissed
+                let score = 0.85 * (log(one / everything) + log(next)) - cost + Slips.secondWord
+                if score > best?.score ?? -.infinity { best = Match(word: text(first) + " " + text(second), score: score, cost: cost) }
+            }
+        }
+        return best
+    }
+
+    /// The letters next to the space bar.
+    private static let besideSpace: Set<UInt8> = Set("cvbnm".utf8)
+
     /// What it takes to turn what was typed into a word: lower is a likelier slip.
     struct Slips {
         /// For each letter typed, what it costs for each of a to z to have been meant.
@@ -214,6 +244,11 @@ public struct TypingWords: Sendable {
         /// For each letter typed, what it costs for it not to belong there.
         var extra: [Double]
         static let missed = 3.3, missedDouble = 2.0, missedFirst = 5.0, swapped = 2.4
+        /// Space missed out between two words, or a key beside it hit instead.
+        static let spaceMissed = 3.3, spaceHit = 4.0
+        /// Two words are less likely than one only because there are two: the second would have
+        /// come next anyway, so it costs less than its own chance.
+        static let secondWord = 2.0
     }
 
     /// The likeliest words for what was typed, best first: letters hit by mistake, missed out,
@@ -273,5 +308,30 @@ public struct TypingWords: Sendable {
             index += 1
         }
         return best
+    }
+}
+
+/// How often each of the commonest words follows another (iPhone/Keyboard/pairs.txt, made by
+/// scripts/make-pairs.py), for putting back a space missed between two (SPEC.md 9.2).
+public struct WordPairs: Sendable {
+    /// By the two words' letters ("this is"), and by the first and "*" for any word after it.
+    private let counts: [String: Double]
+
+    public init(_ data: Data) {
+        var counts: [String: Double] = [:]
+        for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
+            let parts = line.split(separator: " ")
+            guard parts.count == 3, let count = Double(parts[2]) else { continue }
+            counts[parts[0] + " " + parts[1]] = count
+        }
+        self.counts = counts
+    }
+
+    /// How likely the second word is to come straight after the first; nil if people hardly ever
+    /// write them together.
+    func chance(of second: [UInt8], after first: [UInt8]) -> Double? {
+        let one = String(decoding: first, as: UTF8.self)
+        guard let both = counts[one + " " + String(decoding: second, as: UTF8.self)], let all = counts[one + " *"], all > 0 else { return nil }
+        return both / all
     }
 }

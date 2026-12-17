@@ -12,6 +12,8 @@ public struct Autocorrect: Sendable {
     public var own: [String: String]
     /// What iOS gives keyboards: contacts' names, and the iPhone's text replacements.
     public var names: [String: String]
+    /// Which of the commonest words follow which, to put back a missed space; none, none put back.
+    public var pairs: WordPairs?
 
     /// How much likelier than what was typed a word must be (both are logarithms).
     static let margin = 3.0
@@ -19,16 +21,21 @@ public struct Autocorrect: Sendable {
     static let nameMargin = 8.0
     /// How much likelier than the next best word, or it's only offered.
     static let lead = 0.5
+    /// How much likelier two words must be than one word, with the space missed out.
+    static let splitMargin = 1.0
 
     /// Common misspellings whose meaning is plain, but not from the letters alone.
     static let misspellings = ["alot": "a lot", "wich": "which", "helo": "hello", "happend": "happened", "throught": "through",
-                               "thnks": "thanks", "noone": "no one", "eachother": "each other", "aswell": "as well", "infact": "in fact"]
+                               "thnks": "thanks", "noone": "no one", "eachother": "each other", "aswell": "as well", "infact": "in fact",
+                               // Two letters swapped, too short to work out from the letters (SPEC.md 9.2).
+                               "ot": "to", "fo": "of", "si": "is", "ti": "it", "ni": "in"]
 
-    public init(words: TypingWords, british: Bool = true, own: [String: String] = [:], names: [String: String] = [:]) {
+    public init(words: TypingWords, british: Bool = true, own: [String: String] = [:], names: [String: String] = [:], pairs: WordPairs? = nil) {
         self.words = words
         self.british = british
         self.own = own
         self.names = names
+        self.pairs = pairs
     }
 
     /// The user's word list, as it's written ("Vesper", "Wispr Flow"). A word on its own is always
@@ -81,7 +88,12 @@ public struct Autocorrect: Sendable {
         case 7...9: 6.4
         default: 7.5
         }
-        let matches = words.matches(for: typed, slips: slips(typed, points, places), limit: limit, british: british)
+        var matches = words.matches(for: typed, slips: slips(typed, points, places), limit: limit, british: british)
+        // Two words with the space missed: never for a name, and only when it's clearly likelier.
+        if !namelike, let pairs, let split = words.split(typed, pairs: pairs, british: british),
+           split.score - Self.splitMargin >= matches.first?.score ?? -.infinity {
+            matches.insert(split, at: 0)
+        }
         guard let best = matches.first else { return Reading() }
         let others = matches.map { capital ? Self.capitalised($0.word) : $0.word }
         let asTyped = log(0.03) + words.chanceAsNewWord(typed)

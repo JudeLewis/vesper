@@ -24,6 +24,13 @@ Made by scripts/make-next-words.py from how often words follow each other in Tat
 sentences (source 2 above). It holds no sentences.
 
 
+Contractions typed without the apostrophe (twins.txt) and word pairs (pairs.txt)
+================================================================================
+
+Made by scripts/make-twins.py and scripts/make-pairs.py from how often words are written beside
+each other in Tatoeba's English sentences (source 2 above). They hold only counts, no sentences.
+
+
 The keyboard's emoji (emoji.txt)
 ================================
 

@@ -1,0 +1,6298 @@
+< hell , 3 146
+< hell ^ 38 1231
+< hell a 34 0
+< hell afraid 0 15
+< hell all 11 0
+< hell and 13 30
+< hell as 76 2
+< hell be 5 0
+< hell bloody 9 0
+< hell but 0 18
+< hell chance 0 7
+< hell confident 0 5
+< hell doubt 0 9
+< hell from 6 0
+< hell fucking 5 0
+< hell hope 0 15
+< hell hopes 0 11
+< hell hoping 0 9
+< hell how 1 4
+< hell if 0 38
+< hell in 91 0
+< hell into 5 0
+< hell is 6 0
+< hell know 0 9
+< hell knows 0 13
+< hell life 6 0
+< hell like 20 1
+< hell living 27 0
+< hell long 0 8
+< hell mary 0 13
+< hell maybe 0 7
+< hell me 1 25
+< hell of 21 0
+< hell one 10 0
+< hell or 3 9
+< hell promised 0 12
+< hell said 0 124
+< hell says 0 231
+< hell so 0 8
+< hell someday 0 14
+< hell sure 0 45
+< hell than 5 1
+< hell that 2 355
+< hell the 289 0
+< hell think 0 105
+< hell thinks 0 22
+< hell through 12 0
+< hell time 0 20
+< hell to 120 0
+< hell was 5 0
+< hell what 1 34
+< hell when 4 36
+< hell where 0 5
+< hell whether 0 24
+< id , 0 781
+< id ^ 3 6909
+< id afraid 0 10
+< id after 0 7
+< id an 17 0
+< id and 1 48
+< id anything 0 7
+< id as 1 62
+< id because 0 11
+< id book 0 5
+< id but 0 71
+< id caller 6 0
+< id decided 0 6
+< id else 0 8
+< id everything 0 6
+< id fake 21 0
+< id figured 0 6
+< id guess 0 33
+< id her 5 13
+< id him 0 14
+< id his 25 0
+< id hoped 0 9
+< id hoping 0 19
+< id how 0 13
+< id if 0 461
+< id imagined 0 8
+< id knew 0 59
+< id know 0 59
+< id like 0 5
+< id mary 0 47
+< id maybe 0 22
+< id me 0 8
+< id money 0 9
+< id my 7 0
+< id myself 0 5
+< id now 0 6
+< id only 0 27
+< id perhaps 0 5
+< id person 0 13
+< id photo 6 2
+< id place 0 11
+< id promised 0 20
+< id question 0 5
+< id questions 0 8
+< id said 0 48
+< id say 0 12
+< id since 0 6
+< id so 0 24
+< id some 7 0
+< id something 0 57
+< id student 17 0
+< id suppose 0 13
+< id sure 0 10
+< id swore 0 8
+< id than 0 39
+< id that 0 836
+< id the 5 0
+< id them 0 8
+< id then 0 9
+< id thing 0 10
+< id things 0 8
+< id think 0 380
+< id though 0 9
+< id thought 0 363
+< id time 0 28
+< id tom 0 114
+< id way 0 13
+< id what 0 108
+< id when 0 13
+< id where 0 41
+< id whether 0 11
+< id who 0 5
+< id why 0 10
+< id wish 0 286
+< id word 0 6
+< id you 0 34
+< id your 29 0
+< ill , 5 1534
+< ill ^ 13 13114
+< ill afraid 0 23
+< ill am 7 0
+< ill an 16 0
+< ill and 10 394
+< ill are 10 2
+< ill as 1 7
+< ill be 48 0
+< ill became 18 0
+< ill because 0 10
+< ill become 5 0
+< ill been 90 0
+< ill being 12 0
+< ill believe 0 7
+< ill but 0 130
+< ill certain 0 6
+< ill chance 0 12
+< ill chances 0 5
+< ill course 0 8
+< ill day 0 13
+< ill decided 0 9
+< ill doubt 0 12
+< ill else 0 7
+< ill fall 17 0
+< ill fallen 9 0
+< ill feel 15 1
+< ill feeling 5 0
+< ill fell 60 0
+< ill felt 15 0
+< ill get 16 0
+< ill got 14 0
+< ill guess 0 46
+< ill he's 22 0
+< ill her 2 12
+< ill him 2 16
+< ill his 5 0
+< ill hope 0 38
+< ill how 0 5
+< ill i'm 12 0
+< ill if 1 81
+< ill is 86 0
+< ill know 0 44
+< ill later 0 5
+< ill like 0 14
+< ill long 0 22
+< ill look 7 0
+< ill looked 6 0
+< ill mary 0 14
+< ill maybe 0 84
+< ill mentally 41 0
+< ill no 6 0
+< ill not 19 1
+< ill now 0 26
+< ill of 14 0
+< ill on 0 6
+< ill one 0 5
+< ill or 7 96
+< ill otherwise 0 6
+< ill perhaps 0 14
+< ill possibility 0 5
+< ill promise 0 92
+< ill really 8 0
+< ill said 0 7
+< ill seems 4 3
+< ill seriously 35 1
+< ill she's 8 0
+< ill so 9 84
+< ill someday 0 14
+< ill something 0 17
+< ill soon 0 7
+< ill speak 59 0
+< ill speaking 7 0
+< ill speaks 10 0
+< ill still 8 0
+< ill suppose 0 11
+< ill sure 0 54
+< ill swear 0 15
+< ill taken 12 0
+< ill terminally 16 0
+< ill than 2 6
+< ill that 0 626
+< ill the 19 0
+< ill them 0 17
+< ill then 0 42
+< ill think 3 609
+< ill time 0 35
+< ill to 6 0
+< ill today 0 14
+< ill tom 5 47
+< ill tomorrow 0 50
+< ill tonight 0 7
+< ill very 42 0
+< ill was 182 0
+< ill way 0 12
+< ill week 0 8
+< ill were 23 0
+< ill what 1 54
+< ill when 1 32
+< ill where 0 18
+< ill whether 1 38
+< ill year 0 8
+< ill you 19 31
+< ill you're 17 0
+< its , 131 2349
+< its ^ 180 25616
+< its about 27 1
+< its achieved 5 0
+< its actually 0 5
+< its address 7 0
+< its admit 0 5
+< its afraid 0 36
+< its after 25 6
+< its against 11 0
+< its agrees 0 5
+< its all 89 13
+< its along 10 0
+< its although 2 8
+< its and 255 302
+< its announced 5 0
+< its are 9 0
+< its around 13 0
+< its as 71 52
+< its assume 0 10
+< its at 94 0
+< its back 4 1
+< its bared 6 0
+< its be 8 0
+< its because 21 253
+< its before 10 45
+< its believe 0 70
+< its bet 0 13
+< its between 6 0
+< its beyond 5 0
+< its boost 14 0
+< its broke 6 0
+< its but 43 625
+< its by 118 0
+< its case 0 7
+< its cast 5 0
+< its celebrated 6 0
+< its celebrates 7 0
+< its certain 0 5
+< its change 34 0
+< its changed 14 0
+< its changes 5 0
+< its close 5 0
+< its closed 12 0
+< its continue 6 0
+< its continues 5 0
+< its convinced 1 6
+< its course 0 11
+< its damaging 6 0
+< its declared 14 0
+< its defend 11 0
+< its despite 14 0
+< its determine 8 0
+< its develop 57 0
+< its developing 8 0
+< its diversify 26 0
+< its diversifying 5 0
+< its do 8 1
+< its doing 6 0
+< its down 7 0
+< its during 17 0
+< its end 4 1
+< its ended 5 0
+< its enhance 6 0
+< its ensure 3 2
+< its expand 19 0
+< its exploit 8 0
+< its export 7 0
+< its feed 7 0
+< its feel 5 16
+< its feeling 3 2
+< its find 17 2
+< its finds 5 0
+< its followed 6 0
+< its for 426 5
+< its found 15 0
+< its from 164 1
+< its gained 18 0
+< its get 10 0
+< its gets 8 0
+< its glad 0 22
+< its god 0 6
+< its got 17 0
+< its guess 0 48
+< its had 35 0
+< its has 261 1
+< its have 27 0
+< its hear 2 3
+< its her 0 10
+< its here 0 5
+< its him 1 14
+< its hit 6 0
+< its hope 1 73
+< its how 2 82
+< its if 5 517
+< its improve 37 0
+< its improving 8 0
+< its in 448 1
+< its increase 28 0
+< its increased 10 0
+< its increasing 5 0
+< its inside 6 0
+< its into 33 0
+< its is 66 5
+< its justify 6 0
+< its keep 15 0
+< its kept 5 0
+< its know 8 290
+< its knows 2 38
+< its lately 0 8
+< its launched 5 0
+< its learn 6 0
+< its least 0 7
+< its left 8 0
+< its like 9 105
+< its long 0 8
+< its lose 15 1
+< its loses 19 0
+< its losing 12 0
+< its lost 55 0
+< its lowered 5 0
+< its lucky 0 5
+< its made 19 0
+< its maintain 31 0
+< its make 20 0
+< its makes 14 0
+< its making 9 0
+< its marking 5 0
+< its maybe 0 102
+< its me 1 29
+< its mean 2 26
+< its means 1 7
+< its meet 6 0
+< its modernize 12 0
+< its move 10 0
+< its moving 5 0
+< its much 0 12
+< its nationalized 6 0
+< its nearing 9 0
+< its needs 9 0
+< its not 7 14
+< its now 2 178
+< its nowadays 0 5
+< its of 725 5
+< its off 23 0
+< its on 355 2
+< its once 0 6
+< its open 11 0
+< its opened 15 0
+< its oppresses 5 0
+< its or 7 2
+< its otherwise 0 5
+< its out 17 4
+< its outside 3 6
+< its over 9 0
+< its overcome 6 0
+< its owes 6 0
+< its past 5 0
+< its pay 6 0
+< its perhaps 1 24
+< its preserve 7 0
+< its produce 5 0
+< its project 5 0
+< its protect 32 0
+< its put 11 0
+< its raise 12 0
+< its reach 7 0
+< its reached 22 0
+< its reaches 5 0
+< its realize 15 8
+< its reckon 0 9
+< its reduce 28 0
+< its reduced 5 0
+< its reform 12 0
+< its run 6 0
+< its said 4 43
+< its saw 7 0
+< its say 1 78
+< its saying 0 18
+< its says 6 83
+< its secure 5 0
+< its see 5 9
+< its seen 6 1
+< its shares 5 0
+< its showed 5 0
+< its since 8 57
+< its so 2 77
+< its solve 9 0
+< its sometimes 0 69
+< its spread 12 0
+< its started 6 0
+< its stop 7 0
+< its strengthen 14 0
+< its summer 0 6
+< its suppose 0 25
+< its sure 1 108
+< its swear 0 9
+< its take 11 0
+< its takes 12 0
+< its taking 4 1
+< its tell 1 5
+< its than 30 6
+< its that 26 968
+< its them 0 11
+< its then 1 34
+< its think 1 1570
+< its thinking 0 7
+< its thinks 0 109
+< its though 3 58
+< its through 28 0
+< its throughout 15 0
+< its till 0 5
+< its time 0 22
+< its times 9 1
+< its to 308 0
+< its today 0 19
+< its tom 0 16
+< its took 8 0
+< its transform 9 0
+< its treats 10 0
+< its turned 7 0
+< its under 10 0
+< its understand 6 3
+< its unfortunately 0 6
+< its unless 0 17
+< its until 3 27
+< its up 24 0
+< its upon 5 0
+< its us 2 6
+< its use 11 0
+< its uses 6 0
+< its using 5 0
+< its wagged 16 0
+< its wagging 14 0
+< its wags 5 0
+< its was 7 1
+< its way 1 23
+< its what 3 150
+< its when 12 276
+< its whenever 0 6
+< its where 1 41
+< its whether 1 90
+< its while 2 48
+< its who 1 4
+< its why 2 30
+< its with 247 1
+< its within 6 0
+< its without 14 0
+< its worth 14 0
+< its you 0 21
+< lets , 2 515
+< lets ^ 5 8443
+< lets and 3 26
+< lets but 1 19
+< lets he 14 0
+< lets it 7 0
+< lets never 28 0
+< lets now 0 41
+< lets often 10 0
+< lets she 8 0
+< lets so 0 73
+< lets then 0 5
+< lets tom 26 0
+< shed , 3 38
+< shed ^ 1 113
+< shed a 10 0
+< shed admitted 0 33
+< shed afraid 0 7
+< shed as 0 5
+< shed everything 0 9
+< shed garden 5 0
+< shed he 5 0
+< shed him 0 22
+< shed hoped 0 13
+< shed hoping 0 6
+< shed how 0 7
+< shed if 0 113
+< shed knew 0 28
+< shed like 0 11
+< shed long 0 7
+< shed me 0 266
+< shed money 0 7
+< shed old 2 3
+< shed promised 0 75
+< shed realized 0 8
+< shed said 0 700
+< shed say 0 25
+< shed says 0 41
+< shed she 7 0
+< shed storage 5 0
+< shed swore 0 21
+< shed than 0 9
+< shed that 8 749
+< shed the 60 0
+< shed think 0 39
+< shed this 8 0
+< shed though 0 5
+< shed thought 0 83
+< shed time 0 18
+< shed to 12 0
+< shed tom 1 40
+< shed tool 5 0
+< shed us 1 21
+< shed vowed 0 5
+< shed what 0 92
+< shed when 0 11
+< shed where 0 80
+< shed whether 0 13
+< shed who 0 10
+< shed why 0 30
+< shed will 6 0
+< shed wish 0 6
+< shed wished 0 15
+< shed wishes 0 9
+< shed you 4 2
+< shell , 1 61
+< shell ^ 5 619
+< shell a 17 0
+< shell and 3 5
+< shell but 0 9
+< shell his 8 0
+< shell hopes 0 8
+< shell if 0 19
+< shell know 0 9
+< shell knows 0 8
+< shell me 1 19
+< shell promised 0 12
+< shell said 0 109
+< shell says 0 170
+< shell someday 0 6
+< shell sure 0 20
+< shell that 0 133
+< shell the 25 0
+< shell think 0 56
+< shell thinks 0 12
+< shell time 0 8
+< shell to 6 0
+< shell tom 0 12
+< shell what 0 26
+< shell when 0 17
+< wed , 0 75
+< wed ^ 1 411
+< wed as 0 9
+< wed hoping 0 33
+< wed if 0 84
+< wed knew 0 11
+< wed like 0 6
+< wed maybe 0 7
+< wed said 0 15
+< wed so 0 8
+< wed sure 0 6
+< wed that 0 119
+< wed then 0 5
+< wed think 0 73
+< wed thought 0 51
+< wed tom 0 8
+< wed way 0 6
+< wed what 0 10
+< wed where 0 11
+< wed wish 0 33
+< wed you 1 4
+< well , 99 511
+< well ^ 1253 3193
+< well a 302 0
+< well afraid 0 6
+< well all 12 0
+< well along 131 0
+< well already 9 0
+< well always 11 0
+< well am 17 0
+< well and 103 54
+< well are 99 0
+< well area 23 0
+< well aren't 8 0
+< well as 2514 0
+< well ate 8 0
+< well basketball 5 0
+< well be 72 0
+< well been 21 0
+< well behave 13 0
+< well behaved 6 0
+< well behaves 6 0
+< well being 10 0
+< well believe 0 7
+< well berber 5 0
+< well bet 0 6
+< well bode 12 0
+< well but 5 19
+< well can 6 0
+< well chance 0 10
+< well chinese 7 0
+< well city 10 0
+< well communicate 5 0
+< well cook 25 0
+< well cooks 14 0
+< well cuts 5 0
+< well dance 9 0
+< well dances 11 0
+< well day 1 6
+< well deep 5 0
+< well did 105 0
+< well do 120 0
+< well does 10 0
+< well doing 225 0
+< well done 50 0
+< well doubt 0 9
+< well down 7 0
+< well dress 6 0
+< well dressed 5 0
+< well drums 6 0
+< well eat 24 0
+< well eating 8 0
+< well end 43 0
+< well ends 7 0
+< well english 63 0
+< well everything 9 1
+< well exceptionally 15 0
+< well extremely 31 0
+< well fairly 120 0
+< well family 5 0
+< well feel 134 0
+< well feeling 154 0
+< well fit 9 0
+< well fits 6 0
+< well food 5 0
+< well french 130 0
+< well full 13 0
+< well german 8 0
+< well get 93 0
+< well gets 23 0
+< well getting 8 0
+< well go 96 0
+< well goes 75 0
+< well going 99 0
+< well gone 5 0
+< well got 18 0
+< well grow 12 0
+< well guess 0 20
+< well guitar 6 0
+< well has 5 0
+< well he's 29 0
+< well hear 10 0
+< well her 31 2
+< well herself 7 0
+< well him 55 3
+< well himself 17 0
+< well his 12 0
+< well hope 0 34
+< well hoping 0 19
+< well how 164 10
+< well i'm 45 0
+< well if 1 35
+< well in 14 0
+< well is 331 1
+< well isn't 22 0
+< well it 117 0
+< well it's 22 0
+< well japanese 9 0
+< well job 34 0
+< well knew 5 0
+< well know 25 16
+< well knows 7 0
+< well language 19 0
+< well less 7 1
+< well like 2 6
+< well listen 8 0
+< well live 12 0
+< well living 10 0
+< well long 0 5
+< well look 17 0
+< well looked 12 0
+< well looking 8 0
+< well looks 11 0
+< well many 5 0
+< well mary 37 2
+< well may 83 0
+< well maybe 0 35
+< well me 45 1
+< well mean 6 0
+< well means 7 0
+< well meant 16 0
+< well mental 7 0
+< well might 17 0
+< well mix 8 0
+< well money 6 1
+< well most 10 0
+< well my 6 0
+< well myself 8 0
+< well not 64 3
+< well now 6 5
+< well of 14 0
+< well off 8 1
+< well oh 16 0
+< well on 69 0
+< well or 4 25
+< well other 15 0
+< well otherwise 0 5
+< well out 50 0
+< well over 5 0
+< well own 7 0
+< well paid 13 0
+< well pairs 5 0
+< well particularly 9 0
+< well pay 10 0
+< well pays 11 0
+< well people 4 1
+< well perfectly 32 0
+< well perform 5 0
+< well performed 7 0
+< well performing 7 0
+< well perhaps 0 10
+< well physical 6 0
+< well piano 16 0
+< well play 16 0
+< well played 20 0
+< well playing 6 0
+< well plays 8 0
+< well portuguese 5 0
+< well prepared 5 0
+< well pretty 191 0
+< well quite 230 0
+< well rather 8 0
+< well read 9 0
+< well really 184 0
+< well relatively 11 0
+< well remarkably 6 0
+< well remember 7 0
+< well sang 14 0
+< well see 22 1
+< well seems 6 0
+< well sell 17 0
+< well selling 11 0
+< well sells 11 0
+< well she's 25 0
+< well sing 59 0
+< well sings 20 0
+< well sit 12 0
+< well situation 7 0
+< well ski 6 0
+< well sleep 148 0
+< well sleeping 22 0
+< well slept 48 0
+< well so 312 13
+< well sold 9 0
+< well someday 0 8
+< well something 3 6
+< well soon 0 5
+< well spanish 5 0
+< well speak 27 0
+< well speaks 14 0
+< well spoke 7 0
+< well study 7 0
+< well sufficiently 6 0
+< well sure 0 36
+< well surprisingly 6 0
+< well swim 94 0
+< well swims 15 0
+< well tennis 15 0
+< well that 170 204
+< well the 219 0
+< well their 5 0
+< well them 23 2
+< well themselves 8 0
+< well then 1 33
+< well they're 17 0
+< well things 7 2
+< well think 4 209
+< well this 44 0
+< well time 6 8
+< well today 0 7
+< well together 8 2
+< well tom 48 6
+< well tomorrow 0 9
+< well too 78 0
+< well treated 8 0
+< well unlikely 0 8
+< well up 16 1
+< well very 1890 0
+< well violin 6 0
+< well was 187 0
+< well wasn't 23 0
+< well water 11 0
+< well way 3 12
+< well we're 8 0
+< well went 56 0
+< well were 50 0
+< well what 0 23
+< well when 2 9
+< well where 0 17
+< well whether 0 27
+< well with 6 0
+< well work 53 1
+< well worked 14 0
+< well working 15 0
+< well works 21 0
+< well write 13 0
+< well writes 6 0
+< well you 83 8
+< well you're 29 0
+< well your 14 0
+< were , 279 312
+< were ^ 1181 8788
+< were actions 9 0
+< were activists 5 0
+< were afraid 0 13
+< were algerians 15 0
+< were alice 42 0
+< were aliens 14 0
+< were all 28 3
+< were always 13 0
+< were amanda 14 0
+< were amelia 16 0
+< were america 6 0
+< were americans 20 0
+< were ancestors 10 0
+< were and 70 55
+< were animals 26 0
+< were anna 19 0
+< were answers 20 0
+< were ants 5 0
+< were apples 14 0
+< were apprehensions 7 0
+< were areas 7 0
+< were arms 19 0
+< were around 5 0
+< were arrests 5 0
+< were as 2 14
+< were ashes 5 0
+< were astronauts 5 0
+< were ate 5 0
+< were attackers 5 0
+< were attempts 5 0
+< were audience 14 0
+< were babies 7 0
+< were baya 51 0
+< were beans 5 0
+< were because 0 24
+< were believe 0 22
+< were belongings 9 0
+< were berbers 12 0
+< were birds 32 0
+< were blankets 5 0
+< were blinds 9 0
+< were blossoms 5 0
+< were board 6 0
+< were boats 8 0
+< were bodies 16 0
+< were book 13 2
+< were books 58 0
+< were boots 6 0
+< were borders 5 0
+< were both 32 0
+< were boxes 7 0
+< were boys 67 0
+< were brains 5 0
+< were branches 9 0
+< were brother 7 0
+< were brothers 24 0
+< were buildings 27 0
+< were bus 8 1
+< were but 17 53
+< were by 5 0
+< were calls 8 0
+< were cameras 5 0
+< were campers 6 0
+< were canadians 12 0
+< were candles 14 0
+< were cards 6 0
+< were cars 25 0
+< were cases 6 0
+< were casualties 5 0
+< were cats 15 0
+< were cattle 6 0
+< were certain 0 5
+< were chairs 9 0
+< were changes 9 0
+< were charges 14 0
+< were cheeks 24 0
+< were chickens 7 0
+< were children 284 0
+< were circumstances 9 1
+< were cities 6 0
+< were citizens 6 0
+< were city 8 1
+< were civilians 16 0
+< were classes 7 0
+< were classmates 6 0
+< were climbers 6 0
+< were clothes 63 1
+< were clouds 23 0
+< were colleagues 5 0
+< were comments 23 0
+< were companies 6 0
+< were companions 5 0
+< were company 5 0
+< were computers 7 0
+< were conditions 12 0
+< were consequences 6 0
+< were cookies 7 0
+< were cops 30 0
+< were countries 14 0
+< were country 10 0
+< were couple 9 0
+< were cows 9 0
+< were creatures 7 0
+< were crew 7 0
+< were criticisms 5 0
+< were crops 5 0
+< were curtains 15 0
+< were customers 5 0
+< were data 5 0
+< were daughters 13 0
+< were day 12 3
+< were days 31 0
+< were decisions 5 0
+< were details 11 0
+< were differences 6 0
+< were direction 3 3
+< were discussions 6 0
+< were dishes 7 0
+< were doctors 19 0
+< were documents 17 0
+< were dogs 38 0
+< were doors 35 0
+< were dreams 8 0
+< were drinks 5 0
+< were drivers 5 0
+< were ears 10 0
+< were earth 14 0
+< were efforts 35 0
+< were eggs 9 0
+< were elections 6 0
+< were employees 10 0
+< were english 5 0
+< were events 6 0
+< were ever 9 0
+< were everyone 5 1
+< were everything 1 4
+< were exactly 10 0
+< were examination 5 0
+< were expectations 7 0
+< were experiment 6 0
+< were experiments 5 0
+< were eyes 185 0
+< were faces 6 0
+< were families 8 0
+< were family 16 0
+< were fans 10 0
+< were farid 25 0
+< were farmers 6 1
+< were father 17 0
+< were fathers 5 0
+< were feel 0 13
+< were feeling 0 6
+< were feelings 11 0
+< were feet 38 0
+< were few 7 0
+< were fields 7 0
+< were fingerprints 10 0
+< were fingers 15 0
+< were fireworks 5 0
+< were fish 10 0
+< were flags 7 0
+< were flights 11 0
+< were floors 5 0
+< were flowers 26 0
+< were footprints 5 0
+< were footsteps 11 0
+< were forces 13 0
+< were france 5 0
+< were french 7 0
+< were friend 5 0
+< were friends 104 0
+< were future 5 0
+< were games 15 0
+< were germans 5 0
+< were gifts 5 0
+< were giraffes 11 0
+< were girls 62 0
+< were glad 0 27
+< were glasses 5 0
+< were goats 6 0
+< were goods 14 0
+< were grades 6 0
+< were grandparents 23 0
+< were grapes 6 0
+< were groups 5 0
+< were guards 14 0
+< were guess 0 9
+< were guests 20 0
+< were guns 5 0
+< were guys 44 0
+< were hands 99 0
+< were he 190 0
+< were hearts 7 0
+< were hell 5 1
+< were her 2 10
+< were here 8 0
+< were heretics 5 0
+< were hills 5 0
+< were him 5 12
+< were homes 11 0
+< were hope 0 17
+< were hopes 9 0
+< were horses 14 0
+< were hostages 5 0
+< were house 11 1
+< were houses 52 0
+< were how 52 32
+< were humans 11 0
+< were i 1427 0
+< were ideas 21 0
+< were if 1 87
+< were indians 8 0
+< were injured 5 0
+< were injuries 14 0
+< were instincts 6 0
+< were instructions 14 0
+< were intentions 27 0
+< were isabella 11 0
+< were islands 7 0
+< were it 295 3
+< were items 9 0
+< were jackals 12 0
+< were jacksons 5 0
+< were jessica 18 0
+< were jews 22 0
+< were jobs 8 0
+< were john 51 0
+< were jokes 20 0
+< were journalists 6 0
+< were keys 10 0
+< were kidnappers 5 0
+< were kids 88 0
+< were kittens 7 0
+< were know 2 74
+< were knows 0 22
+< were ladies 6 0
+< were lambs 13 0
+< were lands 5 0
+< were language 5 1
+< were languages 6 0
+< were laws 8 0
+< were layla 670 0
+< were leaves 14 0
+< were legionnaires 10 0
+< were legs 32 0
+< were letters 13 0
+< were levels 7 0
+< were life 6 0
+< were lights 56 0
+< were like 0 51
+< were limbs 8 0
+< were linda 13 0
+< were lines 6 0
+< were lips 22 0
+< were lives 19 0
+< were long 63 4
+< were made 5 0
+< were magazines 5 0
+< were manners 6 0
+< were many 26 0
+< were marks 7 0
+< were martha 19 0
+< were mary 3381 6
+< were maybe 0 18
+< were me 28 4
+< were meals 5 0
+< were mean 0 6
+< were measures 7 0
+< were medlars 18 0
+< were meetings 6 0
+< were melissa 12 0
+< were members 23 0
+< were men 126 1
+< were messages 9 0
+< were mice 6 0
+< were mira 15 0
+< were mistakes 7 0
+< were money 3 5
+< were monsters 5 0
+< were month 5 0
+< were months 5 0
+< were morning 6 1
+< were mother 11 0
+< were mothers 6 0
+< were motives 6 0
+< were mountains 12 0
+< were movements 7 0
+< were movie 2 3
+< were much 6 1
+< were mushrooms 6 0
+< were muslims 7 0
+< were nails 7 0
+< were names 13 0
+< were nationality 19 0
+< were negotiations 5 0
+< were neighbors 16 0
+< were nerves 7 0
+< were never 8 0
+< were night 8 0
+< were nights 5 0
+< were none 6 0
+< were now 1 36
+< were nuja 48 0
+< were numbers 5 0
+< were officers 15 0
+< were officials 5 0
+< were old 81 0
+< were olivia 9 0
+< were once 13 1
+< were one 8 6
+< were ones 8 0
+< were only 4 2
+< were opinions 5 0
+< were or 17 3
+< were orders 11 0
+< were organs 6 0
+< were others 35 2
+< were paintings 12 0
+< were palestinians 5 0
+< were palms 5 0
+< were pants 6 0
+< were papers 9 0
+< were paramedics 5 0
+< were parents 298 0
+< were participants 12 0
+< were party 8 2
+< were passengers 64 0
+< were patients 9 0
+< were people 510 0
+< were person 4 2
+< were persons 7 0
+< were phones 5 0
+< were photos 13 0
+< were pictures 19 0
+< were pirates 5 0
+< were plans 19 0
+< were plants 10 0
+< were players 15 0
+< were police 97 0
+< were policemen 7 0
+< were policies 5 0
+< were politicians 7 0
+< were potatoes 8 0
+< were prayers 5 0
+< were predictions 8 0
+< were present 15 0
+< were presidents 7 0
+< were pretend 0 7
+< were prices 14 0
+< were prisoners 14 0
+< were problems 8 2
+< were proposals 5 0
+< were protesters 12 0
+< were pupils 18 0
+< were puppies 5 0
+< were questions 28 0
+< were really 10 0
+< were reason 0 7
+< were rebels 6 0
+< were refugees 10 0
+< were remains 8 0
+< were remarks 5 0
+< were residents 5 0
+< were restaurant 1 7
+< were results 45 0
+< were rima 459 0
+< were roads 16 0
+< were robbers 7 0
+< were romans 13 0
+< were room 16 1
+< were rooms 10 0
+< were roses 6 0
+< were rules 18 0
+< were rumors 11 0
+< were s 11 0
+< were said 2 5
+< were sailors 7 0
+< were sales 5 0
+< were salima 18 0
+< were sami 41 0
+< were samples 10 0
+< were sandra 12 0
+< were sandwiches 5 0
+< were saw 5 0
+< were say 3 11
+< were says 1 6
+< were school 15 0
+< were schools 9 0
+< were scientists 8 0
+< were seats 10 0
+< were see 2 7
+< were sentences 11 0
+< were services 7 0
+< were she 95 0
+< were sheep 28 0
+< were sheets 9 0
+< were shelves 8 0
+< were ships 18 0
+< were shoes 41 0
+< were shops 11 0
+< were shots 9 0
+< were since 0 7
+< were sister 10 0
+< were sisters 11 0
+< were skills 9 0
+< were skrua 9 0
+< were skura 609 0
+< were slaves 16 0
+< were so 1 19
+< were soldiers 88 0
+< were some 21 0
+< were someone 7 0
+< were something 3 12
+< were songs 14 2
+< were sons 5 0
+< were sorry 0 5
+< were spots 5 0
+< were stars 33 0
+< were steps 6 0
+< were stones 6 0
+< were store 8 0
+< were stores 8 0
+< were stories 6 0
+< were streets 25 0
+< were students 106 0
+< were studies 6 0
+< were subjects 5 0
+< were suggestions 6 0
+< were suitcases 5 0
+< were sun 14 0
+< were supplies 10 0
+< were sure 3 37
+< were survivors 11 0
+< were suspects 5 0
+< were suspicions 6 0
+< were systems 5 0
+< were table 5 0
+< were tables 9 0
+< were teachers 24 0
+< were team 6 0
+< were tears 19 0
+< were teeth 17 0
+< were temperatures 8 0
+< were terms 4 1
+< were tests 5 0
+< were that 226 329
+< were them 79 20
+< were then 3 3
+< were there 1850 0
+< were these 21 0
+< were they 7426 0
+< were things 166 2
+< were think 2 269
+< were thinks 0 12
+< were this 6 0
+< were those 66 0
+< were though 0 6
+< were thought 6 0
+< were thoughts 12 0
+< were three 19 0
+< were tickets 12 0
+< were time 5 11
+< were times 14 1
+< were tires 10 0
+< were today 14 15
+< were told 2 4
+< were tom 122 44
+< were tomatoes 5 0
+< were tomorrow 1 6
+< were tonight 5 4
+< were tourists 14 0
+< were town 5 0
+< were toys 8 0
+< were trails 5 0
+< were trains 10 0
+< were translations 5 0
+< were trees 46 0
+< were troops 20 0
+< were twins 8 0
+< were two 32 0
+< were until 0 11
+< were us 65 0
+< were vehicles 8 0
+< were victims 9 0
+< were videos 7 0
+< were villagers 16 0
+< were voices 9 0
+< were walid 17 0
+< were walls 25 0
+< were war 5 0
+< were waters 8 0
+< were waves 15 0
+< were way 2 5
+< were ways 3 2
+< were we 3759 0
+< were weapons 11 0
+< were week 5 0
+< were whales 5 0
+< were what 402 264
+< were when 67 83
+< were where 251 53
+< were whether 0 23
+< were which 72 1
+< were while 0 55
+< were who 302 5
+< were whom 16 0
+< were why 188 61
+< were wife 13 0
+< were windows 57 0
+< were with 5 0
+< were women 39 0
+< were woods 16 0
+< were words 53 0
+< were workers 28 0
+< were world 15 2
+< were year 14 0
+< were years 18 0
+< were you 5495 2
+= hell he'll 905 2753
+= id I'd 191 11563
+= ill I'll 1290 17951
+= its it's 7559 35642
+= lets let's 177 9139
+= shed she'd 222 2929
+= shell she'll 133 1405
+= wed we'd 14 1062
+= well we'll 14036 4831
+= were we're 40510 11362
+> hell . 383 0
+> hell accept 0 5
+> hell actually 1 4
+> hell agree 0 7
+> hell always 0 10
+> hell and 16 0
+> hell are 33 0
+> hell arrive 0 20
+> hell ask 0 20
+> hell attend 0 5
+> hell away 6 0
+> hell be 0 585
+> hell become 0 6
+> hell buy 0 21
+> hell call 0 17
+> hell catch 0 6
+> hell certainly 0 6
+> hell check 0 7
+> hell come 0 132
+> hell definitely 0 11
+> hell did 16 0
+> hell die 0 16
+> hell do 17 280
+> hell does 9 0
+> hell drive 0 8
+> hell eat 0 16
+> hell eventually 0 7
+> hell ever 0 17
+> hell find 0 32
+> hell finish 0 7
+> hell fix 0 5
+> hell for 15 0
+> hell freezes 6 0
+> hell get 0 105
+> hell give 0 21
+> hell go 0 82
+> hell has 5 0
+> hell have 10 80
+> hell help 0 45
+> hell hurt 0 10
+> hell i 6 0
+> hell is 92 0
+> hell join 0 6
+> hell just 2 6
+> hell keep 0 8
+> hell kill 0 13
+> hell know 0 5
+> hell laugh 0 5
+> hell leave 0 30
+> hell like 1 14
+> hell likely 0 12
+> hell listen 0 5
+> hell look 0 5
+> hell lose 0 8
+> hell make 0 22
+> hell miss 0 12
+> hell need 0 34
+> hell never 0 144
+> hell no 5 0
+> hell not 1 4
+> hell of 37 0
+> hell on 5 0
+> hell only 1 7
+> hell or 9 0
+> hell out 49 0
+> hell pass 0 18
+> hell pay 0 22
+> hell phone 0 6
+> hell pick 0 7
+> hell play 0 10
+> hell probably 0 69
+> hell quit 0 7
+> hell regret 0 14
+> hell return 0 8
+> hell say 0 7
+> hell see 0 7
+> hell show 0 7
+> hell sing 0 9
+> hell soon 0 9
+> hell spend 0 6
+> hell stay 0 24
+> hell stop 0 6
+> hell study 0 7
+> hell succeed 0 17
+> hell take 0 33
+> hell talk 0 9
+> hell teach 0 7
+> hell tell 0 20
+> hell than 8 0
+> hell think 0 6
+> hell to 8 0
+> hell try 0 45
+> hell understand 0 5
+> hell up 5 0
+> hell use 0 5
+> hell visit 0 13
+> hell wait 0 31
+> hell was 12 0
+> hell wash 0 8
+> hell were 5 0
+> hell win 0 45
+> hell with 30 0
+> hell work 0 5
+> hell write 0 6
+> id . 117 1
+> id accept 0 9
+> id advise 0 52
+> id agree 0 10
+> id almost 0 5
+> id already 0 35
+> id also 0 15
+> id always 0 10
+> id appreciate 0 69
+> id ask 0 30
+> id asked 0 16
+> id avoid 0 5
+> id be 0 917
+> id become 0 6
+> id been 0 163
+> id behave 0 6
+> id better 0 309
+> id bought 0 23
+> id broken 0 6
+> id brought 0 12
+> id buy 0 75
+> id call 0 16
+> id called 0 10
+> id card 25 0
+> id cards 6 0
+> id change 0 12
+> id changed 0 8
+> id check 0 6
+> id come 0 26
+> id completely 0 5
+> id consider 0 11
+> id definitely 0 28
+> id die 0 16
+> id do 0 343
+> id done 0 88
+> id drop 0 19
+> id eat 0 9
+> id eaten 0 10
+> id enjoy 0 28
+> id ever 0 129
+> id expect 0 10
+> id expected 0 37
+> id feel 0 26
+> id find 0 44
+> id finish 0 6
+> id follow 0 7
+> id forgotten 0 50
+> id found 0 9
+> id get 0 70
+> id give 0 46
+> id given 0 10
+> id gladly 0 13
+> id go 0 154
+> id gone 0 20
+> id gotten 0 9
+> id guess 0 6
+> id had 0 123
+> id hang 0 6
+> id hardly 0 11
+> id hate 0 35
+> id have 0 300
+> id heard 0 10
+> id help 0 98
+> id hidden 0 6
+> id hire 0 6
+> id hoped 0 62
+> id intended 0 6
+> id just 0 53
+> id kill 0 14
+> id know 0 15
+> id known 0 177
+> id learned 0 6
+> id leave 0 29
+> id left 0 25
+> id lend 0 13
+> id let 0 24
+> id like 0 3972
+> id listen 0 8
+> id locked 0 5
+> id look 0 18
+> id lose 0 5
+> id lost 0 48
+> id love 0 303
+> id made 0 17
+> id make 0 30
+> id married 0 6
+> id meet 0 19
+> id met 0 6
+> id mind 0 12
+> id much 0 9
+> id need 0 11
+> id never 0 616
+> id notice 0 8
+> id noticed 0 6
+> id only 0 17
+> id pay 0 7
+> id pick 0 5
+> id planned 0 25
+> id play 0 5
+> id prefer 0 157
+> id probably 0 32
+> id promised 0 9
+> id put 0 12
+> id quit 0 7
+> id rather 0 694
+> id read 0 9
+> id really 0 147
+> id recommend 0 25
+> id refuse 0 11
+> id regret 0 11
+> id remembered 0 6
+> id say 0 92
+> id see 0 47
+> id seen 0 38
+> id slept 0 9
+> id spend 0 7
+> id spent 0 9
+> id stay 0 40
+> id stayed 0 11
+> id still 0 18
+> id stop 0 14
+> id studied 0 19
+> id study 0 8
+> id suggest 0 53
+> id sure 0 10
+> id surprise 0 9
+> id take 0 38
+> id taken 0 7
+> id talk 0 6
+> id tell 0 25
+> id think 0 27
+> id thought 0 34
+> id to 5 0
+> id told 0 15
+> id travel 0 5
+> id tried 0 8
+> id trust 0 11
+> id try 0 25
+> id understand 0 13
+> id use 0 9
+> id very 0 13
+> id visit 0 10
+> id visited 0 6
+> id wait 0 33
+> id walk 0 6
+> id want 0 62
+> id wanted 0 24
+> id win 0 10
+> id won 0 9
+> id worked 0 6
+> id written 0 5
+> ill . 861 0
+> ill accept 0 12
+> ill accompany 0 11
+> ill actually 0 7
+> ill add 0 13
+> ill admit 0 13
+> ill again 4 1
+> ill alert 0 5
+> ill allow 0 14
+> ill also 0 5
+> ill always 0 117
+> ill and 23 0
+> ill answer 0 30
+> ill apologize 0 11
+> ill arrange 0 14
+> ill arrive 0 26
+> ill ask 0 257
+> ill at 27 0
+> ill attend 0 8
+> ill be 0 2691
+> ill beat 0 11
+> ill begin 0 7
+> ill believe 0 6
+> ill bet 0 44
+> ill bite 0 7
+> ill blame 0 5
+> ill blow 0 6
+> ill boil 0 5
+> ill break 0 11
+> ill bring 0 98
+> ill build 0 5
+> ill buy 0 289
+> ill call 0 391
+> ill carry 0 16
+> ill catch 0 35
+> ill certainly 0 21
+> ill change 0 22
+> ill check 0 57
+> ill choose 0 5
+> ill clean 0 27
+> ill come 0 340
+> ill consider 0 7
+> ill consult 0 6
+> ill contact 0 11
+> ill continue 0 19
+> ill cook 0 26
+> ill count 0 7
+> ill cover 0 5
+> ill cry 0 8
+> ill cut 0 14
+> ill dance 0 12
+> ill deal 0 38
+> ill decide 0 14
+> ill definitely 0 44
+> ill deliver 0 5
+> ill demonstrate 0 8
+> ill destroy 0 5
+> ill die 0 29
+> ill discuss 0 10
+> ill do 0 914
+> ill drink 0 13
+> ill drive 0 55
+> ill drop 0 22
+> ill eat 0 90
+> ill effects 5 0
+> ill email 0 8
+> ill enjoy 0 13
+> ill even 0 5
+> ill eventually 0 10
+> ill ever 1 96
+> ill expect 0 6
+> ill explain 0 67
+> ill feed 0 6
+> ill feel 0 10
+> ill fight 0 8
+> ill figure 0 15
+> ill fill 0 5
+> ill find 0 144
+> ill finish 0 45
+> ill fire 0 14
+> ill fix 0 41
+> ill fly 0 8
+> ill follow 0 38
+> ill for 29 0
+> ill forget 0 5
+> ill forgive 0 11
+> ill fuck 0 6
+> ill get 0 605
+> ill give 0 555
+> ill gladly 0 7
+> ill go 0 890
+> ill grab 0 19
+> ill graduate 0 7
+> ill guard 0 5
+> ill handle 0 21
+> ill hang 0 13
+> ill have 0 685
+> ill health 15 0
+> ill help 0 270
+> ill hide 0 6
+> ill hire 0 12
+> ill hit 0 10
+> ill hold 0 16
+> ill in 41 0
+> ill inform 0 7
+> ill introduce 0 27
+> ill invite 0 9
+> ill is 5 0
+> ill join 0 17
+> ill jump 0 5
+> ill just 0 127
+> ill keep 0 127
+> ill kick 0 10
+> ill kill 0 73
+> ill kiss 0 9
+> ill knock 0 9
+> ill know 0 20
+> ill last 8 0
+> ill learn 0 6
+> ill leave 0 167
+> ill lend 0 80
+> ill let 0 315
+> ill light 0 5
+> ill like 0 8
+> ill likely 0 19
+> ill listen 0 13
+> ill live 0 15
+> ill loan 0 8
+> ill look 0 81
+> ill lose 0 20
+> ill love 0 16
+> ill mail 0 8
+> ill make 0 336
+> ill manage 0 20
+> ill marry 0 15
+> ill meet 0 163
+> ill mention 0 9
+> ill miss 0 83
+> ill move 0 7
+> ill need 0 130
+> ill never 0 730
+> ill not 0 13
+> ill notify 0 8
+> ill now 5 7
+> ill of 84 0
+> ill offer 0 6
+> ill on 6 0
+> ill only 0 53
+> ill open 0 12
+> ill order 0 17
+> ill paint 0 8
+> ill pass 0 32
+> ill pay 0 120
+> ill people 7 0
+> ill phone 0 64
+> ill pick 0 77
+> ill play 0 22
+> ill pop 0 7
+> ill pray 0 8
+> ill prepare 0 8
+> ill pretend 0 9
+> ill probably 0 125
+> ill protect 0 16
+> ill prove 0 13
+> ill put 0 88
+> ill quit 0 9
+> ill race 0 6
+> ill read 0 32
+> ill really 0 11
+> ill regret 0 7
+> ill remain 0 9
+> ill remember 0 27
+> ill remind 0 7
+> ill replace 0 5
+> ill report 0 7
+> ill return 0 44
+> ill ride 0 12
+> ill ring 0 53
+> ill rip 0 8
+> ill run 0 17
+> ill save 0 26
+> ill say 0 33
+> ill scratch 0 6
+> ill scream 0 7
+> ill see 0 420
+> ill sell 0 12
+> ill send 0 104
+> ill set 0 18
+> ill settle 0 5
+> ill shoot 0 22
+> ill show 0 169
+> ill shut 0 8
+> ill sign 0 8
+> ill since 8 0
+> ill sing 0 15
+> ill sit 0 21
+> ill sleep 0 29
+> ill solve 0 8
+> ill soon 0 12
+> ill speak 0 42
+> ill spend 0 25
+> ill stand 0 25
+> ill start 0 50
+> ill stay 0 257
+> ill stick 0 18
+> ill still 0 23
+> ill stop 0 71
+> ill study 0 26
+> ill support 0 14
+> ill surprise 0 5
+> ill swim 0 7
+> ill take 0 588
+> ill talk 0 121
+> ill teach 0 68
+> ill tell 0 557
+> ill text 0 12
+> ill thank 0 11
+> ill that 8 0
+> ill think 0 36
+> ill throw 0 18
+> ill translate 0 7
+> ill travel 0 7
+> ill treat 0 12
+> ill try 0 436
+> ill turn 0 29
+> ill understand 0 8
+> ill use 0 16
+> ill visit 0 64
+> ill vote 0 5
+> ill vouch 0 5
+> ill wait 0 172
+> ill wake 0 7
+> ill walk 0 30
+> ill want 0 5
+> ill warn 0 5
+> ill wash 0 34
+> ill watch 0 25
+> ill wear 0 8
+> ill will 6 0
+> ill win 0 29
+> ill with 27 0
+> ill work 0 31
+> ill write 0 91
+> its . 65 130
+> its a 0 4356
+> its ability 13 0
+> its about 0 285
+> its absolutely 0 48
+> its absurd 0 6
+> its acceptable 0 6
+> its actual 4 1
+> its actually 1 49
+> its adorable 0 6
+> its advantages 15 0
+> its advisable 0 5
+> its after 0 6
+> its against 0 18
+> its agricultural 7 0
+> its alive 0 5
+> its all 0 499
+> its allies 9 0
+> its almost 2 176
+> its already 0 236
+> its alright 0 18
+> its also 0 53
+> its always 0 168
+> its amazing 0 54
+> its an 0 506
+> its ancient 8 1
+> its annoying 0 16
+> its annual 9 0
+> its another 0 14
+> its any 0 9
+> its anybody's 0 7
+> its anything 0 9
+> its appearance 5 0
+> its appropriate 0 12
+> its april 0 6
+> its army 6 0
+> its as 0 116
+> its astonishing 0 5
+> its at 0 20
+> its atmosphere 12 0
+> its automatic 4 1
+> its autumn 0 14
+> its awful 0 11
+> its awfully 0 12
+> its axis 23 0
+> its back 15 10
+> its bad 4 53
+> its banks 12 0
+> its basically 0 7
+> its beaches 5 0
+> its beak 5 0
+> its beautiful 11 23
+> its beauty 18 0
+> its because 0 113
+> its become 0 37
+> its becoming 0 9
+> its bed 3 2
+> its bedtime 0 13
+> its been 0 1001
+> its beginning 0 11
+> its being 4 14
+> its below 0 6
+> its berber 2 12
+> its best 25 134
+> its better 3 318
+> its beyond 0 19
+> its big 9 11
+> its bigger 0 11
+> its birth 6 0
+> its black 5 3
+> its blowing 0 8
+> its blue 4 5
+> its body 22 0
+> its boiling 1 8
+> its border 6 0
+> its borders 29 0
+> its boring 0 14
+> its both 0 10
+> its bound 0 10
+> its brain 5 0
+> its branches 8 0
+> its brass 0 5
+> its broken 0 18
+> its bureaucracy 5 0
+> its burning 0 5
+> its burrow 14 0
+> its business 18 2
+> its by 1 7
+> its cage 27 0
+> its calf 5 0
+> its called 0 61
+> its capital 23 0
+> its carbon 5 1
+> its case 13 0
+> its certain 0 7
+> its certainly 0 23
+> its changed 0 5
+> its cheap 2 25
+> its cheaper 0 23
+> its cherry 5 0
+> its children 7 0
+> its chilly 0 17
+> its christmas 1 12
+> its citizens 21 0
+> its claws 11 0
+> its clean 0 5
+> its clear 0 136
+> its clearly 0 9
+> its close 2 18
+> its closed 0 13
+> its closest 4 1
+> its cloudy 0 17
+> its cold 4 221
+> its colder 0 10
+> its colonial 5 0
+> its color 14 0
+> its colour 5 0
+> its comfortable 1 4
+> its coming 0 19
+> its common 1 27
+> its complete 1 4
+> its completely 0 58
+> its complicated 0 19
+> its consequences 9 0
+> its considered 0 8
+> its contents 22 0
+> its convenient 2 20
+> its cool 1 26
+> its core 10 0
+> its correct 0 12
+> its cost 8 1
+> its course 23 0
+> its couscous 1 6
+> its cover 11 0
+> its cracked 1 12
+> its crazy 0 16
+> its creator 6 0
+> its creepy 0 7
+> its critical 2 5
+> its crucial 1 16
+> its cruel 0 5
+> its cultural 10 0
+> its culture 7 0
+> its currency 13 0
+> its current 10 0
+> its customary 0 7
+> its cute 1 7
+> its dangerous 0 151
+> its dark 4 24
+> its day 4 4
+> its days 1 4
+> its dead 0 12
+> its deadly 3 2
+> its debt 9 0
+> its decided 0 7
+> its decision 6 2
+> its deep 1 4
+> its definitely 0 47
+> its delicate 2 8
+> its delicious 2 26
+> its depth 5 0
+> its desert 10 0
+> its destination 9 0
+> its development 9 0
+> its different 2 20
+> its difficult 0 258
+> its dirty 0 7
+> its disgusting 0 11
+> its distinctive 5 1
+> its doable 0 7
+> its doing 0 5
+> its done 0 84
+> its doors 13 0
+> its double 1 4
+> its doubtful 0 26
+> its down 0 10
+> its driving 2 10
+> its dry 0 12
+> its due 2 5
+> its dung 13 0
+> its early 4 8
+> its easier 0 113
+> its easy 1 271
+> its economic 55 0
+> its economy 113 0
+> its education 4 1
+> its educational 7 0
+> its effectiveness 6 0
+> its effects 6 0
+> its eggs 12 1
+> its eight 3 10
+> its either 0 14
+> its electricity 8 0
+> its eleven 0 9
+> its embarrassing 0 12
+> its employees 18 0
+> its empty 2 4
+> its end 21 0
+> its enemies 14 0
+> its energy 13 0
+> its english 7 2
+> its enough 0 42
+> its entire 6 0
+> its entirely 0 22
+> its entirety 12 0
+> its environment 10 0
+> its environmental 7 0
+> its essential 4 32
+> its estimated 0 8
+> its ethical 1 4
+> its even 0 36
+> its everything 0 11
+> its evident 0 12
+> its exactly 0 30
+> its exciting 0 5
+> its existence 14 0
+> its expected 1 4
+> its expensive 0 19
+> its exports 10 0
+> its extremely 0 32
+> its eyes 15 0
+> its face 7 0
+> its fair 7 20
+> its fairly 0 11
+> its fall 0 6
+> its famous 2 4
+> its fantastic 0 5
+> its far 1 27
+> its fascinating 0 7
+> its faster 0 6
+> its feasible 0 6
+> its feathers 7 0
+> its feet 10 0
+> its filled 0 6
+> its final 13 1
+> its finally 0 22
+> its financial 9 0
+> its fine 1 80
+> its finished 0 10
+> its first 57 3
+> its five 2 24
+> its flavor 7 0
+> its foggy 0 12
+> its food 7 2
+> its foolish 0 8
+> its for 0 86
+> its forbidden 0 24
+> its foreign 12 0
+> its former 12 0
+> its foundation 5 0
+> its foundations 6 0
+> its four 6 14
+> its fragile 1 4
+> its free 3 30
+> its freezing 1 36
+> its french 0 8
+> its fresh 2 5
+> its friday 0 20
+> its from 0 25
+> its frozen 1 5
+> its fruit 10 1
+> its fruits 5 0
+> its frustrating 0 6
+> its full 7 27
+> its fun 2 83
+> its funny 0 58
+> its further 1 4
+> its game 2 4
+> its gas 5 0
+> its gdp 9 0
+> its getting 0 188
+> its giant 5 0
+> its global 7 0
+> its god's 0 5
+> its going 0 853
+> its gone 0 30
+> its gonna 1 34
+> its good 10 314
+> its got 0 43
+> its gotten 0 15
+> its government 6 0
+> its gradually 0 6
+> its grammatically 0 10
+> its gravity 5 1
+> its great 6 79
+> its greatest 7 0
+> its green 4 6
+> its greenhouse 7 0
+> its growing 6 6
+> its growth 10 0
+> its half 1 31
+> its halloween 0 10
+> its hanging 1 5
+> its happened 0 16
+> its happening 0 28
+> its hard 1 676
+> its harder 0 18
+> its hardly 0 15
+> its head 60 0
+> its headquarters 5 0
+> its health 7 0
+> its healthy 0 15
+> its heavy 3 6
+> its helpful 0 6
+> its her 0 54
+> its here 0 15
+> its hidden 1 4
+> its hiding 5 1
+> its high 14 37
+> its highest 12 0
+> its highly 1 86
+> its hilarious 0 6
+> its him 0 28
+> its hind 13 0
+> its hinges 8 0
+> its his 0 81
+> its historical 4 1
+> its history 22 2
+> its holster 5 0
+> its home 12 1
+> its hopeless 0 7
+> its horrible 2 4
+> its host 5 0
+> its hot 2 121
+> its hotter 0 7
+> its how 0 19
+> its huge 7 5
+> its human 9 5
+> its hump 4 1
+> its icy 2 4
+> its ideal 0 6
+> its illegal 2 33
+> its image 6 0
+> its imperative 0 10
+> its impolite 0 6
+> its importance 10 0
+> its important 1 511
+> its impossible 0 212
+> its in 0 159
+> its incorrect 0 6
+> its incredible 0 19
+> its incredibly 0 12
+> its independence 92 1
+> its inevitable 0 11
+> its influence 5 0
+> its infrastructure 18 0
+> its inhabitants 16 0
+> its intended 10 1
+> its interesting 0 46
+> its interests 5 0
+> its internal 5 0
+> its investments 5 0
+> its irrelevant 0 5
+> its job 6 0
+> its john 0 8
+> its journey 9 0
+> its just 0 713
+> its kabyle 2 3
+> its kennel 5 0
+> its kernel 5 0
+> its kind 32 75
+> its knees 5 0
+> its land 8 0
+> its language 7 0
+> its large 11 5
+> its largest 8 0
+> its last 15 0
+> its late 2 49
+> its laws 7 0
+> its leaves 12 0
+> its legal 1 12
+> its legs 12 0
+> its length 5 0
+> its less 0 13
+> its life 14 2
+> its light 7 4
+> its lights 10 0
+> its like 1 275
+> its likely 0 111
+> its limit 5 0
+> its limits 8 0
+> its literally 0 6
+> its little 2 10
+> its loaded 0 6
+> its located 0 9
+> its location 5 0
+> its locked 0 7
+> its long 10 5
+> its looking 0 5
+> its love 2 9
+> its lovely 1 5
+> its low 5 0
+> its lowest 7 0
+> its luster 5 1
+> its made 0 34
+> its magic 5 2
+> its magnetic 4 1
+> its maiden 5 0
+> its main 7 0
+> its making 0 11
+> its mandatory 0 6
+> its manufacturing 6 0
+> its many 10 1
+> its margarine 0 5
+> its mark 7 0
+> its market 5 1
+> its markets 5 0
+> its mary 0 17
+> its mary's 0 6
+> its mass 4 1
+> its massive 4 2
+> its master 15 0
+> its me 0 93
+> its meaning 18 0
+> its meant 0 12
+> its members 10 0
+> its merely 0 5
+> its middle 2 3
+> its midnight 0 5
+> its military 23 0
+> its mind 4 4
+> its mine 0 49
+> its minus 0 5
+> its miserable 0 5
+> its misery 8 0
+> its mission 8 0
+> its monday 0 18
+> its money 6 3
+> its moons 7 0
+> its more 4 130
+> its morning 1 16
+> its most 17 6
+> its mostly 0 12
+> its mother 26 0
+> its mother's 9 1
+> its mouth 18 0
+> its moving 0 6
+> its much 1 62
+> its museums 5 0
+> its music 5 3
+> its my 0 404
+> its name 57 0
+> its national 20 3
+> its natural 25 21
+> its nature 5 0
+> its near 0 5
+> its nearly 0 25
+> its necessary 0 125
+> its neck 20 2
+> its neighbor 7 0
+> its neighbors 12 0
+> its neither 0 11
+> its nest 17 0
+> its never 0 82
+> its new 24 8
+> its next 23 8
+> its nice 0 181
+> its night 0 13
+> its nine 1 7
+> its no 1 249
+> its nobody's 0 5
+> its noisy 0 6
+> its none 0 30
+> its nonsense 0 5
+> its normal 6 57
+> its nose 6 0
+> its not 0 3624
+> its nothing 0 97
+> its now 1 103
+> its nuclear 8 0
+> its obvious 0 193
+> its obviously 0 20
+> its october 0 8
+> its odd 1 13
+> its of 0 10
+> its official 7 7
+> its often 1 29
+> its oil 41 0
+> its ok 0 248
+> its okay 0 82
+> its old 12 8
+> its on 0 102
+> its one 3 115
+> its only 3 231
+> its open 3 13
+> its orbit 10 0
+> its origin 13 0
+> its original 17 0
+> its origins 5 0
+> its our 0 80
+> its out 0 26
+> its outside 1 4
+> its over 0 113
+> its own 410 1
+> its owner 39 0
+> its painful 2 12
+> its part 0 20
+> its past 5 21
+> its path 20 0
+> its paws 6 0
+> its peak 20 1
+> its people 26 7
+> its perfect 1 11
+> its perfectly 0 22
+> its personal 1 7
+> its pitch 0 14
+> its place 49 1
+> its pleasant 1 6
+> its pointless 0 22
+> its political 14 0
+> its popular 1 8
+> its population 18 0
+> its position 6 0
+> its possible 1 267
+> its pouring 0 17
+> its power 18 0
+> its predecessor 8 0
+> its preferable 0 8
+> its presence 9 0
+> its present 8 0
+> its pretty 0 143
+> its previous 6 0
+> its prey 20 0
+> its price 18 0
+> its prices 5 0
+> its private 3 3
+> its probably 0 188
+> its problems 7 0
+> its production 7 0
+> its products 15 0
+> its prohibited 0 8
+> its public 13 3
+> its published 0 5
+> its pure 1 10
+> its purely 0 6
+> its purple 4 1
+> its purpose 7 0
+> its quarter 0 15
+> its quiet 1 20
+> its quite 0 186
+> its rained 0 7
+> its raining 0 260
+> its rainy 0 9
+> its rare 0 18
+> its rarely 0 6
+> its rather 0 40
+> its ready 2 12
+> its real 1 23
+> its really 1 430
+> its reasonable 0 10
+> its recommended 0 7
+> its red 2 7
+> its regional 6 0
+> its relations 8 0
+> its relationship 5 0
+> its relatively 0 6
+> its reliance 6 0
+> its renewable 5 0
+> its reputation 6 0
+> its resources 12 0
+> its rich 12 0
+> its ridiculous 0 10
+> its right 1 44
+> its risky 0 10
+> its role 5 0
+> its roots 15 0
+> its rubbish 0 5
+> its rude 0 30
+> its rules 7 0
+> its rumored 0 10
+> its sad 0 33
+> its safe 0 84
+> its safer 0 11
+> its said 0 57
+> its sami 0 5
+> its saturday 0 10
+> its scary 1 12
+> its scenic 5 0
+> its second 9 5
+> its secrets 10 0
+> its serious 0 9
+> its shadow 6 0
+> its shameful 0 7
+> its sharp 2 3
+> its sheath 6 0
+> its shit 0 5
+> its shocking 0 5
+> its short 1 4
+> its side 23 0
+> its significance 5 0
+> its silly 0 13
+> its similar 0 5
+> its simple 2 22
+> its simplicity 8 0
+> its simply 0 23
+> its siren 6 0
+> its six 1 10
+> its size 5 0
+> its skin 10 0
+> its slightly 0 6
+> its slippery 1 16
+> its slow 3 13
+> its small 3 10
+> its snow 1 4
+> its snowed 0 6
+> its snowing 0 75
+> its so 0 327
+> its soft 3 6
+> its solar 5 0
+> its some 0 10
+> its something 0 102
+> its sometimes 0 10
+> its somewhat 0 6
+> its somewhere 0 6
+> its song 6 0
+> its sort 0 13
+> its soul 5 0
+> its source 10 0
+> its southern 6 0
+> its sovereignty 8 0
+> its space 5 0
+> its speakers 8 0
+> its special 3 2
+> its speed 5 0
+> its spending 6 0
+> its spicy 1 5
+> its spoken 0 10
+> its spots 9 0
+> its spring 1 11
+> its started 0 11
+> its starting 0 43
+> its state 10 0
+> its still 0 275
+> its stopped 0 14
+> its strange 5 92
+> its strategic 6 0
+> its strength 11 0
+> its stuffy 0 5
+> its stupid 0 12
+> its such 0 62
+> its suddenly 0 5
+> its summer 2 21
+> its sunday 0 5
+> its sunny 0 33
+> its super 1 10
+> its support 6 0
+> its supposed 1 65
+> its sure 0 5
+> its surface 31 0
+> its surprising 0 18
+> its surroundings 14 0
+> its survival 5 1
+> its sweet 2 4
+> its symbol 14 0
+> its tail 63 0
+> its taken 0 11
+> its taking 0 12
+> its target 5 0
+> its taste 9 0
+> its tax 5 7
+> its technically 0 7
+> its teeming 0 7
+> its teeth 15 0
+> its temperature 7 0
+> its tempting 0 5
+> its ten 0 28
+> its terrible 0 8
+> its terribly 0 15
+> its territorial 5 0
+> its territory 21 0
+> its thanks 0 6
+> its that 0 59
+> its the 0 933
+> its their 0 40
+> its them 0 6
+> its there 0 12
+> its thirty 0 19
+> its this 0 22
+> its three 3 28
+> its throat 5 0
+> its thundering 0 6
+> its thursday 0 6
+> its ties 6 0
+> its time 15 988
+> its to 0 23
+> its today 0 5
+> its toll 5 0
+> its tom 0 101
+> its tom's 0 115
+> its tomato 0 5
+> its too 0 753
+> its top 7 2
+> its totally 0 29
+> its tough 0 30
+> its tourism 8 0
+> its trade 6 0
+> its traditional 5 1
+> its translation 5 0
+> its troops 11 0
+> its true 8 250
+> its truly 0 17
+> its twelve 1 4
+> its twenty 1 11
+> its two 7 25
+> its ugly 3 4
+> its unacceptable 0 5
+> its unbelievable 0 11
+> its uncertain 0 8
+> its unclear 0 24
+> its under 0 6
+> its understandable 0 7
+> its unethical 0 6
+> its unfair 1 14
+> its unfortunate 1 12
+> its unique 9 4
+> its unlikely 0 163
+> its unrealistic 0 11
+> its unthinkable 0 6
+> its unusual 4 28
+> its unusually 0 5
+> its up 0 97
+> its ups 6 0
+> its urgent 0 33
+> its use 13 0
+> its used 0 5
+> its useful 0 9
+> its useless 0 43
+> its users 6 0
+> its usual 4 4
+> its usually 0 14
+> its value 29 0
+> its vast 9 0
+> its very 7 813
+> its victims 5 0
+> its vital 0 5
+> its vocabulary 6 0
+> its wake 6 0
+> its war 4 2
+> its warm 5 39
+> its warmer 0 7
+> its water 9 6
+> its way 140 48
+> its weakest 11 0
+> its weapons 5 0
+> its web 6 0
+> its wednesday 0 8
+> its weight 18 0
+> its weird 1 21
+> its well 1 22
+> its wet 0 6
+> its what 0 105
+> its when 0 6
+> its where 0 20
+> its white 1 4
+> its wild 1 4
+> its windy 0 16
+> its wings 32 0
+> its winter 0 8
+> its wise 0 16
+> its with 0 6
+> its wonderful 3 20
+> its words 5 0
+> its work 5 2
+> its workers 11 0
+> its workforce 6 0
+> its working 0 21
+> its worse 0 14
+> its worst 14 0
+> its worth 2 146
+> its worthwhile 1 8
+> its written 0 43
+> its wrong 0 56
+> its yanni 0 6
+> its yanni's 0 7
+> its you 0 101
+> its young 13 0
+> its your 0 246
+> its yours 0 23
+> its ziri 0 5
+> its ziri's 0 13
+> lets agree 0 7
+> lets all 0 87
+> lets anyone 5 0
+> lets approach 0 5
+> lets ask 0 90
+> lets assume 0 36
+> lets be 0 105
+> lets begin 0 42
+> lets break 0 14
+> lets bring 0 5
+> lets build 0 17
+> lets buy 0 66
+> lets call 0 54
+> lets cancel 0 5
+> lets catch 0 11
+> lets celebrate 0 13
+> lets change 0 20
+> lets chat 0 6
+> lets check 0 35
+> lets clean 0 12
+> lets clear 0 8
+> lets come 0 13
+> lets compare 0 7
+> lets concentrate 0 7
+> lets consider 0 12
+> lets continue 0 25
+> lets cook 0 5
+> lets cross 0 15
+> lets cut 0 16
+> lets dance 0 19
+> lets decide 0 11
+> lets discuss 0 56
+> lets ditch 0 10
+> lets do 0 253
+> lets drink 0 100
+> lets drive 0 10
+> lets drop 0 13
+> lets eat 0 165
+> lets end 0 17
+> lets enjoy 0 12
+> lets examine 0 6
+> lets exchange 0 6
+> lets explore 0 6
+> lets face 0 16
+> lets feed 0 13
+> lets figure 0 9
+> lets find 0 218
+> lets finish 0 29
+> lets fix 0 6
+> lets focus 0 15
+> lets follow 0 9
+> lets forget 0 50
+> lets get 0 538
+> lets give 0 106
+> lets go 2 1190
+> lets grab 0 15
+> lets hang 0 10
+> lets have 1 226
+> lets head 0 13
+> lets hear 0 24
+> lets help 0 17
+> lets her 7 0
+> lets hide 0 10
+> lets hire 0 7
+> lets his 19 0
+> lets hit 0 10
+> lets hope 0 305
+> lets hurry 0 19
+> lets invite 0 6
+> lets join 0 9
+> lets jump 0 6
+> lets just 2 210
+> lets keep 0 90
+> lets kiss 0 8
+> lets learn 0 38
+> lets leave 0 85
+> lets let 0 37
+> lets list 0 9
+> lets listen 0 28
+> lets live 0 5
+> lets look 0 58
+> lets make 0 178
+> lets mary 16 0
+> lets me 27 0
+> lets meet 0 132
+> lets move 0 38
+> lets never 0 13
+> lets not 0 684
+> lets only 0 5
+> lets open 0 14
+> lets order 0 33
+> lets pack 0 5
+> lets park 0 6
+> lets pay 0 6
+> lets pick 0 14
+> lets plan 0 7
+> lets plant 0 5
+> lets play 0 133
+> lets pool 0 5
+> lets practice 0 6
+> lets pray 0 11
+> lets pretend 0 29
+> lets put 0 61
+> lets quit 0 6
+> lets read 0 13
+> lets relax 0 5
+> lets remember 0 8
+> lets rent 0 12
+> lets rest 0 17
+> lets return 0 9
+> lets review 0 5
+> lets ride 0 6
+> lets roll 0 6
+> lets run 0 14
+> lets save 0 9
+> lets say 0 30
+> lets schedule 0 5
+> lets see 0 353
+> lets send 0 12
+> lets set 0 15
+> lets settle 0 15
+> lets shake 0 5
+> lets share 0 9
+> lets sing 0 42
+> lets sit 0 99
+> lets skip 1 18
+> lets sleep 0 5
+> lets smoke 0 5
+> lets speak 0 24
+> lets spend 0 11
+> lets split 0 28
+> lets start 1 107
+> lets stay 0 61
+> lets step 0 6
+> lets stick 0 7
+> lets stop 0 83
+> lets study 0 25
+> lets suppose 0 9
+> lets swim 0 10
+> lets switch 0 8
+> lets tackle 0 5
+> lets take 0 263
+> lets talk 0 290
+> lets tell 0 14
+> lets thank 0 5
+> lets the 7 0
+> lets think 0 25
+> lets throw 0 19
+> lets try 1 230
+> lets turn 0 18
+> lets unearth 0 5
+> lets us 14 1
+> lets use 0 10
+> lets visit 0 19
+> lets wait 0 154
+> lets walk 0 43
+> lets wash 0 5
+> lets watch 0 20
+> lets welcome 0 6
+> lets work 0 20
+> lets wrap 0 8
+> lets write 0 11
+> lets you 23 0
+> shed . 89 0
+> shed a 15 1
+> shed already 0 17
+> shed also 0 16
+> shed always 0 8
+> shed any 7 0
+> shed ask 0 7
+> shed asked 0 10
+> shed be 0 513
+> shed been 0 218
+> shed borrowed 0 5
+> shed bought 0 14
+> shed buy 0 26
+> shed call 0 50
+> shed changed 0 6
+> shed clean 0 9
+> shed come 0 57
+> shed complain 0 5
+> shed consider 0 8
+> shed cried 0 8
+> shed decided 0 5
+> shed definitely 0 7
+> shed do 0 292
+> shed done 0 87
+> shed eat 0 17
+> shed eaten 0 7
+> shed ever 0 15
+> shed expected 0 10
+> shed find 0 5
+> shed fly 0 7
+> shed forgotten 0 13
+> shed found 0 10
+> shed get 0 11
+> shed given 0 5
+> shed go 0 40
+> shed gone 0 22
+> shed gotten 0 5
+> shed had 0 13
+> shed have 0 32
+> shed help 0 111
+> shed hurt 0 9
+> shed just 0 14
+> shed kill 0 9
+> shed known 0 14
+> shed leave 0 19
+> shed left 0 8
+> shed lied 0 16
+> shed light 9 0
+> shed like 0 112
+> shed likely 0 18
+> shed look 0 17
+> shed lost 0 26
+> shed love 0 16
+> shed made 0 19
+> shed meet 0 7
+> shed met 0 5
+> shed never 0 212
+> shed only 0 11
+> shed parked 0 7
+> shed pay 0 15
+> shed planned 0 16
+> shed prefer 0 10
+> shed probably 0 16
+> shed put 0 8
+> shed quit 0 10
+> shed rather 0 69
+> shed said 0 8
+> shed say 0 8
+> shed see 0 8
+> shed seen 0 12
+> shed sing 0 6
+> shed some 7 0
+> shed sort 0 8
+> shed spent 0 11
+> shed stay 0 10
+> shed stolen 0 9
+> shed study 0 8
+> shed take 0 13
+> shed talk 0 7
+> shed tears 16 0
+> shed their 11 0
+> shed think 0 6
+> shed told 0 8
+> shed tried 0 7
+> shed try 0 57
+> shed visit 0 9
+> shed vote 0 5
+> shed wait 0 35
+> shed walk 0 9
+> shed wanted 0 12
+> shed win 0 41
+> shed won 0 9
+> shell . 53 0
+> shell agree 0 6
+> shell always 0 5
+> shell and 5 0
+> shell ask 0 11
+> shell be 0 249
+> shell buy 0 9
+> shell call 0 11
+> shell check 0 6
+> shell come 0 53
+> shell die 0 10
+> shell do 0 213
+> shell ever 0 7
+> shell find 0 10
+> shell get 0 41
+> shell give 0 18
+> shell go 0 40
+> shell have 0 50
+> shell help 0 32
+> shell hurt 0 5
+> shell keep 0 5
+> shell kill 0 6
+> shell laugh 0 5
+> shell leave 0 14
+> shell like 2 17
+> shell likely 0 9
+> shell make 0 10
+> shell meet 0 7
+> shell need 0 14
+> shell never 0 85
+> shell of 15 0
+> shell only 0 7
+> shell out 5 0
+> shell pass 0 6
+> shell pay 0 8
+> shell pick 0 6
+> shell probably 0 45
+> shell quit 0 7
+> shell say 0 6
+> shell see 0 7
+> shell sing 0 7
+> shell stay 0 9
+> shell study 0 5
+> shell succeed 0 9
+> shell take 0 13
+> shell talk 0 7
+> shell tell 0 13
+> shell try 0 35
+> shell visit 0 13
+> shell wait 0 20
+> shell win 0 29
+> wed agree 0 5
+> wed agreed 0 7
+> wed all 0 16
+> wed already 0 7
+> wed arrived 0 5
+> wed asked 0 14
+> wed be 0 122
+> wed been 0 12
+> wed better 0 265
+> wed both 0 8
+> wed do 0 45
+> wed done 0 9
+> wed find 0 20
+> wed get 0 16
+> wed go 0 7
+> wed gone 0 10
+> wed had 0 6
+> wed have 0 50
+> wed help 0 14
+> wed hoped 0 20
+> wed invited 0 15
+> wed known 0 5
+> wed left 0 5
+> wed like 0 120
+> wed love 0 11
+> wed need 0 13
+> wed never 0 23
+> wed only 0 7
+> wed probably 0 5
+> wed see 0 6
+> wed stayed 0 7
+> wed still 0 5
+> wed visit 0 5
+> wed wanted 0 5
+> wed win 0 7
+> well . 8713 0
+> well above 5 0
+> well acquainted 18 0
+> well after 11 0
+> well again 17 0
+> well ahead 5 0
+> well all 4 67
+> well always 0 28
+> well and 78 0
+> well arrive 0 17
+> well as 1383 0
+> well ask 5 17
+> well at 98 0
+> well attended 6 0
+> well aware 54 0
+> well be 76 715
+> well because 19 0
+> well before 18 0
+> well begin 8 21
+> well behaved 16 0
+> well being 6 0
+> well below 6 0
+> well beyond 7 0
+> well both 1 4
+> well bring 0 12
+> well built 6 0
+> well but 14 0
+> well buy 0 16
+> well by 14 0
+> well call 3 25
+> well can 13 0
+> well cared 10 0
+> well catch 1 26
+> well celebrate 0 7
+> well change 0 5
+> well check 1 6
+> well come 5 29
+> well connected 6 0
+> well consider 1 4
+> well considering 8 0
+> well contact 0 12
+> well continue 0 22
+> well convince 0 5
+> well cook 0 5
+> well cross 0 8
+> well deal 0 19
+> well decide 0 7
+> well definitely 0 16
+> well did 11 0
+> well die 4 8
+> well discuss 0 16
+> well do 58 214
+> well documented 7 0
+> well does 7 0
+> well done 58 0
+> well dressed 13 0
+> well eat 2 36
+> well educated 11 0
+> well end 1 8
+> well enjoy 3 5
+> well enough 168 0
+> well even 7 0
+> well eventually 0 5
+> well ever 0 55
+> well fed 10 0
+> well fight 0 5
+> well figure 0 18
+> well find 0 124
+> well finish 1 14
+> well fix 0 7
+> well follow 2 10
+> well for 113 0
+> well from 10 0
+> well get 18 211
+> well give 7 35
+> well go 24 208
+> well handle 0 6
+> well has 6 0
+> well have 17 458
+> well he 11 0
+> well help 1 54
+> well here 17 0
+> well hidden 10 0
+> well hold 0 6
+> well how 14 0
+> well i 17 0
+> well if 16 0
+> well in 225 1
+> well informed 5 0
+> well insulated 6 0
+> well into 11 0
+> well is 41 0
+> well just 8 54
+> well keep 6 20
+> well kill 1 12
+> well know 5 26
+> well known 121 0
+> well last 55 0
+> well lately 10 0
+> well learn 1 12
+> well leave 9 65
+> well let 0 39
+> well liked 32 0
+> well likely 0 8
+> well lit 8 0
+> well live 0 9
+> well look 3 19
+> well looked 5 0
+> well lose 0 13
+> well made 7 0
+> well maintained 5 0
+> well make 3 87
+> well manage 0 13
+> well mary 29 0
+> well meet 0 122
+> well miss 0 43
+> well move 0 7
+> well need 2 118
+> well never 2 196
+> well not 7 5
+> well now 32 1
+> well of 45 0
+> well off 51 0
+> well on 108 0
+> well only 0 6
+> well or 16 0
+> well organized 9 0
+> well out 6 0
+> well over 23 0
+> well paid 29 0
+> well past 8 0
+> well pay 0 15
+> well pick 0 10
+> well play 0 18
+> well prepared 25 0
+> well probably 0 54
+> well protect 0 5
+> well provide 0 5
+> well put 1 7
+> well reach 0 8
+> well read 4 1
+> well really 1 15
+> well received 11 0
+> well recently 8 0
+> well regret 0 7
+> well respected 14 0
+> well rested 5 0
+> well return 0 9
+> well right 6 0
+> well run 1 9
+> well said 12 0
+> well save 0 6
+> well see 1 191
+> well send 0 14
+> well set 2 8
+> well settle 0 5
+> well she 7 0
+> well show 0 8
+> well since 9 0
+> well sing 0 5
+> well sit 1 5
+> well so 17 0
+> well soon 70 25
+> well speak 1 8
+> well spend 0 5
+> well spent 11 0
+> well spoken 9 0
+> well start 7 45
+> well stay 7 47
+> well still 0 13
+> well stop 0 19
+> well study 0 6
+> well succeed 0 7
+> well suited 5 0
+> well survive 0 7
+> well take 4 103
+> well talk 5 95
+> well teach 0 5
+> well tell 15 6
+> well than 6 0
+> well that 91 0
+> well that's 8 0
+> well the 21 0
+> well then 37 2
+> well there 6 0
+> well these 5 0
+> well they 6 0
+> well think 2 7
+> well this 16 0
+> well thought 11 0
+> well throw 8 1
+> well to 69 0
+> well today 85 0
+> well together 51 0
+> well tom 16 0
+> well tonight 41 0
+> well trained 18 0
+> well travel 0 5
+> well try 2 58
+> well under 11 0
+> well until 6 0
+> well up 6 0
+> well use 1 8
+> well ventilated 6 0
+> well versed 11 0
+> well visit 0 23
+> well wait 6 40
+> well walk 2 5
+> well was 6 0
+> well watch 1 9
+> well water 11 1
+> well what 59 1
+> well when 47 0
+> well who 9 0
+> well win 3 34
+> well with 325 0
+> well without 12 0
+> well work 0 19
+> well worth 24 0
+> well write 1 4
+> well written 13 0
+> well yesterday 6 0
+> well yet 14 0
+> well you 19 0
+> were . 572 2
+> were a 856 155
+> were abducted 8 0
+> were able 399 6
+> were aboard 7 0
+> were about 74 71
+> were absent 68 0
+> were absolutely 16 2
+> were absorbed 6 0
+> were accepted 10 0
+> were accompanied 6 0
+> were accused 9 0
+> were acting 8 1
+> were active 7 1
+> were actually 20 14
+> were added 13 0
+> were adopted 33 1
+> were affected 10 0
+> were afraid 184 15
+> were after 10 2
+> were against 24 7
+> were ahead 13 6
+> were algerian 8 2
+> were alive 25 4
+> were all 483 503
+> were allergic 19 0
+> were allowed 31 6
+> were almost 50 47
+> were alone 81 16
+> were already 94 48
+> were also 53 14
+> were always 102 33
+> were amazed 12 1
+> were amazing 8 0
+> were ambidextrous 9 1
+> were americans 4 1
+> were among 21 4
+> were amused 13 1
+> were an 63 13
+> were and 10 0
+> were angrier 5 0
+> were angry 72 5
+> were annoyed 21 0
+> were annoying 5 1
+> were anticipating 0 6
+> were anxious 11 5
+> were any 16 0
+> were anything 4 2
+> were apparently 5 0
+> were appreciative 8 0
+> were apprehensive 4 1
+> were approaching 8 4
+> were approved 5 0
+> were arguing 48 0
+> were armed 12 1
+> were around 14 2
+> were arranged 5 0
+> were arrested 92 0
+> were arriving 7 1
+> were artists 6 1
+> were as 96 13
+> were ashamed 7 3
+> were asked 62 1
+> were asking 10 11
+> were asleep 69 0
+> were assaulted 5 0
+> were assigned 10 0
+> were astonished 16 1
+> were at 242 50
+> were attacked 25 0
+> were attacking 7 1
+> were attracted 7 1
+> were available 8 1
+> were average 7 0
+> were avoiding 3 5
+> were awaiting 3 2
+> were awake 21 1
+> were aware 15 7
+> were away 41 8
+> were awesome 5 0
+> were awful 6 0
+> were babies 6 0
+> were back 36 27
+> were bad 22 3
+> were badly 13 0
+> were baffled 12 1
+> were baking 0 5
+> were bare 9 0
+> were barely 7 1
+> were barking 7 0
+> were based 6 3
+> were beaten 11 0
+> were beating 8 1
+> were beautiful 16 1
+> were becoming 7 2
+> were before 18 0
+> were beginning 8 4
+> were beheaded 5 0
+> were behind 19 4
+> were being 105 45
+> were bent 6 0
+> were beside 9 1
+> were best 20 7
+> were better 34 18
+> were bewildered 7 0
+> were big 8 1
+> were bigger 9 0
+> were bitten 5 0
+> were black 9 0
+> were bleeding 8 0
+> were blocked 4 1
+> were blocking 5 0
+> were blood 4 2
+> were blooming 6 0
+> were blowing 5 0
+> were blown 8 0
+> were blue 12 1
+> were bluffing 13 0
+> were bored 39 7
+> were boring 9 0
+> were born 290 2
+> were both 666 106
+> were bound 7 5
+> were brave 4 3
+> were breaking 4 6
+> were bright 8 0
+> were brilliant 5 0
+> were broke 30 1
+> were broken 34 0
+> were brother 4 2
+> were brothers 17 9
+> were brought 22 1
+> were building 14 12
+> were built 32 0
+> were bullied 7 0
+> were buried 22 0
+> were burned 23 0
+> were burning 10 0
+> were burnt 6 0
+> were busy 129 18
+> were buying 3 16
+> were by 14 0
+> were called 36 1
+> were calling 2 5
+> were calm 8 1
+> were canadian 25 3
+> were canadians 33 8
+> were canceled 11 0
+> were cancelled 5 0
+> were capable 5 9
+> were captured 9 0
+> were careful 11 2
+> were careless 6 0
+> were carpenters 4 1
+> were carried 17 0
+> were carrying 16 2
+> were carved 5 0
+> were caught 57 1
+> were caused 7 0
+> were celebrating 8 10
+> were certain 19 1
+> were certainly 4 4
+> were changed 7 0
+> were changing 3 8
+> were chanting 6 0
+> were chased 7 0
+> were chasing 11 1
+> were chattering 5 0
+> were chatting 16 1
+> were cheating 7 0
+> were checking 1 5
+> were childhood 5 1
+> were children 80 2
+> were chilling 19 0
+> were chosen 13 1
+> were claustrophobic 8 1
+> were clean 9 1
+> were cleaning 4 6
+> were clear 13 3
+> were clearly 9 0
+> were climbing 6 0
+> were close 33 12
+> were closed 57 12
+> were closing 9 12
+> were coaches 4 1
+> were cold 48 3
+> were collecting 2 3
+> were college 6 2
+> were comfortable 10 1
+> were coming 151 56
+> were committed 4 7
+> were compelled 5 0
+> were competing 5 0
+> were completely 56 4
+> were concentrating 1 4
+> were concerned 24 13
+> were conducted 5 0
+> were confident 5 9
+> were confirmed 6 0
+> were confiscated 7 0
+> were confused 45 1
+> were confusing 5 0
+> were conservative 9 1
+> were considered 18 0
+> were considering 6 7
+> were constantly 15 4
+> were convicted 12 1
+> were convinced 14 1
+> were cooking 9 6
+> were cool 7 1
+> were correct 22 1
+> were counting 3 12
+> were cousins 7 8
+> were covered 53 0
+> were crashing 5 0
+> were crawling 5 0
+> were crazy 28 5
+> were created 21 0
+> were crossing 7 2
+> were crowded 4 1
+> were crying 45 1
+> were curious 19 3
+> were currently 0 8
+> were cursing 5 0
+> were cut 26 2
+> were cute 7 0
+> were cutting 3 6
+> were damaged 21 0
+> were dancing 49 2
+> were dark 10 0
+> were dashed 8 0
+> were dating 54 6
+> were dead 70 13
+> were deaf 6 1
+> were dealing 4 13
+> were deceived 7 0
+> were dedicated 5 1
+> were deeply 11 3
+> were defeated 15 0
+> were defending 5 0
+> were definitely 7 10
+> were delayed 11 0
+> were delicious 16 0
+> were delighted 16 7
+> were delivered 10 0
+> were denied 9 0
+> were depressed 27 1
+> were deprived 8 0
+> were designed 15 0
+> were desperate 35 5
+> were destroyed 40 0
+> were destroying 2 3
+> were detained 7 0
+> were determined 18 9
+> were devastated 4 1
+> were developed 5 0
+> were diabetic 4 1
+> were different 41 8
+> were difficult 11 0
+> were digging 4 1
+> were dirty 12 0
+> were disappointed 44 3
+> were discontented 9 0
+> were discouraged 17 0
+> were discovered 18 0
+> were discussed 5 0
+> were discussing 30 5
+> were disfiguring 5 0
+> were disgusted 12 0
+> were dismissed 10 0
+> were disorganized 5 1
+> were dispatched 6 0
+> were displeased 14 0
+> were disrespectful 8 0
+> were disrespecting 5 0
+> were dissatisfied 6 0
+> were distracted 6 0
+> were distributed 5 0
+> were divided 7 0
+> were divorced 13 2
+> were dizzy 8 1
+> were doctors 15 1
+> were dog 6 2
+> were doing 328 210
+> were done 71 47
+> were down 12 4
+> were downstairs 5 1
+> were drawn 13 0
+> were dreaming 5 3
+> were drenched 5 0
+> were dressed 10 1
+> were drinking 34 5
+> were driven 17 0
+> were driving 21 8
+> were drooling 7 0
+> were dropped 10 1
+> were drowned 5 0
+> were drunk 63 5
+> were due 10 2
+> were dying 29 10
+> were each 5 0
+> were eager 13 1
+> were early 8 2
+> were easy 13 0
+> were eaten 9 0
+> were eating 55 37
+> were eight 8 1
+> were eighteen 6 0
+> were elected 7 1
+> were embarrassed 29 0
+> were embarrassing 1 5
+> were empty 20 0
+> were encouraged 4 1
+> were enemies 6 1
+> were engaged 39 5
+> were enjoying 24 6
+> were equally 6 0
+> were established 5 0
+> were evacuated 18 0
+> were even 18 8
+> were ever 11 2
+> were everywhere 13 2
+> were evicted 9 0
+> were evil 9 0
+> were exaggerating 7 0
+> were excellent 5 0
+> were excited 41 9
+> were excluded 5 0
+> were excused 5 0
+> were executed 7 0
+> were exhausted 51 1
+> were expected 9 4
+> were expecting 49 56
+> were expelled 14 0
+> were expensive 11 0
+> were experimenting 4 1
+> were explaining 4 1
+> were exposed 12 0
+> were extremely 28 11
+> were faced 1 6
+> were facing 2 8
+> were fair 4 1
+> were falling 12 1
+> were false 5 0
+> were familiar 5 2
+> were famished 10 1
+> were famous 9 1
+> were far 15 2
+> were farmers 11 1
+> were fascinated 10 1
+> were fast 3 5
+> were fed 5 4
+> were feeling 56 4
+> were few 24 0
+> were fewer 5 0
+> were fifty 8 0
+> were fighting 59 12
+> were filled 35 3
+> were filling 2 4
+> were finally 23 21
+> were fine 26 8
+> were finished 48 13
+> were fired 47 1
+> were first 17 0
+> were fishing 6 0
+> were five 33 2
+> were fixed 8 0
+> were fixing 1 4
+> were flabbergasted 6 1
+> were flexible 4 1
+> were flirting 8 1
+> were floating 11 0
+> were flooded 8 0
+> were flowers 5 0
+> were fluent 12 0
+> were flying 35 17
+> were focused 4 1
+> were followed 8 0
+> were following 22 4
+> were fooled 6 0
+> were for 13 1
+> were forbidden 7 0
+> were forced 94 3
+> were forgotten 5 0
+> were formed 8 0
+> were fortunate 8 15
+> were found 86 1
+> were four 24 0
+> were framed 11 0
+> were free 26 12
+> were freezing 7 6
+> were french 8 4
+> were friendly 5 1
+> were friends 59 33
+> were frightened 28 1
+> were from 82 32
+> were frozen 12 0
+> were frustrated 23 1
+> were fucking 7 1
+> were full 46 2
+> were fully 10 1
+> were funny 27 1
+> were furious 23 0
+> were gathered 12 1
+> were gathering 10 0
+> were gay 9 1
+> were getting 111 125
+> were given 72 1
+> were giving 11 27
+> were glad 86 37
+> were going 1232 1462
+> were gone 48 4
+> were gonna 1 46
+> were good 102 23
+> were graduating 4 1
+> were granted 6 0
+> were grateful 15 13
+> were grazing 8 0
+> were great 25 2
+> were greatly 4 1
+> were greeted 8 0
+> were grounded 4 2
+> were growing 19 3
+> were grown 3 2
+> were guilty 14 0
+> were half 10 1
+> were halfway 2 9
+> were handcuffed 6 0
+> were handed 6 0
+> were handsome 6 0
+> were hanging 37 2
+> were happening 11 0
+> were happier 4 1
+> were happily 5 1
+> were happy 148 30
+> were hard 18 1
+> were hardly 13 4
+> were haunted 5 0
+> were having 196 159
+> were headed 8 13
+> were heading 7 29
+> were healthy 21 2
+> were heard 13 0
+> were heartbroken 11 0
+> were heavily 5 0
+> were heavy 9 0
+> were held 39 0
+> were helped 6 0
+> were helpful 5 0
+> were helping 11 13
+> were her 29 2
+> were here 320 221
+> were hesitant 16 0
+> were hidden 11 1
+> were hiding 27 2
+> were high 16 2
+> were highly 12 0
+> were him 7 0
+> were hired 9 0
+> were hiring 3 3
+> were his 50 1
+> were hit 13 0
+> were holding 27 7
+> were home 33 9
+> were homeless 13 1
+> were homesick 12 1
+> were honest 8 3
+> were honeymooning 4 1
+> were hopeless 4 2
+> were hoping 74 53
+> were horrible 6 1
+> were horrified 11 1
+> were hospitalized 9 0
+> were hot 15 2
+> were howling 5 0
+> were huge 8 0
+> were hugging 8 0
+> were humiliated 6 0
+> were hundreds 11 1
+> were hung 6 0
+> were hungry 94 4
+> were hunting 7 2
+> were hurt 40 1
+> were hurting 5 0
+> were husband 8 1
+> were i 33 0
+> were identical 5 0
+> were identified 6 0
+> were ignored 8 0
+> were ignoring 1 6
+> were ill 23 4
+> were immediately 9 0
+> were impatient 7 1
+> were important 8 0
+> were imported 5 0
+> were impressed 37 2
+> were in 1240 276
+> were incorrect 4 1
+> were incredibly 8 1
+> were indeed 6 0
+> were indifferent 5 1
+> were infected 8 1
+> were informed 13 1
+> were injured 103 1
+> were innocent 31 1
+> were insane 9 0
+> were insanely 6 0
+> were inseparable 20 0
+> were inside 11 1
+> were instructed 7 0
+> were insulting 7 0
+> were intelligent 4 1
+> were interested 81 11
+> were interesting 8 0
+> were into 6 0
+> were intoxicated 8 0
+> were intrigued 7 1
+> were introduced 11 0
+> were invented 14 0
+> were investigating 1 15
+> were invited 36 5
+> were involved 41 2
+> were irresponsible 5 0
+> were irritated 12 0
+> were it 20 0
+> were japanese 7 0
+> were jealous 44 1
+> were jewish 5 2
+> were john's 5 0
+> were joined 5 1
+> were joking 34 1
+> were jumping 6 0
+> were just 311 185
+> were justified 8 0
+> were keeping 4 8
+> were kept 18 0
+> were kicked 10 0
+> were kidding 10 1
+> were kidnapped 8 0
+> were kids 116 0
+> were killed 174 0
+> were killing 5 2
+> were kind 22 6
+> were kissing 24 0
+> were knocking 5 0
+> were known 12 1
+> were laid 19 0
+> were large 5 0
+> were last 34 0
+> were late 141 22
+> were later 5 0
+> were laughing 31 1
+> were launched 7 0
+> were lazy 9 1
+> were learning 7 27
+> were leaving 49 61
+> were led 6 0
+> were left 62 1
+> were less 9 1
+> were letting 1 4
+> were like 60 12
+> were likely 17 9
+> were limited 7 0
+> were limping 5 0
+> were lined 14 0
+> were listening 28 12
+> were lit 8 0
+> were little 12 2
+> were living 70 26
+> were located 9 2
+> were locked 31 2
+> were lonely 38 1
+> were long 15 0
+> were looking 280 168
+> were losing 11 24
+> were lost 47 18
+> were lots 18 0
+> were loud 7 0
+> were lovers 4 1
+> were low 9 3
+> were lucky 67 42
+> were lying 78 3
+> were mad 40 2
+> were made 119 5
+> were making 64 50
+> were managing 2 3
+> were manipulating 6 0
+> were manipulative 5 1
+> were many 117 0
+> were marching 5 0
+> were married 170 10
+> were me 28 0
+> were mean 5 0
+> were meant 22 6
+> were meeting 8 33
+> were members 8 4
+> were men 5 4
+> were merely 6 1
+> were messed 5 0
+> were met 10 0
+> were miserable 17 0
+> were missing 38 7
+> were mistaken 25 0
+> were mixed 9 0
+> were moist 5 0
+> were more 120 16
+> were most 6 0
+> were mostly 19 0
+> were motivated 9 1
+> were moved 8 0
+> were moving 30 39
+> were much 17 3
+> were muddy 9 0
+> were mugged 6 0
+> were mumbling 6 1
+> were murdered 31 0
+> were muslim 19 3
+> were muslims 8 0
+> were my 80 0
+> were naked 14 0
+> were named 7 0
+> were natural 5 0
+> were near 4 2
+> were nearly 10 5
+> were necessary 6 0
+> were needed 9 0
+> were negative 9 0
+> were neighbors 8 2
+> were nervous 38 1
+> were never 109 31
+> were new 3 3
+> were next 13 4
+> were nice 14 2
+> were nine 5 0
+> were no 292 30
+> were none 6 0
+> were normal 7 2
+> were not 426 1160
+> were nothing 10 0
+> were notified 5 0
+> were now 6 45
+> were nowhere 7 2
+> were numb 8 0
+> were numerous 8 0
+> were obliged 10 1
+> were obsessed 4 1
+> were obviously 2 4
+> were occupied 6 0
+> were of 25 3
+> were off 17 17
+> were offended 28 1
+> were offered 9 0
+> were offering 3 4
+> were often 20 4
+> were ok 37 6
+> were old 17 8
+> were older 7 4
+> were on 305 167
+> were once 38 0
+> were one 25 9
+> were only 127 23
+> were open 38 26
+> were opened 10 0
+> were opening 6 1
+> were opposed 6 2
+> were optimistic 9 4
+> were ordered 20 0
+> were organized 4 1
+> were originally 7 0
+> were other 19 0
+> were our 12 0
+> were out 113 98
+> were outnumbered 5 3
+> were outside 12 2
+> were over 41 6
+> were overjoyed 10 0
+> were overweight 11 0
+> were overwhelmed 13 1
+> were packed 13 0
+> were paid 14 4
+> were painted 12 0
+> were painting 6 3
+> were part 9 7
+> were particularly 5 1
+> were partly 3 4
+> were partners 6 4
+> were partying 6 2
+> were passed 6 0
+> were passing 7 0
+> were past 3 3
+> were paying 9 12
+> were people 17 6
+> were perfect 14 2
+> were perfectly 3 2
+> were pessimistic 8 1
+> were photographed 5 0
+> were picking 7 0
+> were pirates 2 5
+> were placed 14 0
+> were planning 409 94
+> were planted 7 0
+> were planting 5 1
+> were playing 149 24
+> were pleased 37 10
+> were plenty 10 0
+> were poisoned 6 0
+> were polite 5 0
+> were poor 23 5
+> were popular 14 2
+> were positive 5 2
+> were possible 12 0
+> were posted 5 0
+> were powerless 8 2
+> were practically 4 3
+> were praying 5 2
+> were pregnant 7 1
+> were prejudiced 4 1
+> were prepared 25 24
+> were preparing 12 6
+> were present 59 0
+> were pretty 70 42
+> were previously 5 0
+> were printed 7 0
+> were probably 36 12
+> were prophets 5 1
+> were proposed 5 0
+> were protected 3 2
+> were protecting 2 3
+> were proud 15 23
+> were provided 5 0
+> were provoked 5 0
+> were psyched 8 2
+> were psychic 4 1
+> were published 5 0
+> were pulling 2 4
+> were punished 22 0
+> were pupils 4 1
+> were pushing 3 2
+> were put 25 0
+> were putting 3 3
+> were puzzled 13 1
+> were qualified 5 0
+> were questioned 5 0
+> were queuing 5 0
+> were quick 4 1
+> were quicker 5 0
+> were quickly 6 1
+> were quiet 14 1
+> were quite 56 22
+> were quivering 5 0
+> were racing 4 1
+> were raised 42 0
+> were rather 5 0
+> were reading 31 5
+> were ready 132 110
+> were real 16 6
+> were really 313 78
+> were recently 6 0
+> were recorded 5 0
+> were recording 5 1
+> were red 18 0
+> were registered 7 0
+> were rejected 8 0
+> were related 22 5
+> were relatively 4 1
+> were relaxed 7 1
+> were released 21 0
+> were relieved 15 1
+> were religious 5 0
+> were reluctant 15 0
+> were removed 15 0
+> were replaced 12 0
+> were reported 28 0
+> were requested 5 0
+> were required 7 0
+> were rescued 21 0
+> were responsible 7 4
+> were resting 5 2
+> were restless 5 1
+> were resurrected 6 0
+> were retired 22 1
+> were retiring 5 1
+> were returned 8 0
+> were returning 6 1
+> were rewarded 6 0
+> were rich 79 5
+> were riding 9 2
+> were right 178 15
+> were ringing 7 1
+> were ripped 5 0
+> were robbed 8 0
+> were rolling 8 1
+> were roommates 6 0
+> were rotten 10 0
+> were rude 9 0
+> were ruined 5 1
+> were running 39 45
+> were rushing 6 0
+> were sacked 7 0
+> were sad 17 4
+> were safe 30 27
+> were said 10 0
+> were sailing 3 2
+> were satisfied 35 1
+> were saved 11 3
+> were saving 2 5
+> were saying 72 16
+> were scared 79 4
+> were scattered 19 0
+> were screaming 26 1
+> were screwed 1 5
+> were searched 5 0
+> were searching 11 6
+> were seated 14 0
+> were secret 5 0
+> were seeing 18 12
+> were seen 36 1
+> were selected 5 0
+> were selling 8 14
+> were sent 46 0
+> were sentenced 11 0
+> were separated 19 2
+> were serious 34 4
+> were seriously 9 2
+> were served 8 0
+> were set 17 0
+> were setting 1 6
+> were seven 6 0
+> were several 40 0
+> were severely 7 1
+> were shaken 5 1
+> were shaking 27 1
+> were sharing 10 3
+> were shattered 8 0
+> were shining 13 0
+> were shocked 62 1
+> were shooting 4 1
+> were short 14 14
+> were shot 23 0
+> were shouting 8 0
+> were showing 8 2
+> were shown 7 0
+> were shut 9 1
+> were shy 13 1
+> were siblings 3 3
+> were sick 106 11
+> were silent 19 0
+> were similar 4 3
+> were simply 6 0
+> were singing 34 2
+> were single 17 4
+> were sisters 13 4
+> were sitting 153 8
+> were six 17 0
+> were sixteen 5 0
+> were skeptical 23 1
+> were skilled 5 0
+> were skinny 4 1
+> were skipping 5 0
+> were slaughtered 7 0
+> were slaves 3 3
+> were sleeping 60 4
+> were sleepy 36 2
+> were slightly 7 0
+> were slow 5 3
+> were small 13 0
+> were smart 21 4
+> were smarter 8 3
+> were smiling 11 0
+> were smoking 10 2
+> were so 349 41
+> were soaked 7 0
+> were sold 32 5
+> were soldiers 5 2
+> were some 68 0
+> were somebody 9 0
+> were someone 7 0
+> were something 9 0
+> were sometimes 5 0
+> were somewhat 5 4
+> were somewhere 11 0
+> were soon 7 0
+> were sore 8 0
+> were sorry 34 42
+> were speaking 62 13
+> were spectacular 5 0
+> were spending 7 9
+> were spent 5 0
+> were spoken 5 0
+> were spotted 8 0
+> were spreading 4 1
+> were stained 6 0
+> were standing 43 5
+> were staring 27 1
+> were starting 21 16
+> were starved 18 1
+> were starving 9 3
+> were staying 19 33
+> were stealing 7 0
+> were sticking 4 2
+> were still 307 208
+> were stolen 39 0
+> were stopped 5 0
+> were stranded 14 1
+> were strange 5 1
+> were strangers 4 3
+> were strangled 5 0
+> were streaming 7 0
+> were strewn 6 0
+> were strict 9 1
+> were striving 1 5
+> were strong 15 3
+> were stronger 0 5
+> were struck 8 1
+> were struggling 8 3
+> were stuck 30 16
+> were students 24 2
+> were studying 53 22
+> were stuffed 4 1
+> were stung 7 0
+> were stunned 19 1
+> were stupid 13 4
+> were successful 17 2
+> were such 34 1
+> were sucking 5 0
+> were suddenly 7 0
+> were suffering 8 2
+> were sunbathing 5 0
+> were super 7 1
+> were supportive 6 0
+> were supposed 490 118
+> were sure 36 13
+> were surprised 119 3
+> were surrounded 8 9
+> were suspected 5 0
+> were suspended 13 0
+> were suspicious 26 1
+> were sweating 5 2
+> were sweaty 5 0
+> were sweet 5 0
+> were swimming 27 0
+> were swollen 9 0
+> were sympathetic 11 1
+> were taken 91 0
+> were taking 31 58
+> were talented 5 0
+> were talking 276 127
+> were taller 15 0
+> were taught 13 1
+> were teachers 16 4
+> were teaching 12 4
+> were teasing 6 1
+> were teenagers 22 1
+> were telling 25 5
+> were tempted 11 0
+> were ten 12 0
+> were tense 9 0
+> were terrible 9 3
+> were terribly 6 1
+> were terrified 24 2
+> were terrorists 5 0
+> were tested 5 0
+> were texting 11 0
+> were thankful 2 4
+> were that 32 8
+> were the 772 151
+> were their 20 0
+> were there 324 13
+> were these 18 0
+> were they 131 0
+> were thinking 36 18
+> were thirsty 27 1
+> were thirteen 22 1
+> were thirty 27 1
+> were this 10 0
+> were those 14 0
+> were thought 8 0
+> were threatened 6 0
+> were three 86 7
+> were thrilled 15 3
+> were through 18 7
+> were throwing 9 5
+> were thrown 22 0
+> were ticklish 15 1
+> were tied 10 0
+> were times 16 0
+> were tired 101 17
+> were to 232 9
+> were together 46 21
+> were told 173 5
+> were tom 266 0
+> were tom's 45 9
+> were too 229 36
+> were torn 11 1
+> were tortured 9 0
+> were totally 10 5
+> were tough 17 2
+> were trained 6 2
+> were translated 9 0
+> were trapped 25 5
+> were traveling 10 10
+> were travelling 7 3
+> were treated 18 0
+> were trees 6 0
+> were trembling 5 0
+> were tricked 8 0
+> were tried 11 0
+> were troubled 10 2
+> were true 41 0
+> were truly 5 3
+> were trying 129 156
+> were turned 14 0
+> were turning 4 2
+> were twenty 7 3
+> were twinkling 6 0
+> were twins 8 1
+> were two 86 5
+> were ugly 10 1
+> were unable 81 3
+> were unafraid 18 1
+> were unaware 5 2
+> were unbiased 8 1
+> were uncertain 5 1
+> were uncomfortable 13 0
+> were unconcerned 6 0
+> were unconscious 12 0
+> were unconvinced 11 0
+> were undecided 7 0
+> were under 28 9
+> were unemployed 24 1
+> were unfazed 6 0
+> were unfounded 8 0
+> were unhappy 46 1
+> were unharmed 6 0
+> were unhurt 11 1
+> were unimpressed 19 0
+> were uninsured 4 1
+> were united 6 1
+> were unlikely 12 3
+> were unlucky 19 1
+> were unmarried 10 0
+> were unrecognizable 5 0
+> were unsuccessful 9 0
+> were unsure 6 1
+> were unwilling 13 1
+> were up 48 21
+> were upset 60 2
+> were used 50 19
+> were useless 4 1
+> were using 12 5
+> were usually 10 3
+> were various 6 0
+> were very 720 152
+> were visible 5 0
+> were visiting 5 3
+> were waiting 102 118
+> were walking 85 8
+> were wanted 6 0
+> were warm 7 1
+> were warned 6 0
+> were washed 7 0
+> were washing 8 6
+> were wasting 8 15
+> were watching 81 18
+> were way 7 2
+> were we 46 0
+> were weak 9 1
+> were wealthy 9 2
+> were wearing 114 5
+> were welcome 2 4
+> were welcomed 7 0
+> were well 50 8
+> were wet 19 0
+> were what 7 1
+> were whispering 20 0
+> were white 23 0
+> were wide 11 1
+> were willing 42 9
+> were winning 7 6
+> were with 85 5
+> were without 10 0
+> were witnesses 4 1
+> were women 10 0
+> were wonderful 7 0
+> were wondering 9 0
+> were wont 6 0
+> were working 74 51
+> were worn 15 1
+> were worried 85 18
+> were worse 3 2
+> were wounded 42 0
+> were wrapped 5 0
+> were writing 8 5
+> were written 42 0
+> were wrong 185 17
+> were yelling 10 2
+> were yesterday 21 0
+> were you 2259 0
+> were young 88 4
+> were younger 50 0
+> were your 77 9
+~ hell , be 0 30
+~ hell , come 0 10
+~ hell ^ arrive 0 10
+~ hell ^ be 0 274
+~ hell ^ buy 0 12
+~ hell ^ come 0 40
+~ hell ^ do 0 52
+~ hell ^ find 0 20
+~ hell ^ get 0 42
+~ hell ^ give 0 15
+~ hell ^ go 0 42
+~ hell ^ have 0 46
+~ hell ^ help 0 17
+~ hell ^ likely 0 10
+~ hell ^ make 0 13
+~ hell ^ need 0 12
+~ hell ^ never 0 57
+~ hell ^ pay 0 15
+~ hell ^ probably 0 38
+~ hell ^ stay 0 11
+~ hell ^ take 0 18
+~ hell ^ tell 0 10
+~ hell ^ try 0 23
+~ hell ^ wait 0 11
+~ hell a of 21 0
+~ hell as . 66 0
+~ hell if come 0 11
+~ hell in . 61 0
+~ hell knows never 0 10
+~ hell like . 16 0
+~ hell living . 21 0
+~ hell me be 0 11
+~ hell of . 13 0
+~ hell one of 10 0
+~ hell said be 0 26
+~ hell said do 0 23
+~ hell said probably 0 11
+~ hell says be 0 21
+~ hell says come 0 12
+~ hell says do 0 68
+~ hell says never 0 21
+~ hell someday be 0 10
+~ hell sure be 0 13
+~ hell that be 0 75
+~ hell that come 0 20
+~ hell that do 0 48
+~ hell that get 0 18
+~ hell that go 0 12
+~ hell that help 0 10
+~ hell that never 0 26
+~ hell that probably 0 11
+~ hell that try 0 10
+~ hell that win 0 16
+~ hell the . 19 0
+~ hell the are 31 0
+~ hell the did 15 0
+~ hell the do 16 0
+~ hell the have 10 0
+~ hell the is 72 0
+~ hell the out 47 0
+~ hell the was 12 0
+~ hell think be 0 36
+~ hell think ever 0 11
+~ hell time need 0 14
+~ hell to . 75 0
+~ hell to with 26 0
+~ hell what do 0 28
+~ hell when be 0 11
+~ hell when come 0 13
+~ id , ask 0 10
+~ id , be 0 56
+~ id , buy 0 41
+~ id , do 0 24
+~ id , go 0 35
+~ id , have 0 89
+~ id , like 0 156
+~ id , love 0 10
+~ id , never 0 18
+~ id , probably 0 10
+~ id , rather 0 36
+~ id , say 0 19
+~ id , tell 0 11
+~ id ^ advise 0 50
+~ id ^ already 0 17
+~ id ^ also 0 13
+~ id ^ appreciate 0 61
+~ id ^ ask 0 10
+~ id ^ be 0 396
+~ id ^ been 0 13
+~ id ^ better 0 183
+~ id ^ buy 0 16
+~ id ^ definitely 0 22
+~ id ^ do 0 107
+~ id ^ expected 0 19
+~ id ^ feel 0 18
+~ id ^ forgotten 0 28
+~ id ^ get 0 12
+~ id ^ give 0 22
+~ id ^ gladly 0 12
+~ id ^ go 0 38
+~ id ^ hardly 0 11
+~ id ^ hate 0 27
+~ id ^ have 0 150
+~ id ^ help 0 19
+~ id ^ hoped 0 52
+~ id ^ just 0 43
+~ id ^ kill 0 10
+~ id ^ leave 0 16
+~ id ^ like 0 3453
+~ id ^ love 0 278
+~ id ^ never 0 401
+~ id ^ prefer 0 137
+~ id ^ probably 0 20
+~ id ^ rather 0 597
+~ id ^ really 0 132
+~ id ^ recommend 0 21
+~ id ^ say 0 55
+~ id ^ stay 0 16
+~ id ^ still 0 18
+~ id ^ suggest 0 48
+~ id ^ sure 0 10
+~ id ^ think 0 13
+~ id ^ very 0 13
+~ id an . 10 0
+~ id and be 0 12
+~ id and like 0 11
+~ id as like 0 48
+~ id but like 0 29
+~ id but rather 0 12
+~ id fake . 18 0
+~ id guess better 0 29
+~ id his . 17 0
+~ id if been 0 37
+~ id if had 0 107
+~ id if known 0 133
+~ id if only 0 12
+~ id if wanted 0 23
+~ id knew be 0 18
+~ id know be 0 23
+~ id know never 0 10
+~ id mary help 0 10
+~ id maybe better 0 18
+~ id promised do 0 12
+~ id said do 0 17
+~ id so like 0 10
+~ id something like 0 27
+~ id suppose better 0 12
+~ id than expected 0 12
+~ id than thought 0 13
+~ id that be 0 132
+~ id that been 0 19
+~ id that come 0 12
+~ id that do 0 64
+~ id that ever 0 39
+~ id that get 0 20
+~ id that go 0 32
+~ id that have 0 17
+~ id that help 0 24
+~ id that like 0 66
+~ id that lost 0 11
+~ id that never 0 63
+~ id that wait 0 10
+~ id that want 0 15
+~ id think be 0 104
+~ id think better 0 42
+~ id think do 0 20
+~ id think enjoy 0 16
+~ id think ever 0 31
+~ id think have 0 12
+~ id think like 0 54
+~ id think rather 0 12
+~ id think want 0 10
+~ id thought be 0 64
+~ id thought do 0 14
+~ id thought drop 0 13
+~ id thought find 0 12
+~ id thought go 0 15
+~ id thought lost 0 25
+~ id thought never 0 18
+~ id thought see 0 20
+~ id time ever 0 15
+~ id tom be 0 17
+~ id tom do 0 15
+~ id tom go 0 13
+~ id tom help 0 10
+~ id what do 0 22
+~ id what done 0 36
+~ id wish been 0 46
+~ id wish brought 0 10
+~ id wish done 0 24
+~ id wish had 0 10
+~ id wish known 0 30
+~ id wish never 0 39
+~ id your . 15 0
+~ ill , ask 0 21
+~ ill , be 0 168
+~ ill , buy 0 32
+~ ill , call 0 39
+~ ill , come 0 38
+~ ill , do 0 98
+~ ill , eat 0 15
+~ ill , find 0 17
+~ ill , get 0 34
+~ ill , give 0 51
+~ ill , go 0 89
+~ ill , have 0 53
+~ ill , help 0 47
+~ ill , just 0 12
+~ ill , kill 0 37
+~ ill , leave 0 21
+~ ill , lend 0 18
+~ ill , let 0 27
+~ ill , make 0 23
+~ ill , never 0 24
+~ ill , pay 0 10
+~ ill , probably 0 15
+~ ill , see 0 14
+~ ill , show 0 20
+~ ill , start 0 10
+~ ill , stay 0 32
+~ ill , still 0 10
+~ ill , take 0 47
+~ ill , tell 0 57
+~ ill , try 0 20
+~ ill ^ accompany 0 10
+~ ill ^ always 0 85
+~ ill ^ answer 0 26
+~ ill ^ apologize 0 10
+~ ill ^ arrange 0 14
+~ ill ^ arrive 0 22
+~ ill ^ ask 0 214
+~ ill ^ be 0 1722
+~ ill ^ bet 0 41
+~ ill ^ bring 0 82
+~ ill ^ buy 0 223
+~ ill ^ call 0 302
+~ ill ^ carry 0 15
+~ ill ^ catch 0 30
+~ ill ^ certainly 0 19
+~ ill ^ change 0 15
+~ ill ^ check 0 53
+~ ill ^ clean 0 22
+~ ill ^ come 0 249
+~ ill ^ contact 0 11
+~ ill ^ continue 0 16
+~ ill ^ cook 0 19
+~ ill ^ deal 0 35
+~ ill ^ decide 0 11
+~ ill ^ definitely 0 40
+~ ill ^ die 0 13
+~ ill ^ do 0 576
+~ ill ^ drink 0 11
+~ ill ^ drive 0 45
+~ ill ^ drop 0 15
+~ ill ^ eat 0 69
+~ ill ^ explain 0 56
+~ ill ^ figure 0 11
+~ ill ^ find 0 104
+~ ill ^ finish 0 30
+~ ill ^ fix 0 35
+~ ill ^ follow 0 27
+~ ill ^ get 0 451
+~ ill ^ give 0 469
+~ ill ^ go 0 608
+~ ill ^ grab 0 17
+~ ill ^ handle 0 21
+~ ill ^ have 0 446
+~ ill ^ help 0 193
+~ ill ^ hold 0 10
+~ ill ^ introduce 0 18
+~ ill ^ join 0 16
+~ ill ^ just 0 91
+~ ill ^ keep 0 114
+~ ill ^ kill 0 24
+~ ill ^ know 0 13
+~ ill ^ leave 0 120
+~ ill ^ lend 0 61
+~ ill ^ let 0 272
+~ ill ^ look 0 67
+~ ill ^ love 0 13
+~ ill ^ make 0 267
+~ ill ^ meet 0 148
+~ ill ^ miss 0 63
+~ ill ^ need 0 79
+~ ill ^ never 0 559
+~ ill ^ only 0 47
+~ ill ^ open 0 10
+~ ill ^ order 0 10
+~ ill ^ pass 0 12
+~ ill ^ pay 0 97
+~ ill ^ phone 0 60
+~ ill ^ pick 0 68
+~ ill ^ play 0 16
+~ ill ^ probably 0 101
+~ ill ^ protect 0 14
+~ ill ^ put 0 75
+~ ill ^ read 0 22
+~ ill ^ remember 0 23
+~ ill ^ return 0 36
+~ ill ^ ring 0 51
+~ ill ^ run 0 13
+~ ill ^ save 0 23
+~ ill ^ say 0 18
+~ ill ^ see 0 357
+~ ill ^ send 0 89
+~ ill ^ set 0 15
+~ ill ^ show 0 137
+~ ill ^ sing 0 11
+~ ill ^ sit 0 19
+~ ill ^ sleep 0 20
+~ ill ^ soon 0 11
+~ ill ^ speak 0 40
+~ ill ^ spend 0 21
+~ ill ^ stand 0 22
+~ ill ^ start 0 32
+~ ill ^ stay 0 175
+~ ill ^ stick 0 10
+~ ill ^ still 0 10
+~ ill ^ stop 0 50
+~ ill ^ study 0 20
+~ ill ^ support 0 10
+~ ill ^ take 0 476
+~ ill ^ talk 0 105
+~ ill ^ teach 0 63
+~ ill ^ tell 0 456
+~ ill ^ text 0 12
+~ ill ^ thank 0 10
+~ ill ^ think 0 26
+~ ill ^ throw 0 10
+~ ill ^ try 0 367
+~ ill ^ turn 0 21
+~ ill ^ use 0 10
+~ ill ^ visit 0 53
+~ ill ^ wait 0 143
+~ ill ^ walk 0 19
+~ ill ^ wash 0 25
+~ ill ^ watch 0 18
+~ ill ^ work 0 25
+~ ill ^ write 0 79
+~ ill an . 10 0
+~ ill and . 10 0
+~ ill and be 0 71
+~ ill and call 0 10
+~ ill and do 0 30
+~ ill and get 0 13
+~ ill and give 0 10
+~ ill and go 0 22
+~ ill and help 0 14
+~ ill and never 0 12
+~ ill and show 0 11
+~ ill and tell 0 19
+~ ill are . 10 0
+~ ill be . 36 0
+~ ill became . 12 0
+~ ill been . 49 0
+~ ill been for 16 0
+~ ill been in 12 0
+~ ill but be 0 13
+~ ill but do 0 13
+~ ill but never 0 10
+~ ill but take 0 11
+~ ill but try 0 19
+~ ill fall . 13 0
+~ ill feel . 11 0
+~ ill fell . 41 0
+~ ill get . 16 0
+~ ill got . 12 0
+~ ill guess have 0 11
+~ ill he's . 18 0
+~ ill him be 0 10
+~ ill hope be 0 15
+~ ill i'm . 12 0
+~ ill if be 0 18
+~ ill if have 0 12
+~ ill is . 69 0
+~ ill know be 0 19
+~ ill know never 0 11
+~ ill long be 0 14
+~ ill mentally . 29 0
+~ ill not . 14 0
+~ ill or shoot 0 11
+~ ill promise be 0 20
+~ ill promise do 0 13
+~ ill promise never 0 12
+~ ill seriously . 25 0
+~ ill so be 0 14
+~ ill speak of 57 0
+~ ill speaks of 10 0
+~ ill sure be 0 21
+~ ill terminally . 10 0
+~ ill that always 0 10
+~ ill that be 0 201
+~ ill that do 0 55
+~ ill that ever 0 34
+~ ill that get 0 24
+~ ill that go 0 33
+~ ill that have 0 36
+~ ill that need 0 15
+~ ill that never 0 34
+~ ill that see 0 10
+~ ill that stay 0 11
+~ ill them be 0 13
+~ ill think be 0 156
+~ ill think buy 0 14
+~ ill think do 0 22
+~ ill think ever 0 36
+~ ill think get 0 21
+~ ill think go 0 79
+~ ill think have 0 38
+~ ill think make 0 10
+~ ill think need 0 17
+~ ill think stay 0 22
+~ ill think take 0 16
+~ ill tom be 0 22
+~ ill tomorrow be 0 11
+~ ill very . 31 0
+~ ill was . 140 0
+~ ill were . 21 0
+~ ill what do 0 39
+~ ill when be 0 13
+~ ill whether be 0 15
+~ ill you . 14 0
+~ ill you're . 16 0
+~ its , . 0 14
+~ its , a 0 252
+~ its , about 0 20
+~ its , all 0 31
+~ its , already 0 16
+~ its , also 0 16
+~ its , always 0 12
+~ its , an 0 28
+~ its , because 0 28
+~ its , been 0 21
+~ its , best 0 22
+~ its , better 0 24
+~ its , called 0 11
+~ its , cold 0 27
+~ its , dangerous 0 12
+~ its , easier 0 10
+~ its , easy 0 13
+~ its , getting 0 13
+~ its , going 0 31
+~ its , good 0 22
+~ its , hard 1 37
+~ its , his 0 10
+~ its , how 0 12
+~ its , important 0 34
+~ its , impossible 0 11
+~ its , just 0 86
+~ its , like 0 16
+~ its , me 0 26
+~ its , mine 0 11
+~ its , my 0 34
+~ its , no 0 18
+~ its , not 0 238
+~ its , nothing 0 10
+~ its , ok 0 22
+~ its , only 0 11
+~ its , possible 0 13
+~ its , probably 0 11
+~ its , quite 0 10
+~ its , raining 0 10
+~ its , really 0 16
+~ its , so 0 17
+~ its , still 0 27
+~ its , that 0 12
+~ its , the 0 82
+~ its , time 0 49
+~ its , tom 0 10
+~ its , too 0 38
+~ its , true 0 19
+~ its , very 0 55
+~ its , worth 0 12
+~ its , you 0 20
+~ its , your 0 26
+~ its ^ . 6 96
+~ its ^ a 0 3495
+~ its ^ about 0 199
+~ its ^ absolutely 0 38
+~ its ^ actually 0 34
+~ its ^ against 0 13
+~ its ^ all 0 353
+~ its ^ almost 0 158
+~ its ^ already 0 181
+~ its ^ alright 0 12
+~ its ^ also 0 19
+~ its ^ always 0 135
+~ its ^ amazing 0 50
+~ its ^ an 0 432
+~ its ^ annoying 0 12
+~ its ^ as 0 93
+~ its ^ at 0 14
+~ its ^ awfully 0 10
+~ its ^ bad 0 31
+~ its ^ beautiful 0 20
+~ its ^ because 0 67
+~ its ^ become 0 30
+~ its ^ been 0 909
+~ its ^ best 0 79
+~ its ^ better 1 212
+~ its ^ beyond 0 17
+~ its ^ bound 0 10
+~ its ^ called 0 29
+~ its ^ certainly 0 17
+~ its ^ cheap 0 11
+~ its ^ cheaper 0 13
+~ its ^ clear 0 125
+~ its ^ cloudy 0 13
+~ its ^ cold 0 135
+~ its ^ coming 0 15
+~ its ^ common 0 26
+~ its ^ completely 0 41
+~ its ^ complicated 0 13
+~ its ^ cool 0 16
+~ its ^ crazy 0 12
+~ its ^ crucial 0 15
+~ its ^ dangerous 0 82
+~ its ^ dark 0 17
+~ its ^ definitely 0 40
+~ its ^ delicious 0 14
+~ its ^ different 0 11
+~ its ^ difficult 0 206
+~ its ^ doubtful 0 26
+~ its ^ down 0 10
+~ its ^ easier 0 90
+~ its ^ easy 1 215
+~ its ^ eight 2 10
+~ its ^ enough 0 31
+~ its ^ entirely 0 19
+~ its ^ essential 0 27
+~ its ^ even 0 18
+~ its ^ everything 0 10
+~ its ^ evident 0 12
+~ its ^ exactly 0 25
+~ its ^ extremely 0 28
+~ its ^ fairly 0 10
+~ its ^ far 0 23
+~ its ^ finally 0 18
+~ its ^ fine 0 45
+~ its ^ five 0 22
+~ its ^ for 0 50
+~ its ^ forbidden 0 16
+~ its ^ four 0 13
+~ its ^ free 0 16
+~ its ^ freezing 0 29
+~ its ^ from 0 14
+~ its ^ fun 1 66
+~ its ^ funny 0 32
+~ its ^ getting 0 152
+~ its ^ going 0 533
+~ its ^ gone 0 12
+~ its ^ gonna 0 23
+~ its ^ good 0 229
+~ its ^ got 0 32
+~ its ^ gotten 0 12
+~ its ^ great 0 57
+~ its ^ half 0 28
+~ its ^ happened 0 10
+~ its ^ happening 0 17
+~ its ^ hard 0 564
+~ its ^ hardly 0 13
+~ its ^ her 0 31
+~ its ^ high 0 35
+~ its ^ him 0 12
+~ its ^ his 0 49
+~ its ^ hot 0 64
+~ its ^ illegal 0 21
+~ its ^ imperative 0 10
+~ its ^ important 0 366
+~ its ^ impossible 0 135
+~ its ^ in 0 118
+~ its ^ incredible 0 19
+~ its ^ incredibly 0 11
+~ its ^ interesting 0 35
+~ its ^ just 0 540
+~ its ^ kind 0 62
+~ its ^ late 0 34
+~ its ^ less 0 10
+~ its ^ like 1 165
+~ its ^ likely 0 59
+~ its ^ made 0 20
+~ its ^ making 0 10
+~ its ^ mary 0 13
+~ its ^ me 0 56
+~ its ^ mine 0 31
+~ its ^ monday 0 12
+~ its ^ more 0 87
+~ its ^ much 0 49
+~ its ^ my 0 295
+~ its ^ natural 0 15
+~ its ^ nearly 0 24
+~ its ^ necessary 0 64
+~ its ^ neither 0 10
+~ its ^ never 0 68
+~ its ^ nice 0 159
+~ its ^ no 0 205
+~ its ^ none 0 27
+~ its ^ normal 0 46
+~ its ^ not 0 2810
+~ its ^ nothing 0 70
+~ its ^ now 0 92
+~ its ^ obvious 0 181
+~ its ^ obviously 0 19
+~ its ^ often 0 18
+~ its ^ ok 0 130
+~ its ^ okay 0 62
+~ its ^ on 0 81
+~ its ^ one 0 98
+~ its ^ only 0 193
+~ its ^ open 0 10
+~ its ^ our 0 62
+~ its ^ out 0 15
+~ its ^ over 0 41
+~ its ^ part 0 16
+~ its ^ past 0 16
+~ its ^ perfectly 0 19
+~ its ^ pitch 0 10
+~ its ^ pointless 0 22
+~ its ^ possible 0 151
+~ its ^ pouring 0 16
+~ its ^ pretty 0 99
+~ its ^ probably 0 141
+~ its ^ quarter 0 13
+~ its ^ quiet 0 13
+~ its ^ quite 0 156
+~ its ^ raining 0 135
+~ its ^ rare 0 16
+~ its ^ rather 0 30
+~ its ^ really 1 335
+~ its ^ right 0 21
+~ its ^ rude 0 25
+~ its ^ rumored 0 10
+~ its ^ sad 0 28
+~ its ^ safe 0 15
+~ its ^ said 0 48
+~ its ^ simple 0 13
+~ its ^ simply 0 20
+~ its ^ slippery 0 11
+~ its ^ slow 0 11
+~ its ^ snowing 0 48
+~ its ^ so 0 271
+~ its ^ something 0 75
+~ its ^ sort 0 12
+~ its ^ started 0 10
+~ its ^ starting 0 32
+~ its ^ still 0 165
+~ its ^ strange 0 63
+~ its ^ such 0 47
+~ its ^ summer 0 11
+~ its ^ sunny 0 16
+~ its ^ supposed 0 35
+~ its ^ surprising 0 18
+~ its ^ ten 0 26
+~ its ^ terribly 0 12
+~ its ^ that 0 25
+~ its ^ the 0 681
+~ its ^ their 0 27
+~ its ^ thirty 0 13
+~ its ^ three 0 22
+~ its ^ time 0 575
+~ its ^ to 0 15
+~ its ^ tom 0 58
+~ its ^ tom's 0 96
+~ its ^ too 0 527
+~ its ^ totally 0 24
+~ its ^ tough 0 22
+~ its ^ true 2 75
+~ its ^ truly 0 11
+~ its ^ twenty 0 10
+~ its ^ two 0 23
+~ its ^ unbelievable 0 11
+~ its ^ unclear 0 22
+~ its ^ unfortunate 0 12
+~ its ^ unlikely 0 84
+~ its ^ unusual 0 25
+~ its ^ up 0 75
+~ its ^ urgent 0 12
+~ its ^ useless 0 34
+~ its ^ usually 0 10
+~ its ^ very 0 597
+~ its ^ warm 0 21
+~ its ^ way 0 39
+~ its ^ weird 1 10
+~ its ^ well 0 15
+~ its ^ what 0 69
+~ its ^ where 0 14
+~ its ^ windy 0 12
+~ its ^ wonderful 0 15
+~ its ^ working 0 11
+~ its ^ worse 0 10
+~ its ^ worth 0 56
+~ its ^ written 0 30
+~ its ^ wrong 0 21
+~ its ^ you 0 55
+~ its ^ your 0 170
+~ its ^ yours 0 13
+~ its ^ ziri's 0 10
+~ its afraid not 0 10
+~ its all cracked 0 10
+~ its and a 0 16
+~ its and not 0 26
+~ its and the 0 35
+~ its as next 10 0
+~ its at best 11 0
+~ its because a 0 10
+~ its because not 0 11
+~ its because the 0 10
+~ its because too 0 18
+~ its because what 0 10
+~ its before too 0 40
+~ its believe already 0 10
+~ its but a 0 24
+~ its but all 0 13
+~ its but also 0 13
+~ its but hard 0 15
+~ its but not 0 103
+~ its but really 0 11
+~ its but so 0 11
+~ its but still 0 27
+~ its but the 0 26
+~ its but too 0 10
+~ its but true 0 28
+~ its but very 0 18
+~ its by cover 11 0
+~ its declared independence 11 0
+~ its diversify economy 16 0
+~ its for own 16 0
+~ its gained independence 18 0
+~ its got independence 12 0
+~ its has advantages 10 0
+~ its has own 100 0
+~ its hope not 0 32
+~ its how done 0 48
+~ its how going 0 12
+~ its if a 0 43
+~ its if all 0 11
+~ its if going 0 19
+~ its if not 0 60
+~ its if ok 0 27
+~ its if raining 0 36
+~ its if too 0 17
+~ its if true 0 28
+~ its in entirety 12 0
+~ its in own 25 0
+~ its in path 16 0
+~ its in place 25 1
+~ its is own 11 0
+~ its know a 0 24
+~ its know going 0 15
+~ its know hard 0 12
+~ its know highly 0 17
+~ its know not 0 44
+~ its like going 0 36
+~ its made way 11 0
+~ its maybe not 0 12
+~ its maybe time 0 20
+~ its now my 0 10
+~ its now time 0 28
+~ its now your 0 15
+~ its of cage 10 0
+~ its of kind 19 0
+~ its of own 47 0
+~ its on axis 19 0
+~ its on hind 12 0
+~ its on own 59 1
+~ its on side 13 0
+~ its on surface 13 0
+~ its on way 59 0
+~ its since raining 0 12
+~ its sometimes better 0 11
+~ its sure a 0 11
+~ its sure not 0 12
+~ its that a 0 98
+~ its that dangerous 0 10
+~ its that going 0 50
+~ its that good 0 10
+~ its that hard 0 12
+~ its that highly 0 34
+~ its that important 0 18
+~ its that impossible 0 16
+~ its that likely 0 31
+~ its that not 0 62
+~ its that ok 0 12
+~ its that over 0 16
+~ its that possible 0 16
+~ its that really 0 13
+~ its that safe 0 10
+~ its that the 0 13
+~ its that time 0 57
+~ its that too 0 16
+~ its that true 0 17
+~ its that unlikely 0 26
+~ its that very 0 44
+~ its think a 0 191
+~ its think about 0 21
+~ its think all 0 10
+~ its think an 0 11
+~ its think best 0 14
+~ its think better 0 31
+~ its think dangerous 0 24
+~ its think fair 0 12
+~ its think funny 0 14
+~ its think going 0 75
+~ its think good 0 13
+~ its think great 0 13
+~ its think highly 0 29
+~ its think important 0 40
+~ its think impossible 0 20
+~ its think just 0 18
+~ its think likely 0 16
+~ its think more 0 11
+~ its think necessary 0 28
+~ its think not 0 22
+~ its think ok 0 14
+~ its think possible 0 45
+~ its think pretty 0 19
+~ its think probably 0 22
+~ its think really 0 24
+~ its think safe 0 30
+~ its think still 0 11
+~ its think strange 0 18
+~ its think the 0 19
+~ its think time 0 191
+~ its think too 0 32
+~ its think true 0 12
+~ its think unlikely 0 52
+~ its think very 0 55
+~ its think worth 0 23
+~ its think wrong 0 10
+~ its thinks a 0 32
+~ its to kind 10 0
+~ its wagged tail 14 0
+~ its wagging tail 13 0
+~ its what about 0 18
+~ its what all 0 14
+~ its what called 0 15
+~ its what like 0 71
+~ its when cold 1 17
+~ its when done 0 11
+~ its when hot 0 22
+~ its when not 0 17
+~ its when raining 0 20
+~ its when this 0 12
+~ its when time 0 17
+~ its whether true 0 17
+~ its while hot 0 10
+~ its while still 0 26
+~ lets , begin 0 10
+~ lets , do 0 33
+~ lets , eat 0 18
+~ lets , get 0 52
+~ lets , go 0 113
+~ lets , have 1 24
+~ lets , just 1 10
+~ lets , make 0 14
+~ lets , not 0 15
+~ lets , see 0 15
+~ lets , take 0 12
+~ lets , talk 0 12
+~ lets , try 0 10
+~ lets ^ all 0 79
+~ lets ^ ask 0 87
+~ lets ^ assume 0 32
+~ lets ^ be 0 98
+~ lets ^ begin 0 30
+~ lets ^ break 0 13
+~ lets ^ build 0 17
+~ lets ^ buy 0 66
+~ lets ^ call 0 53
+~ lets ^ catch 0 10
+~ lets ^ celebrate 0 11
+~ lets ^ change 0 17
+~ lets ^ check 0 31
+~ lets ^ clean 0 10
+~ lets ^ come 0 12
+~ lets ^ consider 0 11
+~ lets ^ continue 0 22
+~ lets ^ cross 0 12
+~ lets ^ cut 0 15
+~ lets ^ dance 0 15
+~ lets ^ decide 0 11
+~ lets ^ discuss 0 52
+~ lets ^ ditch 0 10
+~ lets ^ do 0 214
+~ lets ^ drink 0 100
+~ lets ^ drive 0 10
+~ lets ^ drop 0 13
+~ lets ^ eat 0 142
+~ lets ^ end 0 17
+~ lets ^ enjoy 0 11
+~ lets ^ face 0 14
+~ lets ^ feed 0 13
+~ lets ^ find 0 216
+~ lets ^ finish 0 29
+~ lets ^ focus 0 10
+~ lets ^ forget 0 46
+~ lets ^ get 0 470
+~ lets ^ give 0 97
+~ lets ^ go 1 1040
+~ lets ^ grab 0 15
+~ lets ^ hang 0 10
+~ lets ^ have 0 198
+~ lets ^ head 0 11
+~ lets ^ hear 0 21
+~ lets ^ help 0 17
+~ lets ^ hide 0 10
+~ lets ^ hope 0 305
+~ lets ^ hurry 0 16
+~ lets ^ just 1 198
+~ lets ^ keep 0 82
+~ lets ^ learn 0 36
+~ lets ^ leave 0 77
+~ lets ^ let 0 37
+~ lets ^ listen 0 27
+~ lets ^ look 0 52
+~ lets ^ make 0 161
+~ lets ^ meet 0 131
+~ lets ^ move 0 32
+~ lets ^ never 0 13
+~ lets ^ not 0 662
+~ lets ^ open 0 14
+~ lets ^ order 0 33
+~ lets ^ pick 0 14
+~ lets ^ play 0 122
+~ lets ^ pray 0 11
+~ lets ^ pretend 0 28
+~ lets ^ put 0 60
+~ lets ^ read 0 12
+~ lets ^ rent 0 12
+~ lets ^ rest 0 17
+~ lets ^ run 0 13
+~ lets ^ say 0 21
+~ lets ^ see 0 332
+~ lets ^ send 0 12
+~ lets ^ set 0 13
+~ lets ^ settle 0 12
+~ lets ^ sing 0 41
+~ lets ^ sit 0 94
+~ lets ^ skip 1 18
+~ lets ^ speak 0 21
+~ lets ^ spend 0 11
+~ lets ^ split 0 27
+~ lets ^ start 0 101
+~ lets ^ stay 0 56
+~ lets ^ stop 0 80
+~ lets ^ study 0 22
+~ lets ^ take 0 242
+~ lets ^ talk 0 266
+~ lets ^ tell 0 14
+~ lets ^ think 0 23
+~ lets ^ throw 0 19
+~ lets ^ try 1 218
+~ lets ^ turn 0 17
+~ lets ^ visit 0 19
+~ lets ^ wait 0 152
+~ lets ^ walk 0 36
+~ lets ^ watch 0 19
+~ lets ^ work 0 18
+~ lets ^ write 0 11
+~ lets and go 0 14
+~ lets so go 0 13
+~ lets tom mary 12 0
+~ shed , be 0 13
+~ shed ^ do 0 13
+~ shed ^ like 0 21
+~ shed ^ never 0 25
+~ shed admitted been 0 25
+~ shed hoped be 0 12
+~ shed if been 0 11
+~ shed if known 0 11
+~ shed if like 0 13
+~ shed if wanted 0 12
+~ shed me be 0 47
+~ shed me been 0 11
+~ shed me call 0 11
+~ shed me come 0 13
+~ shed me do 0 36
+~ shed me help 0 12
+~ shed me never 0 15
+~ shed me try 0 11
+~ shed promised be 0 12
+~ shed promised do 0 24
+~ shed said also 0 10
+~ shed said be 0 144
+~ shed said been 0 10
+~ shed said buy 0 11
+~ shed said call 0 16
+~ shed said come 0 10
+~ shed said do 0 97
+~ shed said go 0 13
+~ shed said help 0 39
+~ shed said like 0 30
+~ shed said never 0 70
+~ shed said rather 0 43
+~ shed said try 0 29
+~ shed says never 0 11
+~ shed says rather 0 12
+~ shed swore never 0 12
+~ shed that be 0 143
+~ shed that been 0 71
+~ shed that call 0 22
+~ shed that come 0 21
+~ shed that do 0 78
+~ shed that done 0 15
+~ shed that help 0 35
+~ shed that like 0 20
+~ shed that never 0 38
+~ shed that try 0 16
+~ shed that wait 0 14
+~ shed that win 0 14
+~ shed the . 45 0
+~ shed think be 0 12
+~ shed thought be 0 56
+~ shed what do 0 11
+~ shed what done 0 37
+~ shed where been 0 32
+~ shed where gone 0 11
+~ shell ^ be 0 118
+~ shell ^ come 0 19
+~ shell ^ do 0 39
+~ shell ^ get 0 17
+~ shell ^ give 0 14
+~ shell ^ go 0 21
+~ shell ^ have 0 26
+~ shell ^ help 0 14
+~ shell ^ never 0 35
+~ shell ^ probably 0 27
+~ shell ^ tell 0 10
+~ shell ^ try 0 20
+~ shell said be 0 21
+~ shell said do 0 21
+~ shell says be 0 13
+~ shell says do 0 57
+~ shell says never 0 19
+~ shell that be 0 17
+~ shell that do 0 30
+~ shell think be 0 20
+~ shell what do 0 24
+~ wed , be 0 16
+~ wed , have 0 20
+~ wed ^ be 0 30
+~ wed ^ better 0 178
+~ wed ^ like 0 96
+~ wed ^ love 0 11
+~ wed ^ never 0 10
+~ wed hoping do 0 26
+~ wed if asked 0 13
+~ wed if invited 0 13
+~ wed if like 0 13
+~ wed that be 0 25
+~ wed that better 0 14
+~ wed think better 0 43
+~ wed thought be 0 12
+~ well , . 74 0
+~ well , all 0 12
+~ well , be 0 75
+~ well , do 0 14
+~ well , get 0 14
+~ well , go 0 50
+~ well , have 0 58
+~ well , leave 0 12
+~ well , see 0 15
+~ well , take 0 10
+~ well ^ . 1095 0
+~ well ^ all 0 45
+~ well ^ always 0 20
+~ well ^ ask 1 16
+~ well ^ be 0 396
+~ well ^ begin 0 15
+~ well ^ bring 0 12
+~ well ^ buy 0 13
+~ well ^ call 0 19
+~ well ^ catch 0 17
+~ well ^ come 0 22
+~ well ^ contact 0 11
+~ well ^ continue 0 18
+~ well ^ deal 0 18
+~ well ^ definitely 0 12
+~ well ^ discuss 0 15
+~ well ^ do 8 120
+~ well ^ done 23 0
+~ well ^ eat 0 25
+~ well ^ figure 0 14
+~ well ^ find 0 60
+~ well ^ finish 0 10
+~ well ^ follow 0 10
+~ well ^ get 1 140
+~ well ^ give 0 23
+~ well ^ go 0 124
+~ well ^ have 0 270
+~ well ^ help 0 41
+~ well ^ just 0 44
+~ well ^ keep 0 20
+~ well ^ know 0 15
+~ well ^ leave 0 50
+~ well ^ let 0 34
+~ well ^ look 0 18
+~ well ^ make 0 59
+~ well ^ manage 0 10
+~ well ^ meet 0 96
+~ well ^ miss 0 26
+~ well ^ need 0 73
+~ well ^ never 0 135
+~ well ^ pay 0 12
+~ well ^ probably 0 46
+~ well ^ see 0 126
+~ well ^ send 0 13
+~ well ^ soon 0 23
+~ well ^ start 0 35
+~ well ^ stay 0 36
+~ well ^ stop 0 17
+~ well ^ take 0 85
+~ well ^ talk 0 74
+~ well ^ then 36 2
+~ well ^ try 0 50
+~ well ^ visit 0 18
+~ well ^ wait 0 40
+~ well ^ work 0 18
+~ well a . 248 0
+~ well along . 33 0
+~ well along with 95 0
+~ well and . 74 0
+~ well are . 39 0
+~ well are known 10 0
+~ well area . 23 0
+~ well as . 879 0
+~ well as as 1362 0
+~ well as do 12 0
+~ well as go 23 0
+~ well as tell 14 0
+~ well be . 27 0
+~ well city . 10 0
+~ well cook . 22 0
+~ well cooks . 14 0
+~ well dances . 11 0
+~ well did . 43 0
+~ well did in 12 0
+~ well did on 20 0
+~ well do . 43 0
+~ well do in 24 0
+~ well do on 18 0
+~ well do to 16 0
+~ well doing . 142 0
+~ well doing at 25 0
+~ well doing in 26 0
+~ well done . 30 0
+~ well eat . 14 0
+~ well end . 39 0
+~ well english . 50 0
+~ well exceptionally . 15 0
+~ well extremely . 24 0
+~ well fairly . 105 0
+~ well feel . 96 0
+~ well feel today 26 0
+~ well feeling . 125 0
+~ well french . 90 0
+~ well french enough 32 0
+~ well get . 36 0
+~ well get soon 45 0
+~ well gets soon 14 0
+~ well go . 40 0
+~ well go together 21 0
+~ well go with 22 0
+~ well goes . 33 0
+~ well goes with 35 0
+~ well going . 74 0
+~ well he's . 17 0
+~ well hear . 10 0
+~ well her . 24 0
+~ well him . 46 0
+~ well himself . 13 0
+~ well his . 11 0
+~ well hope be 0 12
+~ well hoping do 0 18
+~ well how can 11 0
+~ well how did 10 0
+~ well how do 32 3
+~ well how mary 29 0
+~ well how tom 15 0
+~ well how you 13 0
+~ well i'm . 11 0
+~ well i'm aware 23 0
+~ well if be 0 10
+~ well in . 10 0
+~ well is . 97 0
+~ well is known 42 0
+~ well is off 12 0
+~ well isn't . 12 0
+~ well it . 101 0
+~ well job . 24 0
+~ well know . 14 0
+~ well language . 13 0
+~ well look . 12 0
+~ well mary . 16 0
+~ well mary enough 21 0
+~ well may be 48 0
+~ well me . 31 0
+~ well me enough 10 0
+~ well meant . 15 0
+~ well not . 35 0
+~ well of . 13 0
+~ well oh . 16 0
+~ well on . 14 0
+~ well on with 44 0
+~ well or be 0 10
+~ well other . 11 0
+~ well out . 33 0
+~ well out for 10 0
+~ well pay . 10 0
+~ well pays . 10 0
+~ well perfectly . 11 0
+~ well perfectly what 11 0
+~ well piano . 15 0
+~ well played . 10 0
+~ well pretty . 159 0
+~ well quite . 198 0
+~ well really . 143 0
+~ well really on 10 0
+~ well sang . 13 0
+~ well see . 10 0
+~ well sell . 11 0
+~ well she's . 16 0
+~ well sing . 45 0
+~ well sings . 19 0
+~ well sit with 12 0
+~ well sleep . 60 0
+~ well sleep last 24 0
+~ well sleep tonight 31 0
+~ well sleeping . 14 0
+~ well slept . 18 0
+~ well slept last 16 0
+~ well so . 233 0
+~ well so that 19 0
+~ well speak . 16 0
+~ well speaks of 12 0
+~ well swim . 83 0
+~ well swims . 11 0
+~ well tennis . 15 0
+~ well that . 146 0
+~ well that be 0 51
+~ well that do 0 18
+~ well that ever 0 18
+~ well that get 0 11
+~ well that have 0 20
+~ well that need 0 10
+~ well that never 0 13
+~ well that see 0 11
+~ well the . 159 0
+~ well the is 12 0
+~ well them . 22 0
+~ well they're . 14 0
+~ well think be 0 48
+~ well think do 0 14
+~ well think ever 0 14
+~ well think find 0 25
+~ well think get 0 17
+~ well think have 0 25
+~ well think make 0 10
+~ well think need 0 12
+~ well this . 31 0
+~ well this is 10 0
+~ well tom . 31 0
+~ well tom enough 14 0
+~ well too . 58 0
+~ well very . 1499 0
+~ well very at 13 0
+~ well very be 11 0
+~ well very in 26 0
+~ well very known 19 0
+~ well very on 12 0
+~ well very prepared 11 0
+~ well very that 26 0
+~ well very what 27 0
+~ well very with 28 0
+~ well was . 83 0
+~ well wasn't . 17 0
+~ well went . 47 0
+~ well were . 30 0
+~ well what do 0 14
+~ well whether be 0 10
+~ well work . 33 0
+~ well worked . 10 0
+~ well working . 11 0
+~ well write . 11 0
+~ well you . 70 0
+~ well you're . 11 0
+~ well your . 13 0
+~ were , all 2 20
+~ were , going 0 54
+~ were , in 1 9
+~ were , just 0 10
+~ were , not 6 20
+~ were , they 26 0
+~ were , you 99 0
+~ were ^ a 2 134
+~ were ^ about 0 60
+~ were ^ afraid 0 14
+~ were ^ all 11 415
+~ were ^ almost 0 40
+~ were ^ already 2 42
+~ were ^ always 0 31
+~ were ^ an 1 13
+~ were ^ at 0 42
+~ were ^ back 0 20
+~ were ^ being 0 36
+~ were ^ better 0 14
+~ were ^ both 12 93
+~ were ^ building 0 10
+~ were ^ buying 0 16
+~ were ^ closing 0 11
+~ were ^ coming 0 44
+~ were ^ concerned 0 13
+~ were ^ counting 0 11
+~ were ^ doing 0 81
+~ were ^ done 0 26
+~ were ^ dying 1 10
+~ were ^ eating 0 26
+~ were ^ expecting 0 50
+~ were ^ extremely 0 11
+~ were ^ finally 0 14
+~ were ^ flying 0 17
+~ were ^ fortunate 0 15
+~ were ^ friends 0 20
+~ were ^ from 0 23
+~ were ^ getting 0 100
+~ were ^ giving 0 23
+~ were ^ glad 0 35
+~ were ^ going 0 1035
+~ were ^ gonna 0 35
+~ were ^ good 0 21
+~ were ^ grateful 0 13
+~ were ^ happy 0 25
+~ were ^ having 0 128
+~ were ^ heading 0 20
+~ were ^ here 0 98
+~ were ^ hoping 0 48
+~ were ^ i 28 0
+~ were ^ in 1 198
+~ were ^ investigating 0 14
+~ were ^ it 10 0
+~ were ^ just 0 152
+~ were ^ late 0 15
+~ were ^ learning 0 24
+~ were ^ leaving 0 51
+~ were ^ like 0 11
+~ were ^ living 0 21
+~ were ^ looking 0 130
+~ were ^ losing 0 16
+~ were ^ lucky 0 36
+~ were ^ making 0 34
+~ were ^ meeting 0 32
+~ were ^ more 1 9
+~ were ^ moving 0 34
+~ were ^ never 0 28
+~ were ^ no 0 24
+~ were ^ not 1 1017
+~ were ^ now 0 41
+~ were ^ off 0 14
+~ were ^ on 0 123
+~ were ^ only 0 23
+~ were ^ open 0 25
+~ were ^ out 0 68
+~ were ^ planning 0 71
+~ were ^ playing 0 23
+~ were ^ pleased 0 10
+~ were ^ prepared 0 14
+~ were ^ pretty 0 39
+~ were ^ probably 0 11
+~ were ^ proud 0 22
+~ were ^ quite 0 21
+~ were ^ ready 0 59
+~ were ^ really 1 50
+~ were ^ running 0 38
+~ were ^ safe 0 12
+~ were ^ selling 0 11
+~ were ^ short 0 12
+~ were ^ so 0 36
+~ were ^ sorry 0 42
+~ were ^ starting 0 13
+~ were ^ staying 0 27
+~ were ^ still 1 181
+~ were ^ stuck 0 10
+~ were ^ studying 0 19
+~ were ^ supposed 0 29
+~ were ^ sure 0 11
+~ were ^ taking 0 50
+~ were ^ talking 0 79
+~ were ^ the 14 127
+~ were ^ there 60 3
+~ were ^ they 32 0
+~ were ^ thinking 0 15
+~ were ^ tired 0 15
+~ were ^ tom 96 0
+~ were ^ too 0 23
+~ were ^ trying 0 137
+~ were ^ up 0 10
+~ were ^ used 0 15
+~ were ^ very 0 144
+~ were ^ waiting 0 96
+~ were ^ wasting 0 11
+~ were ^ watching 0 18
+~ were ^ we 19 0
+~ were ^ working 0 41
+~ were ^ worried 0 15
+~ were ^ you 804 0
+~ were ^ your 5 8
+~ were alice all 17 0
+~ were birds singing 11 0
+~ were but not 1 13
+~ were children born 22 0
+~ were children playing 26 0
+~ were doors locked 15 0
+~ were efforts in 15 0
+~ were eyes filled 10 0
+~ were hands cold 16 0
+~ were hands shaking 11 0
+~ were he a 30 0
+~ were he an 11 0
+~ were he here 20 0
+~ were he to 10 0
+~ were hope not 0 11
+~ were how going 0 17
+~ were how you 29 0
+~ were i a 84 0
+~ were i able 23 0
+~ were i as 39 0
+~ were i born 15 0
+~ were i both 53 0
+~ were i in 91 0
+~ were i just 10 0
+~ were i married 11 0
+~ were i more 11 0
+~ were i on 11 0
+~ were i rich 34 0
+~ were i still 14 0
+~ were i supposed 15 0
+~ were i talking 11 0
+~ were i the 53 0
+~ were i there 13 0
+~ were i to 35 0
+~ were i very 12 0
+~ were i with 12 0
+~ were i you 431 0
+~ were i young 10 0
+~ were if going 0 20
+~ were if not 0 11
+~ were intentions . 10 0
+~ were it . 38 0
+~ were it a 18 0
+~ were it me 11 0
+~ were it not 59 0
+~ were it that 10 0
+~ were it true 11 0
+~ were it up 16 0
+~ were jokes funny 14 0
+~ were kids playing 12 0
+~ were know here 1 19
+~ were layla arguing 10 0
+~ were layla both 34 0
+~ were layla chilling 12 0
+~ were layla going 10 0
+~ were layla hanging 10 0
+~ were layla having 35 0
+~ were layla in 34 0
+~ were layla just 24 0
+~ were layla on 11 0
+~ were layla playing 10 0
+~ were layla talking 18 0
+~ were layla very 11 0
+~ were layla walking 13 0
+~ were lights on 11 0
+~ were like going 0 10
+~ were long tom 14 0
+~ were long you 47 0
+~ were mary . 58 0
+~ were mary a 22 0
+~ were mary able 49 0
+~ were mary absent 19 0
+~ were mary afraid 46 0
+~ were mary alone 16 0
+~ were mary angry 17 0
+~ were mary arrested 16 0
+~ were mary asleep 14 0
+~ were mary at 24 0
+~ were mary born 22 0
+~ were mary both 164 0
+~ were mary busy 30 0
+~ were mary canadians 15 0
+~ were mary coming 17 0
+~ were mary crying 13 0
+~ were mary dating 15 0
+~ were mary doing 52 0
+~ were mary drunk 16 0
+~ were mary fired 15 0
+~ were mary getting 14 0
+~ were mary going 213 4
+~ were mary good 17 0
+~ were mary happy 24 0
+~ were mary having 22 0
+~ were mary here 62 0
+~ were mary hiding 12 0
+~ were mary hoping 18 0
+~ were mary hungry 20 0
+~ were mary impressed 10 0
+~ were mary in 112 0
+~ were mary interested 16 0
+~ were mary involved 11 0
+~ were mary just 33 0
+~ were mary late 23 0
+~ were mary living 15 0
+~ were mary looking 20 0
+~ were mary lucky 12 0
+~ were mary lying 35 0
+~ were mary married 42 0
+~ were mary murdered 12 0
+~ were mary nervous 11 0
+~ were mary on 15 0
+~ were mary planning 121 0
+~ were mary playing 11 0
+~ were mary pretty 14 0
+~ were mary ready 12 0
+~ were mary really 16 0
+~ were mary right 30 0
+~ were mary saying 15 0
+~ were mary scared 13 0
+~ were mary shocked 15 0
+~ were mary sick 19 0
+~ were mary sitting 42 0
+~ were mary sleeping 10 0
+~ were mary so 38 0
+~ were mary speaking 19 0
+~ were mary still 49 0
+~ were mary studying 12 0
+~ were mary supposed 51 0
+~ were mary sure 13 0
+~ were mary surprised 46 0
+~ were mary talking 49 0
+~ were mary the 113 0
+~ were mary there 29 0
+~ were mary tired 17 0
+~ were mary told 27 0
+~ were mary too 15 0
+~ were mary trying 26 0
+~ were mary unable 11 0
+~ were mary unhappy 18 0
+~ were mary upset 11 0
+~ were mary very 56 0
+~ were mary walking 20 0
+~ were mary wearing 23 0
+~ were mary worried 12 0
+~ were mary wrong 12 0
+~ were mary your 11 0
+~ were nationality your 10 0
+~ were old you 67 0
+~ were once . 10 0
+~ were parents born 19 0
+~ were parents both 11 0
+~ were parents very 26 0
+~ were passengers injured 13 0
+~ were people arrested 15 0
+~ were people at 17 0
+~ were people in 15 0
+~ were people injured 28 0
+~ were people killed 50 0
+~ were people present 17 0
+~ were people there 19 0
+~ were people waiting 11 0
+~ were police looking 19 0
+~ were rima having 10 0
+~ were rima in 20 0
+~ were she a 25 0
+~ were skura both 224 0
+~ were skura in 12 0
+~ were soldiers killed 11 0
+~ were students absent 11 0
+~ were sun to 11 0
+~ were that . 14 0
+~ were that all 0 12
+~ were that doing 0 13
+~ were that going 2 52
+~ were that here 6 23
+~ were that in 13 15
+~ were that not 4 20
+~ were that on 7 8
+~ were that true 16 0
+~ were there . 42 0
+~ were there a 182 0
+~ were there about 16 0
+~ were there any 10 0
+~ were there few 19 0
+~ were there five 25 0
+~ were there four 20 0
+~ were there hundreds 11 0
+~ were there just 12 0
+~ were there lots 18 0
+~ were there many 114 0
+~ were there more 41 0
+~ were there no 267 0
+~ were there not 11 0
+~ were there once 11 0
+~ were there only 71 0
+~ were there other 17 0
+~ were there people 14 0
+~ were there plenty 10 0
+~ were there quite 10 0
+~ were there several 37 0
+~ were there so 34 0
+~ were there some 62 0
+~ were there still 19 0
+~ were there three 55 0
+~ were there times 15 0
+~ were there too 16 0
+~ were there two 61 0
+~ were they . 113 0
+~ were they a 32 0
+~ were they able 39 0
+~ were they about 16 0
+~ were they adopted 17 0
+~ were they afraid 82 0
+~ were they all 121 0
+~ were they alone 27 0
+~ were they already 10 0
+~ were they always 15 0
+~ were they angry 26 0
+~ were they annoyed 12 0
+~ were they arguing 11 0
+~ were they asked 25 0
+~ were they at 49 0
+~ were they being 34 0
+~ were they bored 20 0
+~ were they born 37 0
+~ were they both 59 0
+~ were they broke 19 0
+~ were they busy 30 0
+~ were they caught 14 0
+~ were they certain 15 0
+~ were they children 32 0
+~ were they cold 21 0
+~ were they coming 21 0
+~ were they concerned 15 0
+~ were they confused 20 0
+~ were they curious 16 0
+~ were they dancing 10 0
+~ were they dead 10 0
+~ were they depressed 18 0
+~ were they desperate 19 0
+~ were they determined 12 0
+~ were they disappointed 14 0
+~ were they discouraged 11 0
+~ were they displeased 10 0
+~ were they divorced 11 0
+~ were they doing 96 0
+~ were they done 31 0
+~ were they drunk 20 0
+~ were they dying 19 0
+~ were they eating 10 0
+~ were they embarrassed 14 0
+~ were they enjoying 10 0
+~ were they excited 18 0
+~ were they exhausted 22 0
+~ were they famished 10 0
+~ were they feeling 44 0
+~ were they fighting 10 0
+~ were they fine 18 0
+~ were they finished 19 0
+~ were they forced 21 0
+~ were they free 11 0
+~ were they frightened 18 0
+~ were they from 15 0
+~ were they frustrated 14 0
+~ were they full 15 0
+~ were they furious 13 0
+~ were they getting 39 0
+~ were they given 11 0
+~ were they glad 51 0
+~ were they going 284 0
+~ were they good 13 0
+~ were they grateful 12 0
+~ were they happy 43 0
+~ were they having 43 0
+~ were they healthy 11 0
+~ were they heartbroken 10 0
+~ were they here 20 0
+~ were they home 10 0
+~ were they homeless 13 0
+~ were they homesick 11 0
+~ were they hoping 23 0
+~ were they hungry 22 0
+~ were they impressed 16 0
+~ were they in 173 0
+~ were they innocent 23 0
+~ were they interested 29 0
+~ were they irritated 11 0
+~ were they jealous 23 0
+~ were they just 42 0
+~ were they kids 52 0
+~ were they late 33 0
+~ were they leaving 16 0
+~ were they living 10 0
+~ were they lonely 23 0
+~ were they looking 56 0
+~ were they lost 17 0
+~ were they lucky 19 0
+~ were they lying 11 0
+~ were they mad 12 0
+~ were they making 10 0
+~ were they married 41 0
+~ were they miserable 11 0
+~ were they mistaken 13 0
+~ were they nervous 22 0
+~ were they never 13 0
+~ were they no 10 0
+~ were they not 66 0
+~ were they offended 11 0
+~ were they ok 16 0
+~ were they on 35 0
+~ were they planning 109 0
+~ were they playing 19 0
+~ were they pleased 21 0
+~ were they poor 11 0
+~ were they prepared 20 0
+~ were they pretty 11 0
+~ were they puzzled 11 0
+~ were they quite 11 0
+~ were they ready 66 0
+~ were they really 188 0
+~ were they relieved 10 0
+~ were they retired 15 0
+~ were they rich 17 0
+~ were they right 21 0
+~ were they sad 12 0
+~ were they safe 19 0
+~ were they satisfied 13 0
+~ were they saying 18 0
+~ were they scared 32 0
+~ were they serious 13 0
+~ were they sick 40 0
+~ were they single 12 0
+~ were they sitting 15 0
+~ were they skeptical 20 0
+~ were they sleepy 20 0
+~ were they so 45 0
+~ were they sorry 22 0
+~ were they speaking 18 0
+~ were they starved 18 0
+~ were they still 46 0
+~ were they supposed 118 0
+~ were they sure 15 0
+~ were they surprised 20 0
+~ were they suspicious 20 0
+~ were they talking 41 0
+~ were they teenagers 14 0
+~ were they terrified 17 0
+~ were they the 83 0
+~ were they there 13 0
+~ were they thirsty 17 0
+~ were they thirteen 11 0
+~ were they thirty 11 0
+~ were they three 16 0
+~ were they thrilled 11 0
+~ were they through 11 0
+~ were they ticklish 15 0
+~ were they tired 44 0
+~ were they told 55 0
+~ were they too 88 0
+~ were they trying 25 0
+~ were they unable 27 0
+~ were they unafraid 16 0
+~ were they uncomfortable 11 0
+~ were they unconvinced 10 0
+~ were they unemployed 19 0
+~ were they unhappy 19 0
+~ were they unhurt 10 0
+~ were they unimpressed 12 0
+~ were they unlucky 11 0
+~ were they upset 24 0
+~ were they very 333 0
+~ were they waiting 16 0
+~ were they walking 15 0
+~ were they watching 13 0
+~ were they wearing 11 0
+~ were they well 20 0
+~ were they willing 23 0
+~ were they working 12 0
+~ were they worried 28 0
+~ were they wrong 60 0
+~ were they young 21 0
+~ were they younger 22 0
+~ were things . 11 0
+~ were things different 13 0
+~ were things going 15 0
+~ were think all 0 17
+~ were think going 0 71
+~ were think in 0 10
+~ were those the 16 0
+~ were tom going 7 8
+~ were tom here 35 4
+~ were we . 36 0
+~ were we a 15 0
+~ were we able 85 0
+~ were we about 11 0
+~ were we afraid 15 0
+~ were we all 192 0
+~ were we always 12 0
+~ were we at 36 0
+~ were we attacked 14 0
+~ were we away 10 0
+~ were we being 11 0
+~ were we born 26 0
+~ were we both 60 0
+~ were we caught 25 0
+~ were we children 37 0
+~ were we coming 11 0
+~ were we disappointed 11 0
+~ were we doing 72 0
+~ were we eating 11 0
+~ were we expecting 15 0
+~ were we forced 20 0
+~ were we friends 13 0
+~ were we given 19 0
+~ were we going 148 0
+~ were we happy 18 0
+~ were we having 26 0
+~ were we here 31 0
+~ were we hoping 19 0
+~ were we in 155 0
+~ were we just 99 0
+~ were we kids 58 0
+~ were we late 22 0
+~ were we leaving 11 0
+~ were we looking 43 0
+~ were we lucky 16 0
+~ were we married 15 0
+~ were we never 11 0
+~ were we not 32 0
+~ were we on 51 0
+~ were we only 13 0
+~ were we out 20 0
+~ were we planning 20 0
+~ were we playing 16 0
+~ were we pretty 12 0
+~ were we ready 14 0
+~ were we really 22 0
+~ were we shocked 14 0
+~ were we sitting 20 0
+~ were we sleeping 10 0
+~ were we so 34 0
+~ were we still 20 0
+~ were we supposed 129 0
+~ were we surprised 24 0
+~ were we talking 55 0
+~ were we the 50 0
+~ were we there 38 0
+~ were we to 18 0
+~ were we together 16 0
+~ were we told 42 0
+~ were we too 16 0
+~ were we trying 23 0
+~ were we unable 18 0
+~ were we very 59 0
+~ were we waiting 30 0
+~ were we walking 17 0
+~ were we watching 19 0
+~ were we working 10 0
+~ were we worried 26 0
+~ were we young 21 0
+~ were what doing 0 54
+~ were what going 0 29
+~ were what looking 0 17
+~ were what planning 0 13
+~ were what saying 0 10
+~ were what supposed 0 46
+~ were what talking 0 28
+~ were what the 30 0
+~ were what they 27 0
+~ were what tom 44 0
+~ were what trying 0 10
+~ were what we 13 0
+~ were what you 251 0
+~ were what your 20 0
+~ were when going 0 17
+~ were when you 45 0
+~ were where going 0 35
+~ were where they 10 0
+~ were where tom 21 0
+~ were where you 192 0
+~ were who supposed 16 0
+~ were who the 20 0
+~ were who you 34 0
+~ were why doing 0 10
+~ were why here 0 29
+~ were why tom 35 0
+~ were why you 135 0
+~ were windows open 16 0
+~ were you . 94 0
+~ were you a 301 0
+~ were you able 134 0
+~ were you absent 15 0
+~ were you afraid 16 0
+~ were you allergic 11 0
+~ were you alone 14 0
+~ were you already 13 0
+~ were you always 23 0
+~ were you an 19 0
+~ were you angry 12 0
+~ were you asked 12 0
+~ were you asleep 19 0
+~ were you at 30 0
+~ were you away 16 0
+~ were you born 73 0
+~ were you busy 39 0
+~ were you canadian 13 0
+~ were you coming 59 0
+~ were you crazy 10 0
+~ were you dating 10 0
+~ were you dead 21 0
+~ were you doing 76 1
+~ were you done 13 0
+~ were you driving 10 0
+~ were you drunk 15 0
+~ were you expecting 19 0
+~ were you finished 13 0
+~ were you from 30 0
+~ were you glad 17 0
+~ were you going 477 0
+~ were you gone 12 0
+~ were you good 16 0
+~ were you happy 28 0
+~ were you having 22 0
+~ were you here 96 0
+~ were you his 11 0
+~ were you hoping 10 0
+~ were you hungry 31 0
+~ were you in 351 0
+~ were you interested 27 0
+~ were you joking 18 0
+~ were you just 46 0
+~ were you last 14 0
+~ were you late 27 0
+~ were you leaving 12 0
+~ were you looking 90 0
+~ were you lucky 18 0
+~ were you lying 20 0
+~ were you mad 13 0
+~ were you making 12 0
+~ were you married 28 0
+~ were you me 12 0
+~ were you my 34 0
+~ were you never 38 0
+~ were you not 26 1
+~ were you on 34 0
+~ were you only 10 0
+~ were you out 32 0
+~ were you planning 131 0
+~ were you ready 22 0
+~ were you really 23 0
+~ were you right 93 0
+~ were you saying 24 0
+~ were you scared 16 0
+~ were you sick 32 0
+~ were you sleeping 18 0
+~ were you smart 12 0
+~ were you so 78 0
+~ were you staying 10 0
+~ were you still 57 0
+~ were you studying 20 0
+~ were you such 18 0
+~ were you supposed 153 0
+~ were you surprised 10 0
+~ were you talking 56 0
+~ were you that 10 0
+~ were you the 179 0
+~ were you there 54 0
+~ were you thinking 11 0
+~ were you tired 11 0
+~ were you to 50 0
+~ were you told 21 0
+~ were you tom 11 0
+~ were you tom's 28 0
+~ were you too 19 0
+~ were you trying 16 0
+~ were you very 32 0
+~ were you waiting 12 0
+~ were you wearing 14 0
+~ were you with 40 0
+~ were you working 17 0
+~ were you wrong 70 0
+~ were you young 20 0
+~ were you younger 10 0

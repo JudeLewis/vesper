@@ -96,6 +96,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Autocorrect.swift        iPhone keyboard: the word most likely meant by a mistyped one
   TypingWords.swift        iPhone keyboard: reading and searching its word list
   NextWords.swift          iPhone keyboard: the words likeliest to come next
+  Twins.swift              iPhone keyboard: "ill" or I'll, "its" or it's, from the words either side
   Emoji.swift              iPhone keyboard: the emoji page's list, and the ones used lately
   DictionaryOffer.swift    iPhone keyboard: learning words from corrections, or asking about them
   SwipeTyping.swift        iPhone keyboard: the word most likely meant by a swipe across the letters
@@ -131,7 +132,7 @@ Sources/Vesper/            The app: wires the logic to the Mac
 iPhone/                    The iPhone app and keyboard
   Vesper.xcodeproj         VesperPhone (the app), VesperKeyboard and VesperIsland (the Dynamic Island); VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
   App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the four pages (ContentView, HomeView, DictionaryView, ToneView, SettingsView) and their look (Look), AIDifferenceSheet (what works without Apple Intelligence), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
-  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit), SuggestionBar, EmojiPage and ListeningView; KeyboardEar (the test only); words.txt, next-words.txt and emoji.txt, its lists (made by scripts/make-word-list.py, make-next-words.py and make-emoji.py)
+  Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit), SuggestionBar, EmojiPage and ListeningView; KeyboardEar (the test only); KeyClicks (the click on each key); words.txt, next-words.txt, twins.txt, pairs.txt and emoji.txt, its lists (made by scripts/make-word-list.py, make-next-words.py, make-twins.py, make-pairs.py and make-emoji.py)
   Shared/                  The shared folder, Bell (nudges between app and keyboard), MilkyWayView (the stars, and the dusk colours) and Sounds
   Activity/, Island/       The Dynamic Island and Lock Screen: what's shared by app and widget, and the widget
   Config/                  Info.plist and entitlements for each target
@@ -140,7 +141,7 @@ Tests/VesperCoreTests/     Unit tests, named by SPEC.md section; RulesTests chec
 Resources/Info.plist       Name Vesper, bundle id com.judelewis.murmur; menu bar only; microphone reason
 Resources/Vesper.entitlements  Microphone and Contacts under the hardened runtime, for releases
 Resources/Logo/vesper.svg  The logo (starlings at dusk); scripts/make-icons.sh turns it into both app icons
-scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-sounds.py, make-word-list.py, make-next-words.py, make-emoji.py, make-emoji-names.py, keyboard-bench.sh and make-bench-data.py; logged-in-session.zsh (signing over SSH); apple-key.zsh (signing in to Apple)
+scripts/                   make-app.sh, sign-app.zsh, install.sh, install-phone.sh, release.sh, release-notes.sh, release-phone.sh, app-store-pictures.sh, check-speech.sh, check-tidy.sh, make-icons.sh, make-sounds.py, make-word-list.py, make-next-words.py, make-twins.py, make-pairs.py, make-emoji.py, make-emoji-names.py, keyboard-bench.sh and make-bench-data.py; logged-in-session.zsh (signing over SSH); apple-key.zsh (signing in to Apple)
 docs/architecture.md       How a dictation works step by step, where things live, and why
 docs/rivals.md             What other dictation apps do; a monthly check adds to it
 docs/app-store.md          The iPhone app's App Store and TestFlight text, and the notes for Apple's review

@@ -15,6 +15,11 @@ struct KeyboardBench {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         return TypingWords((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/words.txt"))) ?? Data())
     }()
+    /// Which of the commonest words follow which, as the keyboard has them.
+    private static let pairs: WordPairs = {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return WordPairs((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/pairs.txt"))) ?? Data())
+    }()
     private static let layout = KeyboardLayout(.letters, width: 393, globe: false)
     private static let places = LetterPlaces(layout)
     private static let letterKeys = layout.keys.filter { if case .letter = $0.kind { true } else { false } }
@@ -73,7 +78,7 @@ struct KeyboardBench {
 
     static func type(_ sentences: [[String]], by typist: Typist, way: Way, seed: UInt64, show: Bool = false) -> Tally {
         var dice = Dice(state: seed)
-        let autocorrect = Autocorrect(words: words)
+        let autocorrect = Autocorrect(words: words, pairs: pairs)
         let key = Double(places.keyWidth), row = Double(places.rowHeight)
         var tally = Tally()
         var habit = TouchHabit()

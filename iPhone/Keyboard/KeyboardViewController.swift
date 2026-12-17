@@ -194,6 +194,8 @@ final class KeyboardTalker {
     /// The word list, once it's read. Until then the keys are plain ones.
     @ObservationIgnored private var autocorrect: Autocorrect?
     @ObservationIgnored private var nextWords: NextWords?
+    /// Words that may be contractions without their apostrophe ("ill", I'll).
+    @ObservationIgnored private var twins: Twins?
     @ObservationIgnored private var places: LetterPlaces?
     @ObservationIgnored private var placedLayout: KeyboardLayout?
     @ObservationIgnored private var settings: KeyboardSettings?
@@ -779,7 +781,7 @@ final class KeyboardTalker {
     func pick(_ suggestion: Suggestion) {
         feelKey()
         let proxy = keyboard?.textDocumentProxy
-        apply(typing.pick(suggestion, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput))
+        apply(typing.pick(suggestion, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, help: help))
         if let word = typing.takeKept() { keptWord = word }
         hasTyped = true
         updateSuggestions()
@@ -803,10 +805,16 @@ final class KeyboardTalker {
         if settings != nil { settings?.words += Shared.store?.addedWords().map(\.written) ?? [] }
         useSettings()
         if autocorrect == nil, let file = Bundle.main.url(forResource: "words", withExtension: "txt") {
+            let pairsFile = Bundle.main.url(forResource: "pairs", withExtension: "txt")
+            let twinsFile = Bundle.main.url(forResource: "twins", withExtension: "txt")
             Task { [weak self] in
-                let words = await Task.detached(priority: .userInitiated) { (try? Data(contentsOf: file)).map(TypingWords.init) }.value
+                let (words, pairs, twins) = await Task.detached(priority: .userInitiated) {
+                    ((try? Data(contentsOf: file)).map(TypingWords.init), pairsFile.flatMap { try? Data(contentsOf: $0) }.map(WordPairs.init),
+                     twinsFile.flatMap { try? Data(contentsOf: $0) }.map(Twins.init))
+                }.value
                 guard let self, let words, self.autocorrect == nil else { return }
-                self.autocorrect = Autocorrect(words: words)
+                self.twins = twins
+                self.autocorrect = Autocorrect(words: words, pairs: pairs)
                 self.useSettings()
                 self.updateSuggestions()
                 // Its first answer is slow: better now than in the middle of a word.
@@ -852,7 +860,7 @@ final class KeyboardTalker {
     private var help: KeyTyping.Help? {
         guard let autocorrect, let places, settings?.autocorrect != false, !plainText,
               keyboard?.textDocumentProxy.autocorrectionType != .no else { return nil }
-        return KeyTyping.Help(autocorrect: autocorrect, places: places, isReal: { [spelling] in spelling.isReal($0) }, nextWords: nextWords, capitals: capitals)
+        return KeyTyping.Help(autocorrect: autocorrect, places: places, isReal: { [spelling] in spelling.isReal($0) }, nextWords: nextWords, twins: twins, capitals: capitals)
     }
 
     /// The words above the keys: ways to finish the word being typed, or the next one.
@@ -1030,8 +1038,10 @@ final class KeyboardTalker {
         UserDefaults.standard.set(try? JSONEncoder().encode(habit), forKey: "touchHabit")
     }
 
-    /// A light tap for a key or a word above them: only with "Feel the keys" on, as on Apple's keyboard.
+    /// The click for a key or a word above them (when Keyboard Clicks is on in the iPhone's
+    /// settings), and a light tap only with "Feel the keys" on, as on Apple's keyboard.
     private func feelKey() {
+        UIDevice.current.playInputClick()
         if settings?.keyTaps == true { feelTap() }
     }
 
@@ -1076,7 +1086,10 @@ final class KeyboardTalker {
             MainActor.assumeIsolated {
                 guard let self, self.repeatDelete != nil else { return }
                 self.repeatDelete = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.delete() }
+                    MainActor.assumeIsolated {
+                        UIDevice.current.playInputClick()
+                        self?.delete()
+                    }
                 }
             }
         }

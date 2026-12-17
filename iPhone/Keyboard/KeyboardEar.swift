@@ -47,7 +47,7 @@ final class KeyboardEarModel {
     @ObservationIgnored private var whisper = WhisperSession()
     @ObservationIgnored private(set) var whisperHeard: Date?
     var whisperOn: Bool { whisper.isOn(whisperMode) }
-    private var whisperMode: WhisperMode { settings?.whisperMode ?? (settings?.whisper == true ? .always : .off) }
+    private var whisperMode: WhisperMode { WhisperMode.saved(settings?.whisperMode?.rawValue, oldSwitch: settings?.whisper == true) }
     /// Where the page goes, if the keyboard may listen by itself.
     @ObservationIgnored private weak var home: UIView?
     /// Ready to listen, or getting ready.

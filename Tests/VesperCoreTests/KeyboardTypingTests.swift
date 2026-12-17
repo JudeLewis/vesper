@@ -9,6 +9,18 @@ private let words: TypingWords = {
     return TypingWords((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/words.txt"))) ?? Data())
 }()
 
+/// Words that may be contractions without their apostrophe, as they ship.
+private let twins: Twins = {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    return Twins((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/twins.txt"))) ?? Data())
+}()
+
+/// Which of the commonest words follow which, as they ship.
+private let pairs: WordPairs = {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    return WordPairs((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/pairs.txt"))) ?? Data())
+}()
+
 /// An iPhone 16's keys.
 private let layout = KeyboardLayout(.letters, width: 393, globe: false)
 private let places = LetterPlaces(layout)
@@ -286,7 +298,7 @@ struct AutocorrectTests {
 private struct TextBox {
     var text = ""
     var typing = KeyTyping()
-    var help: KeyTyping.Help? = KeyTyping.Help(autocorrect: Autocorrect(words: words), places: places)
+    var help: KeyTyping.Help? = KeyTyping.Help(autocorrect: Autocorrect(words: words, pairs: pairs), places: places, twins: twins)
     var time = now
 
     mutating func apply(_ edit: LiveEdit) {
@@ -308,7 +320,180 @@ private struct TextBox {
     mutating func delete() { apply(typing.delete(before: text)) }
     var suggestions: [Suggestion] { typing.suggestions(before: text, after: nil, help: help) }
     mutating func swipe(_ found: String...) { apply(typing.swipe(found, before: text, after: nil, at: time, help: help)) }
-    mutating func pick(_ place: Int) { apply(typing.pick(suggestions[place], before: text, after: nil)) }
+    mutating func pick(_ place: Int) { apply(typing.pick(suggestions[place], before: text, after: nil, help: help)) }
+}
+
+@Suite("9.2 The Vesper keyboard: slips Apple's keyboard puts right")
+struct AppleLikeSlipsTests {
+    private let autocorrect = Autocorrect(words: words, pairs: pairs)
+
+    private func fixed(_ word: String, namelike: Bool = false) -> String? {
+        autocorrect.reading(of: word, places: places, namelike: namelike).correction
+    }
+
+    @Test(arguments: [("ot", "to"), ("fo", "of"), ("si", "is"), ("ti", "it"), ("ni", "in"), ("Ot", "To")])
+    func twoLettersSwapped(typed: String, meant: String) {
+        #expect(fixed(typed) == meant)
+    }
+
+    @Test(arguments: [("thisis", "this is"), ("ofthe", "of the"), ("Iwant", "I want"), ("thisnis", "this is"), ("Inthe", "In the")])
+    func aMissedSpace(typed: String, meant: String) {
+        #expect(fixed(typed) == meant)
+    }
+
+    @Test(arguments: ["nowhere", "together", "inside", "become", "another", "notebook"])
+    func realWordsAreNotSplit(word: String) {
+        #expect(fixed(word) == nil)
+    }
+
+    @Test(arguments: [("theit", "their"), ("orher", "other"), ("doon", "soon")])
+    func aSlipInOneWordIsNotMadeTwo(typed: String, meant: String) {
+        #expect(fixed(typed) == meant)
+    }
+
+    @Test(arguments: ["tobias", "audiobook", "workgroup", "orson", "haddad"])
+    func namesAndWordsOfTheirOwnAreNotSplit(word: String) {
+        #expect(fixed(word)?.contains(" ") != true)
+    }
+
+    @Test func notWithoutThePairs() {
+        #expect(Autocorrect(words: words).reading(of: "thisis", places: places).correction != "this is")
+    }
+
+    @Test func aNameIsNotSplit() {
+        #expect(fixed("Rosemary", namelike: true) == nil)
+    }
+
+    @Test func twinsAreWrittenAsTheyShouldBe() {
+        #expect(twins.contraction(of: "ill") == "I'll")
+        #expect(twins.contraction(of: "its") == "it's")
+        #expect(twins.contraction(of: "Its") == "It's")
+        #expect(twins.contraction(of: "dog") == nil)
+    }
+
+    @Test func theWordsAroundATwin() {
+        #expect(Twins.context(before: "") == "^")
+        #expect(Twins.context(before: "Hello. ") == "^")
+        #expect(Twins.context(before: "Yes, ") == ",")
+        #expect(Twins.context(before: "I think ") == "think")
+        #expect(Twins.context(before: "I don\u{2019}t ") == "don't")
+        #expect(Twins.context(after: "Going") == "going")
+        #expect(Twins.context(after: ".") == ".")
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: contractions from the words around them")
+struct ContractionTests {
+    @Test(arguments: [
+        ("ill be there ", "I'll be there "), ("I think its going ", "I think it's going "), ("lets go ", "let's go "),
+        ("Yes ill do it ", "Yes I'll do it "), ("id love to ", "I'd love to "),
+    ])
+    func theNextWordShowsItsAContraction(typed: String, meant: String) {
+        var box = TextBox()
+        box.type(typed)
+        #expect(box.text == meant)
+    }
+
+    @Test(arguments: ["I feel ill. ", "its name is ", "they were going ", "it went well ", "the dog wagged its tail "])
+    func plainWordsStayPlain(typed: String) {
+        var box = TextBox()
+        box.type(typed)
+        #expect(box.text.lowercased() == typed.lowercased())
+    }
+
+    @Test func whenTheTextBoxIsALetterBehind() {
+        var box = TextBox()
+        for key in "I think ill be " {
+            if key == " " {
+                let shown = box.text.last?.isLetter == true ? String(box.text.dropLast()) : box.text
+                box.apply(box.typing.mark(" ", before: shown, after: nil, at: box.time + 1, help: box.help))
+            } else {
+                box.type(String(key))
+            }
+        }
+        #expect(box.text == "I think I'll be ")
+    }
+
+    @Test func whenTheNextWordIsSwipedOrPicked() {
+        var swiped = TextBox()
+        swiped.type("I think its ")
+        swiped.swipe("going")
+        #expect(swiped.text == "I think it's going ")
+
+        var picked = TextBox()
+        picked.type("I think its goin")
+        let going = picked.suggestions.firstIndex { $0.text == "going" }
+        #expect(going != nil)
+        if let going { picked.pick(going) }
+        #expect(picked.text == "I think it's going ")
+    }
+
+    @Test func notBeforeTheNextWord() {
+        var box = TextBox()
+        box.type("ill ")
+        #expect(box.text == "ill ")
+        box.type("b")
+        #expect(box.text == "ill b")
+    }
+
+    @Test func deletePutsBothBackAndItStays() {
+        var box = TextBox()
+        box.type("ill be ")
+        #expect(box.text == "I'll be ")
+        box.delete()
+        #expect(box.text == "ill be")
+        box.type(" fine and ill be ")
+        #expect(box.text == "ill be fine and ill be ", "kept as typed")
+    }
+
+    @Test func theBarOffersIt() {
+        var box = TextBox()
+        box.type("its")
+        #expect(box.suggestions.prefix(2) == [Suggestion(text: "its", kind: .asTyped), Suggestion(text: "it's", kind: .word)])
+    }
+
+    @Test func onlyWordsTypedOnTheKeys() {
+        var box = TextBox()
+        box.text = "ill "
+        box.type("be ")
+        #expect(box.text == "ill be ")
+    }
+}
+
+@Suite("9.2 The Vesper keyboard: a text box a moment behind")
+struct SlowTextBoxTests {
+    @Test func aCorrectionStillHappens() {
+        var box = TextBox()
+        box.type("I cant")
+        // The app hasn't shown the t yet when space is pressed.
+        box.apply(box.typing.mark(" ", before: String(box.text.dropLast()), after: nil, at: box.time + 1, help: box.help))
+        #expect(box.text == "I can't ")
+    }
+
+    @Test func pickingASuggestionTakesTheWholeWord() {
+        var box = TextBox()
+        box.type("tomor")
+        let shown = String(box.text.dropLast())
+        let suggestion = box.typing.suggestions(before: shown, after: nil, help: box.help).first { $0.text == "tomorrow" }
+        #expect(suggestion != nil)
+        if let suggestion { box.apply(box.typing.pick(suggestion, before: shown, after: nil)) }
+        #expect(box.text == "tomorrow ")
+    }
+
+    @Test func notWhenTheCursorIsSomewhereElse() {
+        var box = TextBox()
+        box.type("teh")
+        box.apply(box.typing.mark(" ", before: "Dear Sam,\nI", after: nil, at: box.time + 1, help: box.help))
+        #expect(box.text == "teh ")
+    }
+
+    @Test func aWordPutRightAfterDeleteStillTeachesTheKeys() {
+        var box = TextBox()
+        box.type("hellp")
+        box.delete()
+        box.type("o ")
+        #expect(box.typing.takeSettled()?.word == "hello")
+    }
 }
 
 @Suite("9.2 The Vesper keyboard: typing")
@@ -401,8 +586,9 @@ struct KeyTypingTests {
     @Test func suggestionsFinishTheWord() {
         var box = TextBox()
         box.type("tomor")
-        #expect(box.suggestions.first == Suggestion(text: "tomorrow", kind: .word))
-        box.pick(0)
+        #expect(box.suggestions.prefix(2) == [Suggestion(text: "tomor", kind: .asTyped), Suggestion(text: "tomorrow", kind: .word)],
+                "as on Apple's keyboard: what was typed on the left, the likeliest in the middle")
+        box.pick(1)
         #expect(box.text == "tomorrow ")
         box.type(",")
         #expect(box.text == "tomorrow,", "the space comes back out before a comma")
@@ -413,7 +599,7 @@ struct KeyTypingTests {
     @Test func aSpaceAfterASuggestionIsAlreadyThere() {
         var box = TextBox()
         box.type("Tomor")
-        box.pick(0)
+        box.pick(1)
         box.type(" at")
         #expect(box.text == "Tomorrow at")
     }
@@ -467,7 +653,7 @@ struct KeyTypingTests {
     @Test func aSuggestionsSpaceOnlyCountsStraightAfterIt() {
         var box = TextBox()
         box.type("tomor")
-        box.pick(0)
+        box.pick(1)
         box.text = "somewhere else "
         box.type(" ")
         #expect(box.text == "somewhere else  ")

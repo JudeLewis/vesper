@@ -45,15 +45,18 @@ public struct KeyTyping: Sendable {
         /// Asks the iPhone's own spelling checker whether something is a real word.
         public var isReal: (String) -> Bool
         public var nextWords: NextWords?
+        /// Words that may be a contraction without its apostrophe ("ill", I'll).
+        public var twins: Twins?
         /// Where the text box wants capitals.
         public var capitals: LetterKeys.Capitals
 
         public init(autocorrect: Autocorrect, places: LetterPlaces, isReal: @escaping (String) -> Bool = { _ in false },
-                    nextWords: NextWords? = nil, capitals: LetterKeys.Capitals = .sentences) {
+                    nextWords: NextWords? = nil, twins: Twins? = nil, capitals: LetterKeys.Capitals = .sentences) {
             self.autocorrect = autocorrect
             self.places = places
             self.isReal = isReal
             self.nextWords = nextWords
+            self.twins = twins
             self.capitals = capitals
         }
     }
@@ -83,6 +86,10 @@ public struct KeyTyping: Sendable {
     /// else it might have been. Delete takes it out whole.
     private var swiped: (lead: String, word: String, trail: String, others: [String])?
 
+    /// A word typed on the keys that may be a contraction without its apostrophe ("its"), until
+    /// the next word shows which: as it was typed, and the word before it (Twins.context).
+    private var twin: (typed: String, before: String)?
+
     /// The last word ended, if it was typed right on the keys: a listed word, left as it was
     /// typed. Where its letters were touched teaches TouchHabit where this person's fingers land.
     private var settled: (word: String, landed: [CGPoint?])?
@@ -108,6 +115,18 @@ public struct KeyTyping: Sendable {
 
     /// A word is partly typed on the keys.
     public var isMidWord: Bool { !letters.isEmpty }
+
+    /// The text before the cursor with the letters typed on these keys that the text box hasn't
+    /// shown yet: it can be a letter or two behind a quick typist. Keys reach the app in order,
+    /// so a correction made now still deletes the right letters (SPEC.md 9.2).
+    func caughtUp(_ before: String) -> String {
+        let typed = String(letters)
+        let shown = Self.word(before: before)
+        guard shown.count < typed.count, typed.count - shown.count <= 2, typed.hasPrefix(shown) else { return before }
+        // Nothing of it shown yet: only where a word can start.
+        if shown.isEmpty, let last = before.last, !last.isWhitespace, !"\"\u{201C}\u{2018}([{".contains(last) { return before }
+        return before + typed.dropFirst(shown.count)
+    }
 
     /// The word so far, for smart keys. The text box can be a moment behind the keys.
     public func soFar(before: String?) -> String {
@@ -136,6 +155,7 @@ public struct KeyTyping: Sendable {
         spaceAdded = nil
         lastSpace = nil
         swiped = nil
+        twin = nil
     }
 
     /// Whether a word stands by itself: not the middle of one, nor part of a web address or a hashtag.
@@ -148,6 +168,7 @@ public struct KeyTyping: Sendable {
     /// What was meant by the word before the cursor; nil if it shouldn't be changed or added to.
     /// Only a word typed entirely on these keys is ever corrected, so never a dictated one.
     private func reading(before: String, after: String?, help: Help) -> (word: String, reading: Autocorrect.Reading)? {
+        let before = caughtUp(before)
         let word = Self.word(before: before)
         guard !word.isEmpty, Self.standsAlone(word, before: before, after: after) else { return nil }
         guard Array(word) == letters, !kept.contains(word.lowercased()) else { return (word, Autocorrect.Reading()) }
@@ -182,10 +203,14 @@ public struct KeyTyping: Sendable {
             Self.endings.contains(mark) && !(mark == "." && letters.count == 1) ? before.flatMap { reading(before: $0, after: after, help: help) } : nil
         }
         settled = nil
-        if let pending, pending.reading.correction == nil, Array(pending.word) == letters, landings.count == letters.count,
+        let onKeys = pending.map { Array($0.word) == letters && !kept.contains($0.word.lowercased()) } ?? false
+        if let pending, pending.reading.correction == nil, onKeys, landings.count == letters.count,
            help?.autocorrect.words.contains(pending.word.lowercased()) == true {
             settled = (pending.word, landings)
         }
+        // Before forget(): the letters the text box hasn't shown yet are put back from them.
+        let caught = before.map(caughtUp)
+        let waiting = twin
         forget()
         if mark == " " { lastSpace = now }
 
@@ -198,17 +223,53 @@ public struct KeyTyping: Sendable {
             lastSpace = nil
             return LiveEdit(delete: 1, type: ". ")
         }
-        guard let pending, let became = pending.reading.correction else { return LiveEdit(delete: 0, type: mark) }
-        corrected = (pending.word, became + mark)
-        return Self.change(pending.word, to: became + mark)
+        guard let pending else { return LiveEdit(delete: 0, type: mark) }
+        let became = pending.reading.correction
+        var edit = LiveEdit(delete: 0, type: mark)
+        if let became {
+            corrected = (pending.word, became + mark)
+            edit = Self.change(pending.word, to: became + mark)
+        }
+        guard onKeys, let twins = help?.twins, let caught else { return edit }
+        // The word before may be a contraction: this one shows which ("its going": it's going).
+        if let twinned = Self.twinned(waiting, before: caught.dropLast(pending.word.count), next: became ?? pending.word, twins: twins) {
+            let typed = twinned.typed + pending.word, now = twinned.now + (became ?? pending.word) + mark
+            corrected = (typed, now)
+            edit = Self.change(typed, to: now)
+        }
+        // This one may be: wait for the next word, or decide now at a mark.
+        if became == nil, let contraction = twins.contraction(of: pending.word) {
+            let wordBefore = Twins.context(before: caught.dropLast(pending.word.count))
+            if mark == " " {
+                twin = (pending.word, wordBefore)
+            } else if corrected == nil, twins.isMeant(pending.word, before: wordBefore, after: ".") {
+                corrected = (pending.word, contraction + mark)
+                edit = Self.change(pending.word, to: contraction + mark)
+            }
+        }
+        return edit
+    }
+
+    /// A word left waiting as it may be a contraction ("its"), decided by the word after it: what's
+    /// typed up to that word ("its ") and what it becomes ("it's "); nil to leave it.
+    private static func twinned(_ waiting: (typed: String, before: String)?, before text: Substring, next: String,
+                                twins: Twins?) -> (typed: String, now: String)? {
+        guard let waiting, let twins, text.hasSuffix(waiting.typed + " "), let contraction = twins.contraction(of: waiting.typed),
+              twins.isMeant(waiting.typed, before: waiting.before, after: Twins.context(after: next)) else { return nil }
+        return (waiting.typed + " ", contraction + " ")
     }
 
     /// A swipe, and the words it might be, best first. It's typed with a space after it, and one
     /// in front if it needs one. A word half typed on the keys is finished first.
     public mutating func swipe(_ found: [String], before: String?, after: String?, at now: Date, help: Help?) -> LiveEdit {
         guard let word = found.first else { return LiveEdit(delete: 0, type: "") }
-        let ended = letters.isEmpty ? LiveEdit(delete: 0, type: "") : mark(" ", before: before, after: after, at: now, help: help)
+        let waiting = letters.isEmpty ? twin : nil
+        var ended = letters.isEmpty ? LiveEdit(delete: 0, type: "") : mark(" ", before: before, after: after, at: now, help: help)
         forget()
+        // A word typed before it that may be a contraction ("its" swiped "going": it's going).
+        if let before, let twinned = Self.twinned(waiting, before: Substring(before), next: word, twins: help?.twins) {
+            ended = Self.change(twinned.typed, to: twinned.now)
+        }
         let lead = ended.type.hasSuffix(" ") ? "" : Tidy.spaceInFront(of: word, after: before)
         let trail = Self.space(before: after)
         swiped = (lead, word, trail, Array(found.dropFirst()))
@@ -221,7 +282,8 @@ public struct KeyTyping: Sendable {
     public mutating func delete(before: String?) -> LiveEdit {
         if let corrected, before?.hasSuffix(corrected.became) == true {
             forget()
-            keep(corrected.typed)
+            // A contraction decided by the word after it: the first of the two is what's kept.
+            keep(corrected.typed.split(separator: " ").first.map(String.init) ?? corrected.typed)
             return Self.change(corrected.became, to: corrected.typed)
         }
         if let swiped, isAfterSwipe(before) {
@@ -235,6 +297,7 @@ public struct KeyTyping: Sendable {
         if !letters.isEmpty {
             letters.removeLast()
             points.removeLast()
+            landings.removeLast()
         }
         return LiveEdit(delete: 1, type: "")
     }
@@ -261,15 +324,21 @@ public struct KeyTyping: Sendable {
               TypingWords.letters(word) != nil, word.dropFirst().allSatisfy(\.isLowercase) else { return [] }
         let capital = word.first?.isUppercase == true
         let endings = help.autocorrect.endings(of: word).map { capital ? Autocorrect.capitalised($0) : $0 }
-        var list: [Suggestion] = []
+        // As on Apple's keyboard: what was typed, in quotes, on the left, and the likeliest word in
+        // the middle, where the correction goes too.
+        var list = [Suggestion(text: word, kind: .asTyped)]
         if let correction = reading.correction {
-            list = [Suggestion(text: word, kind: .asTyped), Suggestion(text: correction, kind: .correction)]
+            list.append(Suggestion(text: correction, kind: .correction))
+        } else if let contraction = help.twins?.contraction(of: word) {
+            // Never changed by itself without the next word, but always there to tap.
+            list.append(Suggestion(text: contraction, kind: .word))
         }
         // It's probably only the start of a word so far, so how it might end comes first.
         for other in endings + reading.others where list.count < 3 && other != word && !list.contains(where: { $0.text == other }) {
             list.append(Suggestion(text: other, kind: .word))
         }
-        return list
+        // Nothing else to offer: what was typed by itself would only be in the way.
+        return list.count > 1 ? list : []
     }
 
     /// Between words, the likeliest next.
@@ -281,7 +350,7 @@ public struct KeyTyping: Sendable {
     }
 
     /// A suggestion was tapped: it takes the word's place, with a space after it.
-    public mutating func pick(_ suggestion: Suggestion, before: String?, after: String?) -> LiveEdit {
+    public mutating func pick(_ suggestion: Suggestion, before: String?, after: String?, help: Help? = nil) -> LiveEdit {
         let before = before ?? ""
         if let old = swiped, isAfterSwipe(before) {
             forget()
@@ -289,11 +358,17 @@ public struct KeyTyping: Sendable {
             spaceAdded = old.trail.isEmpty ? nil : suggestion.text + old.trail
             return Self.change(old.word + old.trail, to: suggestion.text + old.trail)
         }
-        let word = Self.word(before: before)
+        let caught = caughtUp(before)
+        let word = Self.word(before: caught)
+        let waiting = twin
         forget()
         if suggestion.kind == .asTyped { keep(word) }
         let space = Self.space(before: after)
         spaceAdded = space.isEmpty ? nil : suggestion.text + space
+        // A word before it that may be a contraction, as when the word's typed (mark).
+        if let twinned = Self.twinned(waiting, before: caught.dropLast(word.count), next: suggestion.text, twins: help?.twins) {
+            return Self.change(twinned.typed + word, to: twinned.now + suggestion.text + space)
+        }
         return Self.change(word, to: suggestion.text + space)
     }
 
