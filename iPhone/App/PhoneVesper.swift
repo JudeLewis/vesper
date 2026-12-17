@@ -67,7 +67,15 @@ final class PhoneVesper {
     var fixCorrections: Bool { didSet { defaults.set(fixCorrections, forKey: "fixCorrections"); tellKeyboard() } }
     /// Whisper mode (SPEC.md 3.4): quiet recordings made louder before the model hears them, once
     /// a whisper's heard, always or never. Until 14 Dec 2026 a switch ("whisper"); on carries over as Always.
-    var whisperMode: WhisperMode { didSet { defaults.set(whisperMode.rawValue, forKey: "whisperMode"); tellKeyboard(); publish() } }
+    var whisperMode: WhisperMode {
+        didSet {
+            defaults.set(whisperMode.rawValue, forKey: "whisperMode")
+            // A new choice starts the session's Whisper afresh, so it counts straight away.
+            if whisperMode != oldValue { forgetWhisper() }
+            tellKeyboard()
+            publish()
+        }
+    }
     /// The dictionary's words listened for by their sound (SPEC.md 4.2).
     var listensForWords: Bool { didSet { defaults.set(listensForWords, forKey: "listensForWords"); listenForWords() } }
     /// The AI tidy-up (SPEC.md 4.11) or Type as I speak on the keyboard (9.4): ticking one unticks the other.
@@ -145,8 +153,10 @@ final class PhoneVesper {
     @ObservationIgnored private var whisperEar: WhisperEar?
     @ObservationIgnored private var whisperHeard = 0
     @ObservationIgnored private var whisperLoop: Task<Void, Never>?
-    /// "Whispering" tapped on the keyboard: not made louder, for this recording only.
-    @ObservationIgnored private var whisperTurnedOff = false
+    /// Whisper on or off for this session (SPEC.md 3.4), as the keyboard's Whisper button shows,
+    /// and when Automatic turned it on, for "Heard you whisper".
+    @ObservationIgnored private var whisper = WhisperSession()
+    @ObservationIgnored private var whisperHeardAt: Date?
     /// The samples at the start that can hold the start sound, heard by the microphone: left out
     /// when judging a whisper and how loud it is (SPEC.md 3.4).
     @ObservationIgnored private var startSound = 0
@@ -254,17 +264,12 @@ final class PhoneVesper {
         if let saved = store?.tone(), saved != tone { tone = saved }
     }
 
-    /// Not while whispering: someone whispering wants quiet. On Automatic the start sound plays,
-    /// as no whisper's been heard yet, and is left out of the judging (SPEC.md 3.4).
+    /// Not while whispering: someone whispering wants quiet. On Automatic the start sound plays
+    /// until a whisper's been heard, and is left out of the judging (SPEC.md 3.4).
     private var makesSounds: Bool { sounds && !isWhispering }
 
-    /// Whether the recording being made (or just made) is made louder (SPEC.md 3.4).
-    private var isWhispering: Bool {
-        practisingWhisper || whisperMode.boosts(whispering: heardAWhisper, turnedOff: whisperTurnedOff)
-    }
-
-    /// Automatic heard a whisper in this recording.
-    private var heardAWhisper: Bool { whisperEar?.isWhispering ?? false }
+    /// Whether recordings are made louder (SPEC.md 3.4): Whisper on for this session.
+    private var isWhispering: Bool { whisper.isOn(whisperMode, practising: practisingWhisper) }
 
     /// What the keyboard needs for autocorrect (SPEC.md 9.2). It reads this when it opens.
     private func tellKeyboard() {
@@ -422,6 +427,7 @@ final class PhoneVesper {
         micProblem = nil
         if !sessionOn {
             session.start(at: .now)
+            forgetWhisper()
             startHeartbeat()
             trace("session started")
         } else {
@@ -451,6 +457,7 @@ final class PhoneVesper {
         mic.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         session.end()
+        forgetWhisper()
         endAfterDictation = false
         openedFromKeyboard = false
         heartbeat?.invalidate()
@@ -566,8 +573,8 @@ final class PhoneVesper {
             endSession("turned off from the keyboard")
             return
         }
-        if request.kind == .notWhispering {
-            notWhispering()
+        if request.kind == .whisperOn || request.kind == .whisperOff {
+            chooseWhisper(request.kind == .whisperOn)
             return
         }
         // A keyboard dictation keeps the session going, even if the app's Talk button started it.
@@ -595,9 +602,8 @@ final class PhoneVesper {
         listenForWords()
         recording = id
         recordingSince = .now
-        // Before the sounds are decided: a new recording hasn't been heard as a whisper yet.
-        whisperEar = whisperMode == .automatic && !practisingWhisper ? WhisperEar(sampleRate: mic.sampleRate) : nil
-        whisperTurnedOff = false
+        // Automatic listens out for a whisper until one's heard in this session (SPEC.md 3.4).
+        whisperEar = whisper.listens(whisperMode) && !practisingWhisper ? WhisperEar(sampleRate: mic.sampleRate) : nil
         startSound = makesSounds ? Int(Loudness.startSound * mic.sampleRate) : 0
         whisperHeard = startSound
         listenForWhispers(id: id)
@@ -646,24 +652,39 @@ final class PhoneVesper {
     }
 
     /// The part of the recording the whisper check hasn't heard yet; `all` is the whole recording once stopped.
+    /// A whisper heard turns Whisper on for the rest of the session, and the keyboard says so.
     private func hearWhispers(in all: [Float]? = nil) {
-        guard var ear = whisperEar else { return }
+        guard var ear = whisperEar, whisper.listens(whisperMode) else { return }
         let new = all.map { whisperHeard < $0.count ? Array($0[whisperHeard...]) : [] } ?? mic.heard(from: whisperHeard)
         whisperHeard += new.count
-        let before = ear.isWhispering
         ear.hear(new)
         whisperEar = ear
-        guard ear.isWhispering != before else { return }
-        trace(ear.isWhispering ? "heard a whisper" : "not a whisper after all")
-        if !whisperTurnedOff { whisperChanged() }
+        guard ear.isWhispering, whisper.heardAWhisper(whisperMode) else { return }
+        stopListeningForWhispers()
+        whisperHeardAt = .now
+        trace("heard a whisper: on until the mic goes off")
+        whisperChanged()
     }
 
-    /// "Whispering" tapped on the keyboard: this recording isn't made louder.
-    private func notWhispering() {
-        guard flow.phase == .recording, !whisperTurnedOff else { return publish() }
-        whisperTurnedOff = true
-        trace("not whispering, said the keyboard")
-        whisperChanged()
+    /// The keyboard's Whisper button tapped on or off: so until the mic goes off.
+    private func chooseWhisper(_ on: Bool) {
+        let was = isWhispering
+        whisper.choose(on)
+        stopListeningForWhispers()
+        trace("whisper \(on ? "on" : "off"), tapped on the keyboard")
+        if isWhispering != was { whisperChanged() } else { publish() }
+    }
+
+    private func stopListeningForWhispers() {
+        whisperEar = nil
+        whisperLoop?.cancel()
+        whisperLoop = nil
+    }
+
+    /// A new session, none, or a new choice in Settings: Whisper starts again as Settings says.
+    private func forgetWhisper() {
+        whisper = WhisperSession()
+        whisperHeardAt = nil
     }
 
     /// What's been read so far was read at the old loudness, so the faster finish starts again.
@@ -761,10 +782,11 @@ final class PhoneVesper {
         try await transcriber.transcribe(await louder(samples), sampleRate: sampleRate, model: model)
     }
 
-    /// The recording made louder if Whisper mode says so (SPEC.md 3.4), judged after the start sound.
+    /// The recording made louder if Whisper's on (SPEC.md 3.4), judged after the start sound if it
+    /// played. It doesn't when Whisper's on from the start (as on Always), so then it's all judged.
     private func louder(_ samples: [Float]) async -> [Float] {
         guard isWhispering else { return samples }
-        let after = whisperMode.judgedAfter(startSound: startSound)
+        let after = startSound
         return await Task.detached { Loudness.boosted(samples, maxGain: Loudness.whisperGain, after: after) }.value
     }
 
@@ -947,8 +969,8 @@ final class PhoneVesper {
         status.live = flow.phase != .idle ? liveText : nil
         status.heard = flow.phase != .idle ? heardWords : nil
         status.sounds = makesSounds
-        let showsWhisper = flow.phase == .recording && !practisingWhisper && whisperMode.shows(whispering: heardAWhisper, turnedOff: whisperTurnedOff)
-        status.whispering = showsWhisper ? true : nil
+        status.whisper = sessionOn && isWhispering ? true : nil
+        status.whisperHeard = whisperHeardAt
         store.save(status)
         if ring { Bell.ring(Bell.toKeyboard) }
     }

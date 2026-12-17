@@ -23,7 +23,7 @@ struct SettingsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Whisper mode")
-                            Text(vesper.whisperMode.line)
+                            Text(vesper.whisperMode.phoneLine)
                                 .font(.footnote)
                                 .foregroundStyle(Look.soft)
                         }

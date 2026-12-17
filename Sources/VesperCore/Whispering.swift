@@ -16,13 +16,18 @@ public enum WhisperMode: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// The line under each choice, on the Mac's menu and in the iPhone's Settings.
+    /// The line under each choice, on the Mac's menu.
     public var line: String {
         switch self {
         case .automatic: "Louder when Vesper hears you whisper"
         case .always: "Every dictation made louder"
         case .off: "Never made louder"
         }
+    }
+
+    /// The same in the iPhone's Settings, where the keyboard's Whisper button still works on Off.
+    public var phoneLine: String {
+        self == .off ? "Only when you tap Whisper on the keyboard" : line
     }
 
     /// From the saved choice, or from the on/off switch there was before 14 Dec 2026: on is
@@ -32,26 +37,95 @@ public enum WhisperMode: String, CaseIterable, Codable, Sendable {
     }
 
     /// Whether this recording is made louder: Always, or Automatic once a whisper's been heard.
-    /// `turnedOff` is the keyboard's "Whispering" tapped, for this dictation only.
-    public func boosts(whispering: Bool, turnedOff: Bool = false) -> Bool {
-        guard !turnedOff else { return false }
+    public func boosts(whispering: Bool) -> Bool {
         switch self {
-        case .automatic: return whispering
-        case .always: return true
-        case .off: return false
+        case .automatic: whispering
+        case .always: true
+        case .off: false
         }
     }
 
-    /// Whether "Whispering" shows, on the Mac's pill or the iPhone keyboard: only when Automatic
-    /// heard it, as on Always it's what was asked for.
-    public func shows(whispering: Bool, turnedOff: Bool = false) -> Bool {
-        self == .automatic && whispering && !turnedOff
+    /// Whether "Whispering" shows on the Mac's pill: only when Automatic heard it, as on Always
+    /// it's what was asked for. The iPhone keyboard has its Whisper button instead (WhisperSession).
+    public func shows(whispering: Bool) -> Bool {
+        self == .automatic && whispering
     }
 
     /// How many samples at the start to leave out when judging how loud to make it: the start
     /// sound's, on Automatic. Always judges the whole recording, as it did before Automatic, since
     /// a voice loud at the start would be clipped by a level set from the rest.
     public func judgedAfter(startSound: Int) -> Int { self == .automatic ? startSound : 0 }
+}
+
+/// Whisper on the iPhone (SPEC.md 3.4 and 9.2): on or off for a whole keyboard session, until the
+/// mic goes off (9.3), as the keyboard's Whisper button shows. Whisper mode says how a session
+/// starts: Automatic off until a whisper's heard, Always on, Off off. Once the button's tapped,
+/// that wins for the rest of the session.
+public struct WhisperSession: Equatable, Sendable {
+    /// Tapped on or off; nil until the button's tapped.
+    public private(set) var chosen: Bool?
+    /// Automatic heard a whisper in this session.
+    public private(set) var heard = false
+
+    public init() {}
+
+    /// Whether recordings are made louder, and the button filled in. The first run's practice
+    /// whisper (9.5) is made louder whatever the setting, unless the button's tapped off.
+    public func isOn(_ mode: WhisperMode, practising: Bool = false) -> Bool {
+        chosen ?? (practising || mode.boosts(whispering: heard))
+    }
+
+    /// Whether to listen out for a whisper: on Automatic, until one's heard or the button's tapped.
+    public func listens(_ mode: WhisperMode) -> Bool { mode == .automatic && chosen == nil && !heard }
+
+    /// The button tapped on or off. Tapped off, Automatic doesn't turn it back on.
+    public mutating func choose(_ on: Bool) { chosen = on }
+
+    /// Automatic heard a whisper: on for the rest of the session. True if that turned it on, for
+    /// "Heard you whisper" on the keyboard.
+    public mutating func heardAWhisper(_ mode: WhisperMode) -> Bool {
+        guard listens(mode) else { return false }
+        heard = true
+        return true
+    }
+}
+
+/// The keyboard's Whisper button (SPEC.md 9.2): filled in as the app says, or as it was tapped until
+/// the app has caught up, so it doesn't flick back. And "Heard you whisper" once, when Automatic
+/// turned it on.
+public struct WhisperButton: Equatable, Sendable {
+    /// How long "Heard you whisper" shows under the button.
+    public static let heardFor: TimeInterval = 2
+
+    /// Tapped to this, before the app has said so.
+    public private(set) var tapped: Bool?
+    /// The whisper last shown as heard.
+    private var shownHeard: Date?
+
+    public init() {}
+
+    /// Whether it's filled in, with `app` the app's word (or the keyboard's own listening's, 9.8).
+    public func isOn(app: Bool) -> Bool { tapped ?? app }
+
+    /// Tapped: the other way. Returns what to ask the app for.
+    public mutating func tap(app: Bool) -> Bool {
+        let on = !isOn(app: app)
+        tapped = on
+        return on
+    }
+
+    /// The app's latest word. Once it matches the tap, the tap's been taken. A tap the app never
+    /// took is forgotten once listening ends, and the app's word stands.
+    public mutating func app(says on: Bool, listening: Bool) {
+        if tapped == on || !listening { tapped = nil }
+    }
+
+    /// Whether a whisper heard at `heardAt` is news to show: in the last 2 seconds, and not shown yet.
+    public mutating func showsHeard(_ heardAt: Date?, now: Date) -> Bool {
+        guard let heardAt, heardAt != shownHeard, (0..<Self.heardFor).contains(now.timeIntervalSince(heardAt)) else { return false }
+        shownHeard = heardAt
+        return true
+    }
 }
 
 /// Tells a whisper from a voice as a recording comes in (SPEC.md 3.4). A voice hums: the vocal

@@ -42,6 +42,12 @@ final class KeyboardEarModel {
     @ObservationIgnored private var tapped = ContinuousClock.now
     /// Counts dictations, so a late answer about an old one is ignored.
     @ObservationIgnored private var turn = 0
+    /// Whisper for the keyboard's own dictations (SPEC.md 3.4). There's no session, so it lasts
+    /// until the keyboard's put away. And when Automatic heard one, for "Heard you whisper".
+    @ObservationIgnored private var whisper = WhisperSession()
+    @ObservationIgnored private(set) var whisperHeard: Date?
+    var whisperOn: Bool { whisper.isOn(whisperMode) }
+    private var whisperMode: WhisperMode { settings?.whisperMode ?? (settings?.whisper == true ? .always : .off) }
     /// Where the page goes, if the keyboard may listen by itself.
     @ObservationIgnored private weak var home: UIView?
     /// Ready to listen, or getting ready.
@@ -123,8 +129,17 @@ final class KeyboardEarModel {
         letGo()
         Self.note.stopped()
         save()
+        whisper = WhisperSession()
+        whisperHeard = nil
         // The model stays loaded: loading it each time left less memory every time.
         lieDown()
+    }
+
+    /// The Whisper button tapped on or off, until the keyboard's put away.
+    func chooseWhisper(_ on: Bool) {
+        whisper.choose(on)
+        trace("ear: whisper \(on ? "on" : "off"), tapped")
+        changed()
     }
 
     /// A word was added to the dictionary, or taken out.
@@ -300,13 +315,20 @@ final class KeyboardEarModel {
 
     private func read(_ samples: [Float]) async throws -> String {
         guard let transcriber = Self.transcriber, let settings, let model = SpeechModel(rawValue: settings.model ?? "") else { throw CancellationError() }
-        // Whisper mode (SPEC.md 3.4): the start of the recording can hold the start sound, so it's left out when judging.
-        let (always, automatic, rate) = (settings.whisper, settings.whisperMode == .automatic, sampleRate)
-        let audio = await Task.detached {
+        // Whisper (SPEC.md 3.4): the start of the recording can hold the start sound, so it's left out when judging.
+        let (on, listens, rate, turn) = (whisperOn, whisper.listens(whisperMode), sampleRate, turn)
+        let (audio, heard) = await Task.detached { () -> ([Float], Bool) in
             let after = Int(Loudness.startSound * rate)
-            guard always || automatic && WhisperEar.hears(Array(samples.dropFirst(after)), sampleRate: rate) else { return samples }
-            return Loudness.boosted(samples, maxGain: Loudness.whisperGain, after: after)
+            let heard = !on && listens && WhisperEar.hears(Array(samples.dropFirst(after)), sampleRate: rate)
+            guard on || heard else { return (samples, false) }
+            return (Loudness.boosted(samples, maxGain: Loudness.whisperGain, after: after), heard)
         }.value
+        // On for the rest of the time the keyboard's open, as in a session.
+        if heard, turn == self.turn, whisper.heardAWhisper(whisperMode) {
+            whisperHeard = .now
+            trace("ear: heard a whisper")
+            changed()
+        }
         return try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model)
     }
 

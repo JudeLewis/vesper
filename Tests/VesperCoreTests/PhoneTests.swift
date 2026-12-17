@@ -211,17 +211,6 @@ struct PhoneSessionTests {
         #expect(wait.deliver(PhoneResult(id: 5, text: "Hi.")) == .nothing)
     }
 
-    @Test func tappingWhisperingDoesntStopTheDictation() {
-        var flow = DictationFlow()
-        #expect(flow.handle(.start) == .startRecording)
-        #expect(flow.handle(.notWhispering) == .nothing)
-        #expect(flow.phase == .recording)
-        var wait = KeyboardWait()
-        wait.sent(KeyboardRequest(id: 5, kind: .start), recording: nil)
-        wait.sent(KeyboardRequest(id: 6, kind: .notWhispering), recording: 5)
-        #expect(wait.deliver(PhoneResult(id: 5, text: "Hi.")) == .type("Hi.", pressEnter: false))
-    }
-
     @Test func endsTenMinutesAfterTheLastDictation() {
         var session = PhoneSession()
         #expect(!session.isOn)

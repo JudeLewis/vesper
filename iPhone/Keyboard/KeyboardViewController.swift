@@ -237,10 +237,12 @@ final class KeyboardTalker {
     private var aiOn = false
     /// The recording being made or written is a Command Mode instruction.
     private(set) var isCommand = false
-    /// Heard as a whisper and made louder (SPEC.md 3.4): "Whispering" shows, to tap if it isn't.
-    private(set) var whispering = false
-    /// The recording it was tapped for: hidden until the app has heard, so it doesn't flash back.
-    private var notWhisperingFor: Int?
+    /// The Whisper button (SPEC.md 3.4): filled in while Whisper's on, until the mic goes off, and
+    /// "Heard you whisper" under it for 2 seconds when Automatic turned it on.
+    private(set) var whisperOn = false
+    private(set) var heardWhisper = false
+    @ObservationIgnored private var whisperButton = WhisperButton()
+    @ObservationIgnored private var heardTimer: Timer?
 
     func appeared() {
         onScreen = true
@@ -317,8 +319,7 @@ final class KeyboardTalker {
         // Not while the keyboard is listening by itself: that's the app's last word, not this one.
         let newCommand = state == appState && status?.command ?? false
         if isCommand != newCommand { isCommand = newCommand }
-        let newWhispering = state == appState && state == .listening && status?.whispering == true && status?.recording != notWhisperingFor
-        if whispering != newWhispering { whispering = newWhispering }
+        updateWhisper()
         if Listening.screen(in: state) == nil {
             if heard != nil { heard = nil }
         } else if state == appState, heard != status?.heard {
@@ -494,12 +495,36 @@ final class KeyboardTalker {
         send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .cancel))
     }
 
-    /// "Whispering" tapped: this recording isn't a whisper, so it isn't made louder (SPEC.md 3.4).
-    func notWhispering() {
+    /// The Whisper button tapped: on or off until the mic goes off (SPEC.md 3.4).
+    func tapWhisper() {
         tapFeel.impactOccurred()
-        whispering = false
-        notWhisperingFor = status?.recording
-        send(KeyboardRequest(id: KeyboardRequest.newID(), kind: .notWhispering))
+        heardWhisper = false
+        #if KEYBOARD_MIC
+        // The keyboard's own listening (SPEC.md 9.8).
+        if state != appState { return ear.chooseWhisper(!whisperOn) }
+        #endif
+        whisperOn = whisperButton.tap(app: status?.whisper == true)
+        send(KeyboardRequest(id: KeyboardRequest.newID(), kind: whisperOn ? .whisperOn : .whisperOff))
+    }
+
+    /// As the app (or the keyboard's own listening) says; and when Automatic has just turned it
+    /// on, "Heard you whisper" with a light tap you feel.
+    private func updateWhisper() {
+        var (on, heardAt) = (status?.whisper == true, status?.whisperHeard)
+        #if KEYBOARD_MIC
+        if state != appState { (on, heardAt) = (ear.whisperOn, ear.whisperHeard) }
+        #endif
+        let listening = state == .listening
+        whisperButton.app(says: on, listening: listening)
+        if whisperOn != whisperButton.isOn(app: on) { whisperOn.toggle() }
+        if !listening, heardWhisper { heardWhisper = false }
+        guard listening, onScreen, whisperButton.showsHeard(heardAt, now: .now) else { return }
+        tapFeel.impactOccurred()
+        heardWhisper = true
+        heardTimer?.invalidate()
+        heardTimer = Timer.scheduledTimer(withTimeInterval: WhisperButton.heardFor, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.heardWhisper = false }
+        }
     }
 
     /// The "turn mic off" button: ends the session, so the orange dot goes.

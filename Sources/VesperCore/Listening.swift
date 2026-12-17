@@ -15,6 +15,37 @@ public enum Listening {
         }
     }
 
+    /// What's at the top, between ✕ and ✓.
+    public enum Top: Equatable, Sendable {
+        /// The Whisper button (3.4).
+        case whisper
+        /// Command Mode's "Say what to do", with ✨.
+        case command
+        /// A few seconds' message, such as what went wrong.
+        case note(String)
+        /// Nothing while it's written out, as nothing there can be tapped.
+        case nothing
+    }
+
+    public static let commandPrompt = "Say what to do"
+
+    /// The Whisper button while you dictate; a message, when there is one, so it can be read.
+    public static func top(_ screen: Screen, command: Bool, note: String?) -> Top {
+        if let note { return .note(note) }
+        switch screen {
+        case .writing: return .nothing
+        case .listening: return command ? .command : .whisper
+        }
+    }
+
+    /// The small line at the bottom, after a glowing dot, beside the globe: what Vesper's doing.
+    public static func status(_ screen: Screen, command: Bool) -> String {
+        switch screen {
+        case .listening: "Listening"
+        case .writing: command ? "Thinking" : "Writing"
+        }
+    }
+
     /// Each is a sound file of that name.
     public enum Sound: String, CaseIterable, Sendable { case start, stop }
 

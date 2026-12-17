@@ -54,6 +54,28 @@ struct ListeningTests {
         #expect(status.session)
         #expect(status.sounds == nil)
         #expect(status.heard == nil)
+        #expect(status.whisper == nil && status.whisperHeard == nil)
+    }
+
+    @Test func theWhisperButtonIsAtTheTopWhileYouDictate() {
+        #expect(Listening.top(.listening, command: false, note: nil) == .whisper)
+        // Nothing there can be tapped while it's written out.
+        #expect(Listening.top(.writing, command: false, note: nil) == .nothing)
+        #expect(Listening.top(.writing, command: true, note: nil) == .nothing)
+    }
+
+    @Test func commandModeAndMessagesTakeItsPlace() {
+        #expect(Listening.top(.listening, command: true, note: nil) == .command)
+        #expect(Listening.commandPrompt == "Say what to do")
+        #expect(Listening.top(.listening, command: false, note: "Didn't catch that. Try again?") == .note("Didn't catch that. Try again?"))
+        #expect(Listening.top(.writing, command: false, note: "Mic off") == .note("Mic off"))
+    }
+
+    @Test func whatItsDoingIsSaidSmallAtTheBottom() {
+        #expect(Listening.status(.listening, command: false) == "Listening")
+        #expect(Listening.status(.listening, command: true) == "Listening")
+        #expect(Listening.status(.writing, command: false) == "Writing")
+        #expect(Listening.status(.writing, command: true) == "Thinking")
     }
 }
 

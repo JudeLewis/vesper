@@ -2,27 +2,30 @@ import SwiftUI
 import UIKit
 import VesperCore
 
-/// In place of the keys while you talk (SPEC.md 9.2): bars that move with your voice, the last few
-/// words heard, and the tone. Straight on the keyboard's own background, so it looks part of it.
+/// In place of the keys while you talk (SPEC.md 9.2): the Whisper button, bars that move with your
+/// voice, the last few words heard, the tone, and what Vesper's doing, small at the bottom.
+/// Straight on the keyboard's own background, so it looks part of it.
 struct ListeningView: View {
     let talker: KeyboardTalker
     let isWriting: Bool
 
-    /// The round buttons, and the rows below the bars.
-    private static let top: CGFloat = 56, words: CGFloat = 44, bottom: CGFloat = 42
+    /// The round buttons and the Whisper button, then the rows below the bars.
+    private static let top: CGFloat = 56, words: CGFloat = 44, tones: CGFloat = 42, foot: CGFloat = 30
+
+    private var screen: Listening.Screen { isWriting ? .writing : .listening }
 
     var body: some View {
         GeometryReader { whole in
             ZStack(alignment: .top) {
-                // Up between the two buttons, where they're tallest.
-                VoiceBarsView(sound: { talker.sound() }, isWriting: isWriting, report: { talker.noteBars($0) })
+                // Below the Whisper button, which would hide their tops.
+                VoiceBarsView(sound: { talker.sound() }, isWriting: isWriting, hushed: talker.whisperOn && !isWriting, report: { talker.noteBars($0) })
                     .frame(maxWidth: 440)
-                    .frame(height: max(40, whole.size.height - 34 - Self.words - Self.bottom))
-                    .padding(.top, 34)
+                    .frame(height: max(40, whole.size.height - Self.top - Self.words - Self.tones - Self.foot))
+                    .padding(.top, Self.top)
                 VStack(spacing: 0) {
                     HStack(spacing: 12) {
                         button("xmark", label: "Throw away", colour: .primary, background: Color(KeyColours.key)) { talker.cancel() }
-                        Title(talker: talker, isWriting: isWriting)
+                        Top(talker: talker, screen: screen)
                             .frame(maxWidth: .infinity)
                         button("checkmark", label: "Finish", colour: Dusk.night, background: Dusk.coral) { talker.talk() }
                     }
@@ -30,12 +33,19 @@ struct ListeningView: View {
                     Spacer(minLength: 0)
                     Words(talker: talker, isWriting: isWriting)
                         .frame(height: Self.words)
-                    HStack(spacing: 4) {
-                        if talker.showsGlobe { globe }
+                    Group {
                         // Not for Command Mode's answers, which are as they're asked for.
                         if !isWriting, !talker.isCommand { ToneRow(talker: talker) } else { Spacer() }
                     }
-                    .frame(height: Self.bottom)
+                    .frame(height: Self.tones)
+                    ZStack {
+                        HStack {
+                            if talker.showsGlobe { globe }
+                            Spacer()
+                        }
+                        Status(text: Listening.status(screen, command: talker.isCommand))
+                    }
+                    .frame(height: Self.foot)
                 }
                 .padding(.horizontal, 10)
             }
@@ -49,7 +59,7 @@ struct ListeningView: View {
             Image(systemName: "globe")
                 .font(.title3)
                 .foregroundStyle(.primary)
-                .frame(width: 44, height: 42)
+                .frame(width: 44, height: Self.foot)
                 .contentShape(.rect)
         }
         .buttonStyle(Press())
@@ -74,42 +84,108 @@ struct ListeningView: View {
     }
 }
 
-private struct Title: View {
+/// Between ✕ and ✓: the Whisper button while you dictate; Command Mode's prompt, or a message,
+/// in its place (SPEC.md 9.2).
+private struct Top: View {
     let talker: KeyboardTalker
-    let isWriting: Bool
+    let screen: Listening.Screen
 
     var body: some View {
-        Group {
-            if talker.whispering, !isWriting, talker.note == nil {
-                // Made louder as a whisper (SPEC.md 3.4): tap if it isn't one.
-                Button { talker.notWhispering() } label: {
-                    HStack(spacing: 6) {
-                        Text("Whispering")
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+        switch Listening.top(screen, command: talker.isCommand, note: talker.note) {
+        case .whisper:
+            WhisperPill(talker: talker)
+        case .command:
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                Text(Listening.commandPrompt)
+            }
+            .font(.system(size: 17, weight: .semibold))
+        case .note(let note):
+            Text(note)
+                .font(.system(size: 17, weight: .semibold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center)
+        case .nothing:
+            Color.clear
+        }
+    }
+}
+
+/// Whisper (SPEC.md 3.4), like a switch in Control Centre: white when off, filled with dusk when on,
+/// until the mic goes off. "Heard you whisper" under it for 2 seconds when Vesper turned it on.
+private struct WhisperPill: View {
+    let talker: KeyboardTalker
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let on = talker.whisperOn, dark = scheme == .dark
+        VStack(spacing: 3) {
+            Button { talker.tapWhisper() } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "wind")
+                        .foregroundStyle(on ? Self.onText(dark) : dark ? Self.lilac : Dusk.plum)
+                    Text(on ? "Whispering" : "Whisper")
+                        .foregroundStyle(on ? Self.onText(dark) : dark ? Self.offNight : Dusk.night)
+                }
+                .font(.system(size: 16, weight: .semibold))
+                .lineLimit(1)
+                .padding(.horizontal, 17)
+                .frame(height: 38)
+                .background {
+                    if on {
+                        Capsule()
+                            .fill(dark ? Self.nightFill : Self.dayFill)
+                            .shadow(color: dark ? .clear : Dusk.violet.opacity(0.35), radius: 7, y: 4)
+                    } else {
+                        Capsule()
+                            .fill(Color(KeyColours.key))
+                            .shadow(color: .black.opacity(dark ? 0 : 0.06), radius: 0, y: 1)
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 36)
-                    .background(Color(KeyColours.key), in: .capsule)
-                    .contentShape(.capsule)
                 }
-                .buttonStyle(Press())
-                .foregroundStyle(.primary)
-                .accessibilityLabel("Whispering")
-                .accessibilityHint("Made louder. Tap if you\u{2019}re not whispering")
-            } else {
-                HStack(spacing: 6) {
-                    if talker.isCommand { Image(systemName: "sparkles") }
-                    Text(words).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
-                }
+                .contentShape(.capsule)
+            }
+            .buttonStyle(Press())
+            .accessibilityLabel("Whisper")
+            .accessibilityValue(on ? "On" : "Off")
+            .accessibilityHint("Makes a whisper louder until the mic goes off")
+            .accessibilityAddTraits(.isToggle)
+            if talker.heardWhisper {
+                Text("Heard you whisper")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(dark ? Dusk.peach : Dusk.plum)
+                    .transition(.opacity)
             }
         }
-        .font(.system(size: 17, weight: .semibold))
+        .animation(.easeOut(duration: 0.2), value: on)
+        .animation(.easeOut(duration: 0.2), value: talker.heardWhisper)
     }
 
-    private var words: String {
-        if let note = talker.note { return note }
-        if isWriting { return talker.isCommand ? "Thinking" : "Writing" }
-        return talker.isCommand ? "Say what to do" : "Listening"
+    private static let lilac = Color(red: 0xA9 / 255, green: 0x9B / 255, blue: 0xE8 / 255)
+    private static let offNight = Color(red: 0xF2 / 255, green: 0xF2 / 255, blue: 0xF5 / 255)
+    private static let dayFill = LinearGradient(
+        stops: [.init(color: Dusk.violet, location: 0), .init(color: Dusk.plum, location: 0.6),
+                .init(color: Color(red: 0x8A / 255, green: 0x5A / 255, blue: 0x8E / 255), location: 1)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static let nightFill = LinearGradient(
+        colors: [Color(red: 0x7A / 255, green: 0x6C / 255, blue: 0xC8 / 255), lilac], startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static func onText(_ dark: Bool) -> Color { dark ? Dusk.night : .white }
+}
+
+/// What Vesper's doing, small at the bottom after a glowing dot (SPEC.md 9.2).
+private struct Status: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(Dusk.glow)
+                .frame(width: 7, height: 7)
+            Text(text)
+        }
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -118,6 +194,8 @@ private struct Title: View {
 private struct VoiceBarsView: UIViewRepresentable {
     let sound: () -> SoundTail?
     let isWriting: Bool
+    /// Whisper's on (SPEC.md 3.4): soft lilac in place of the sunset.
+    let hushed: Bool
     let report: (String) -> Void
 
     func makeUIView(context: Context) -> VoiceBarsUIView { VoiceBarsUIView() }
@@ -125,6 +203,7 @@ private struct VoiceBarsView: UIViewRepresentable {
     func updateUIView(_ view: VoiceBarsUIView, context: Context) {
         view.sound = sound
         view.isWriting = isWriting
+        view.hushed = hushed
         view.still = context.environment.accessibilityReduceMotion
         view.report = report
     }
@@ -136,6 +215,7 @@ private struct VoiceBarsView: UIViewRepresentable {
 final class VoiceBarsUIView: UIView {
     var sound: () -> SoundTail? = { nil }
     var isWriting = false
+    var hushed = false { didSet { if hushed != oldValue { paint(fading: !still) } } }
     var still = false
     /// One line for the keyboard's trace each time the bars go: how often they were drawn.
     var report: (String) -> Void = { _ in }
@@ -150,6 +230,8 @@ final class VoiceBarsUIView: UIView {
 
     private static let night = [UIColor(hex: 0xA99BE8), UIColor(hex: 0xF3C1C0), UIColor(hex: 0xE9846B)]
     private static let day = [UIColor(hex: 0x4A3C7A), UIColor(hex: 0xB5607A), UIColor(hex: 0xE9846B)]
+    private static let hushedNight = [UIColor(hex: 0x8E80D0), UIColor(hex: 0xC99AB8)]
+    private static let hushedDay = [UIColor(hex: 0xA99BE8), UIColor(hex: 0xD7A9C6)]
     private static let tallest: CGFloat = 71
 
     override init(frame: CGRect) {
@@ -217,11 +299,13 @@ final class VoiceBarsUIView: UIView {
         drawn?.drew()
     }
 
-    private func paint() {
+    /// Whisper turning on or off fades from one to the other.
+    private func paint(fading: Bool = false) {
         let dark = traitCollection.userInterfaceStyle == .dark
         CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        colours.colors = (dark ? Self.night : Self.day).map(\.cgColor)
+        CATransaction.setDisableActions(!fading)
+        CATransaction.setAnimationDuration(0.3)
+        colours.colors = (hushed ? (dark ? Self.hushedNight : Self.hushedDay) : dark ? Self.night : Self.day).map(\.cgColor)
         CATransaction.commit()
     }
 

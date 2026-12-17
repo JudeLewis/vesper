@@ -14,8 +14,9 @@ public enum KeyboardRequestKind: String, Codable, Sendable {
     /// The keyboard's ✨ button: listen for an instruction for Apple
     /// Intelligence about the selected text (Command Mode, SPEC.md 9.7).
     case command
-    /// The keyboard's "Whispering" tapped: this recording isn't made louder (SPEC.md 3.4).
-    case notWhispering
+    /// The keyboard's Whisper button tapped on or off, until the mic goes off (SPEC.md 3.4).
+    case whisperOn
+    case whisperOff
 }
 
 public struct KeyboardRequest: Codable, Equatable, Sendable {
@@ -92,9 +93,11 @@ public struct PhoneStatus: Codable, Equatable, Sendable {
     public var heard: String?
     /// Whether the keyboard makes its sounds (SPEC.md 9.2).
     public var sounds: Bool?
-    /// The recording being made is heard as a whisper and made louder, so the keyboard shows
-    /// "Whispering", to tap if it isn't (SPEC.md 3.4).
-    public var whispering: Bool?
+    /// Whisper is on for this session, so recordings are made louder and the keyboard's Whisper
+    /// button is filled in (SPEC.md 3.4).
+    public var whisper: Bool?
+    /// When Whisper mode's Automatic heard a whisper and turned it on, for "Heard you whisper".
+    public var whisperHeard: Date?
 
     public init() {}
 }
@@ -288,7 +291,7 @@ public struct KeyboardWait: Equatable, Sendable {
         case .start, .command: id = request.id
         case .stop: if let recording, recording != 0 { id = recording }
         case .cancel, .turnOff: id = nil
-        case .notWhispering: break
+        case .whisperOn, .whisperOff: break
         }
     }
 

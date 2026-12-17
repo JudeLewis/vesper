@@ -185,7 +185,6 @@ struct WhisperingTests {
 
     @Test func whatShowsAndWhatsJudged() {
         #expect(WhisperMode.automatic.shows(whispering: true))
-        #expect(!WhisperMode.automatic.shows(whispering: true, turnedOff: true))
         #expect(!WhisperMode.automatic.shows(whispering: false))
         #expect(!WhisperMode.always.shows(whispering: true))
         #expect(!WhisperMode.off.shows(whispering: true))
@@ -200,9 +199,119 @@ struct WhisperingTests {
     @Test func whenARecordingIsMadeLouder() {
         #expect(WhisperMode.automatic.boosts(whispering: true))
         #expect(!WhisperMode.automatic.boosts(whispering: false))
-        #expect(!WhisperMode.automatic.boosts(whispering: true, turnedOff: true))
         #expect(WhisperMode.always.boosts(whispering: false))
-        #expect(!WhisperMode.always.boosts(whispering: true, turnedOff: true))
         #expect(!WhisperMode.off.boosts(whispering: true))
+    }
+}
+
+@Suite("3.4 Whisper mode: the iPhone keyboard's Whisper button")
+struct WhisperButtonTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func eachChoiceStartsASessionItsOwnWay() {
+        let session = WhisperSession()
+        #expect(!session.isOn(.automatic))
+        #expect(session.isOn(.always))
+        #expect(!session.isOn(.off))
+        #expect(session.listens(.automatic))
+        #expect(!session.listens(.always) && !session.listens(.off))
+    }
+
+    @Test func aWhisperHeardStaysOnForTheSession() {
+        var session = WhisperSession()
+        let first = session.heardAWhisper(.automatic)
+        #expect(first, "turned on: the keyboard says so")
+        #expect(session.isOn(.automatic))
+        #expect(!session.listens(.automatic), "nothing more to listen for")
+        let again = session.heardAWhisper(.automatic)
+        #expect(!again, "said once only")
+        #expect(session.isOn(.automatic))
+    }
+
+    @Test func offInSettingsNeverTurnsOnByItself() {
+        var session = WhisperSession()
+        let heard = session.heardAWhisper(.off)
+        #expect(!heard)
+        #expect(!session.isOn(.off))
+        session.choose(true)
+        #expect(session.isOn(.off), "the button still works by hand")
+    }
+
+    @Test func aTapWinsForTheRestOfTheSession() {
+        var session = WhisperSession()
+        session.choose(true)
+        #expect(session.isOn(.automatic))
+        #expect(!session.listens(.automatic))
+        session.choose(false)
+        #expect(!session.isOn(.automatic))
+        let heard = session.heardAWhisper(.automatic)
+        #expect(!heard, "tapped off, Automatic doesn't turn it back on")
+        #expect(!session.isOn(.automatic))
+
+        var always = WhisperSession()
+        always.choose(false)
+        #expect(!always.isOn(.always), "Always can be tapped off too")
+    }
+
+    @Test func theFirstRunsPracticeWhisperIsLouderUnlessTappedOff() {
+        var session = WhisperSession()
+        #expect(session.isOn(.off, practising: true))
+        session.choose(false)
+        #expect(!session.isOn(.off, practising: true))
+    }
+
+    @Test func theButtonDoesntFlickBackBeforeTheAppHasHeard() {
+        var button = WhisperButton()
+        #expect(!button.isOn(app: false))
+        let on = button.tap(app: false)
+        #expect(on, "asks the app for on")
+        button.app(says: false, listening: true)
+        #expect(button.isOn(app: false), "the app hasn't caught up yet")
+        button.app(says: true, listening: true)
+        #expect(button.tapped == nil)
+        #expect(button.isOn(app: true))
+        let off = button.tap(app: true)
+        #expect(!off, "and back off")
+        #expect(!button.isOn(app: true))
+    }
+
+    @Test func aTapTheAppNeverTookIsForgottenOnceListeningEnds() {
+        var button = WhisperButton()
+        _ = button.tap(app: false)
+        button.app(says: false, listening: false)
+        #expect(!button.isOn(app: false))
+    }
+
+    @Test func heardYouWhisperShowsOnceAndOnlyWhenNew() {
+        var button = WhisperButton()
+        let none = button.showsHeard(nil, now: now)
+        #expect(!none)
+        let fresh = button.showsHeard(now, now: now.addingTimeInterval(0.5))
+        #expect(fresh)
+        let again = button.showsHeard(now, now: now.addingTimeInterval(0.6))
+        #expect(!again, "only once")
+        let later = now.addingTimeInterval(60)
+        let old = button.showsHeard(later, now: later.addingTimeInterval(WhisperButton.heardFor))
+        #expect(!old, "too old to be news")
+        #expect(WhisperButton.heardFor == 2)
+    }
+
+    @Test func theLineUnderTheChoiceInTheIPhonesSettings() {
+        #expect(WhisperMode.automatic.phoneLine == WhisperMode.automatic.line)
+        #expect(WhisperMode.always.phoneLine == WhisperMode.always.line)
+        #expect(WhisperMode.off.phoneLine == "Only when you tap Whisper on the keyboard")
+        #expect(WhisperMode.off.line == "Never made louder", "the Mac has no button")
+    }
+
+    @Test func tappingItDoesntStopTheDictation() {
+        var flow = DictationFlow()
+        #expect(flow.handle(.start) == .startRecording)
+        #expect(flow.handle(.whisperOn) == .nothing)
+        #expect(flow.handle(.whisperOff) == .nothing)
+        #expect(flow.phase == .recording)
+        var wait = KeyboardWait()
+        wait.sent(KeyboardRequest(id: 5, kind: .start), recording: nil)
+        wait.sent(KeyboardRequest(id: 6, kind: .whisperOn), recording: 5)
+        #expect(wait.deliver(PhoneResult(id: 5, text: "Hi.")) == .type("Hi.", pressEnter: false))
     }
 }
