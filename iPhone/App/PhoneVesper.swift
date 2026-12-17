@@ -447,7 +447,7 @@ final class PhoneVesper {
     /// processor read it (a load that failed may have worked since).
     private func readWorked() async {
         if preparing != nil || modelProblem != nil { modelReady() }
-        if !neuralEngineReady, !(await transcriber.usedStandIn) { onNeuralEngine() }
+        if !neuralEngineReady, await transcriber.isReady(model) { onNeuralEngine() }
     }
 
     private func modelReady() {

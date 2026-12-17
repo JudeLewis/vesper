@@ -21,8 +21,12 @@ public actor Transcriber {
     /// 7.5 seconds of speech in 0.2 seconds.
     private var standIn: (model: SpeechModel, task: Task<AsrManager, Error>)?
 
-    /// Whether the last words written came from the stand-in, for the iPhone's trace.
+    /// Whether the last words written came from the stand-in, for the iPhone's trace only: another
+    /// reading in between can change it.
     public private(set) var usedStandIn = false
+
+    /// Whether `model` is ready on the Neural Engine (or from its folder), not only the stand-in.
+    public func isReady(_ model: SpeechModel) -> Bool { ready == model }
 
     /// Starts loading `model` if it isn't already. Safe to call again; a failed
     /// load is forgotten so the next call tries afresh. It reports no progress: FluidAudio
