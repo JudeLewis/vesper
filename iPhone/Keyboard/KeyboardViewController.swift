@@ -194,6 +194,7 @@ final class KeyboardTalker {
     /// The word list, once it's read. Until then the keys are plain ones.
     @ObservationIgnored private var autocorrect: Autocorrect?
     @ObservationIgnored private var nextWords: NextWords?
+    @ObservationIgnored private var wordsAfter: WordsAfter?
     /// Words that may be contractions without their apostrophe ("ill", I'll).
     @ObservationIgnored private var twins: Twins?
     @ObservationIgnored private var places: LetterPlaces?
@@ -610,8 +611,8 @@ final class KeyboardTalker {
         var swipeFrom: CGFloat?
         if case .letter(let under) = kind, let autocorrect, let places, !plainText {
             swipeFrom = layout.keyWidth * (typing.isMidWord ? KeyTouches.swipeMidWord : KeyTouches.swipe)
-            let soFar = typing.soFar(before: keyboard?.textDocumentProxy.documentContextBeforeInput)
-            kind = .letter(SmartKeys.letter(at: point, under: under, places: places, chances: autocorrect.words.nextLetter(after: soFar)))
+            let chances = typing.nextLetter(before: keyboard?.textDocumentProxy.documentContextBeforeInput, words: autocorrect.words, wordsAfter: wordsAfter)
+            kind = .letter(SmartKeys.letter(at: point, under: under, places: places, chances: chances))
         }
         perform(touches.began(id, on: kind, at: landed, aimed: point, time: time, swipeFrom: swipeFrom))
         if kind == .space { waitForHold(id) }
@@ -833,6 +834,10 @@ final class KeyboardTalker {
             // Read from where it lies, a little at a time.
             nextWords = (try? Data(contentsOf: file, options: .alwaysMapped)).map(NextWords.init)
         }
+        if wordsAfter == nil, let file = Bundle.main.url(forResource: "words-after", withExtension: "txt") {
+            // The same: about 2 MB, of which only the lines looked up are ever read.
+            wordsAfter = (try? Data(contentsOf: file, options: .alwaysMapped)).map(WordsAfter.init)
+        }
         // It may answer on another thread.
         keyboard?.requestSupplementaryLexicon { @Sendable [weak self] lexicon in
             Task { @MainActor in self?.learn(lexicon) }
@@ -867,7 +872,7 @@ final class KeyboardTalker {
     private var help: KeyTyping.Help? {
         guard let autocorrect, let places, settings?.autocorrect != false, !plainText,
               keyboard?.textDocumentProxy.autocorrectionType != .no else { return nil }
-        return KeyTyping.Help(autocorrect: autocorrect, places: places, isReal: { [spelling] in spelling.isReal($0) }, nextWords: nextWords, twins: twins, capitals: capitals)
+        return KeyTyping.Help(autocorrect: autocorrect, places: places, isReal: { [spelling] in spelling.isReal($0) }, nextWords: nextWords, wordsAfter: wordsAfter, twins: twins, capitals: capitals)
     }
 
     /// The words above the keys: ways to finish the word being typed, or the next one.

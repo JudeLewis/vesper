@@ -45,17 +45,20 @@ public struct KeyTyping: Sendable {
         /// Asks the iPhone's own spelling checker whether something is a real word.
         public var isReal: (String) -> Bool
         public var nextWords: NextWords?
+        /// Which words follow which, for autocorrect to weigh the words before.
+        public var wordsAfter: WordsAfter?
         /// Words that may be a contraction without its apostrophe ("ill", I'll).
         public var twins: Twins?
         /// Where the text box wants capitals.
         public var capitals: LetterKeys.Capitals
 
         public init(autocorrect: Autocorrect, places: LetterPlaces, isReal: @escaping (String) -> Bool = { _ in false },
-                    nextWords: NextWords? = nil, twins: Twins? = nil, capitals: LetterKeys.Capitals = .sentences) {
+                    nextWords: NextWords? = nil, wordsAfter: WordsAfter? = nil, twins: Twins? = nil, capitals: LetterKeys.Capitals = .sentences) {
             self.autocorrect = autocorrect
             self.places = places
             self.isReal = isReal
             self.nextWords = nextWords
+            self.wordsAfter = wordsAfter
             self.twins = twins
             self.capitals = capitals
         }
@@ -75,7 +78,7 @@ public struct KeyTyping: Sendable {
     private var landings: [CGPoint?] = []
     /// The last correction, until something else is typed: delete puts back what was typed.
     private var corrected: (typed: String, became: String)?
-    /// Words put back or chosen as typed, so they aren't corrected again.
+    /// Words chosen as typed on the bar, so they aren't corrected again while the keyboard is open.
     private var kept: Set<String> = []
     /// The last of those, until it's been asked for: it may belong in the dictionary (SPEC.md 4.2).
     private var lastKept: String?
@@ -136,6 +139,12 @@ public struct KeyTyping: Sendable {
         return word.hasSuffix(typed) ? word : typed
     }
 
+    /// How likely each letter is next, for smart keys: from the word so far and the words before it.
+    public func nextLetter(before: String?, words: TypingWords, wordsAfter: WordsAfter?) -> [Double] {
+        let earlier = before.map { String($0.dropLast(Self.word(before: $0).count)) } ?? ""
+        return words.nextLetter(after: soFar(before: before), following: wordsAfter?.chances(after: earlier))
+    }
+
     /// The text or the cursor changed: forget the word being typed if it isn't there any more.
     public mutating func textChanged(before: String?) {
         guard !letters.isEmpty else { return }
@@ -174,8 +183,8 @@ public struct KeyTyping: Sendable {
         guard Array(word) == letters, !kept.contains(word.lowercased()) else { return (word, Autocorrect.Reading()) }
         // A capital that isn't the start of a sentence was put there by hand.
         let namelike = word.first?.isUppercase == true && !LetterKeys.wantsCapital(before: String(before.dropLast(word.count)), capitals: .sentences)
-        let likely = help.nextWords?.likely(after: String(before.dropLast(word.count))) ?? []
-        return (word, help.autocorrect.reading(of: word, points: points, places: help.places, namelike: namelike, likely: likely, isReal: help.isReal))
+        let following = help.wordsAfter?.chances(after: String(before.dropLast(word.count)))
+        return (word, help.autocorrect.reading(of: word, points: points, places: help.places, namelike: namelike, following: following, isReal: help.isReal))
     }
 
     // MARK: The keys
@@ -283,8 +292,11 @@ public struct KeyTyping: Sendable {
     public mutating func delete(before: String?) -> LiveEdit {
         if let corrected, before?.hasSuffix(corrected.became) == true {
             forget()
-            // A contraction decided by the word after it: the first of the two is what's kept.
-            keep(corrected.typed.split(separator: " ").first.map(String.init) ?? corrected.typed)
+            // Put back this once, and offered for the dictionary, but corrected again next time: the
+            // delete may only have been for the space ("cant " to "can't ", then delete, then "?"),
+            // and the word then stayed uncorrected until the keyboard was closed (17 Dec 2026).
+            // A contraction decided by the word after it: the first of the two is the one offered.
+            lastKept = corrected.typed.split(separator: " ").first.map(String.init) ?? corrected.typed
             return Self.change(corrected.became, to: corrected.typed)
         }
         if let swiped, isAfterSwipe(before) {

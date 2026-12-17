@@ -24,6 +24,13 @@ Made by scripts/make-next-words.py from how often words follow each other in Tat
 sentences (source 2 above). It holds no sentences.
 
 
+Which words follow which (words-after.txt)
+==========================================
+
+Made by scripts/make-words-after.py from how often words follow one or two others in Tatoeba's
+English sentences (source 2 above). It holds only counts, no sentences.
+
+
 Contractions typed without the apostrophe (twins.txt) and word pairs (pairs.txt)
 ================================================================================
 

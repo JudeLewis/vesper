@@ -65,13 +65,6 @@ struct NextWordsTests {
         }
     }
 
-    @Test func forAutocorrect() {
-        #expect(next.likely(after: "Around the ").isSuperset(of: ["world", "corner", "house"]))
-        #expect(next.likely(after: "My favorite ").isSuperset(of: ["color", "colour"]), "either spelling")
-        #expect(next.likely(after: "Qwzx ").isEmpty, "never the words for any word at all")
-        #expect(next.likely(after: "Around the").isEmpty, "partway through a word")
-    }
-
     @Test func inTheBar() {
         let layout = KeyboardLayout(.letters, width: 393, globe: false)
         var help = KeyTyping.Help(autocorrect: Autocorrect(words: words), places: LetterPlaces(layout), nextWords: next)

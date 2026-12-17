@@ -20,12 +20,13 @@ struct KeyboardBench {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         return WordPairs((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/pairs.txt"))) ?? Data())
     }()
-    /// The likeliest next words, as the keyboard has them, for autocorrect to weigh the word before.
-    /// They come from the same Tatoeba sentences as the ones typed here, but leaving those out made
-    /// no difference worth having (one or two words in 15,000, 17 Dec 2026).
-    private static let nextWords: NextWords = {
+    /// Which words follow which, as the keyboard has them, for smart keys and autocorrect to weigh
+    /// the words before. Made from Tatoeba's sentences with the ones typed here left out
+    /// (scripts/make-words-after.py), so it hasn't seen them; a later Tatoeba export picks other
+    /// sentences here, so make the list again from it to keep the measure fair.
+    private static let wordsAfter: WordsAfter = {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        return NextWords((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/next-words.txt"))) ?? Data())
+        return WordsAfter((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/words-after.txt"))) ?? Data())
     }()
     private static let layout = KeyboardLayout(.letters, width: 393, globe: false)
     private static let places = LetterPlaces(layout)
@@ -93,6 +94,7 @@ struct KeyboardBench {
         for sentence in sentences {
             var text = ""
             for word in sentence {
+                let following = wordsAfter.chances(after: text)
                 var typed = "", points: [CGPoint?] = [], landed: [CGPoint?] = []
                 for letter in word.utf8 {
                     let middle = places.middles[Int(letter) - 97]
@@ -105,7 +107,7 @@ struct KeyboardBench {
                     let under = letterKeys.min { KeyboardLayout.distance(point, $0.touch) < KeyboardLayout.distance(point, $1.touch) }!
                     guard case .letter(let plain) = under.kind else { continue }
                     if let smart = way.smart {
-                        typed += SmartKeys.letter(at: point, under: plain, places: places, chances: words.nextLetter(after: typed), tuning: smart)
+                        typed += SmartKeys.letter(at: point, under: plain, places: places, chances: words.nextLetter(after: typed, following: following), tuning: smart)
                     } else {
                         typed += plain
                     }
@@ -113,7 +115,7 @@ struct KeyboardBench {
                 }
                 tally.letters += word.count
                 tally.wrongLetters += zip(typed, word).count { $0 != $1 }
-                let came = autocorrect.reading(of: typed, points: points, places: places, likely: nextWords.likely(after: text)).correction ?? typed
+                let came = autocorrect.reading(of: typed, points: points, places: places, following: following).correction ?? typed
                 text += came + " "
                 let finished = came.lowercased().replacing("'", with: "")
                 if way.learns, finished == typed, words.contains(typed) { habit.learn(typed, landed: landed, places: places) }

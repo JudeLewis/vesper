@@ -21,10 +21,10 @@ private let pairs: WordPairs = {
     return WordPairs((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/pairs.txt"))) ?? Data())
 }()
 
-/// The likeliest next words, as they ship.
-private let nextWords: NextWords = {
+/// Which words follow which, as they ship.
+private let wordsAfter: WordsAfter = {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    return NextWords((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/next-words.txt"))) ?? Data())
+    return WordsAfter((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/words-after.txt"))) ?? Data())
 }()
 
 /// An iPhone 16's keys.
@@ -233,6 +233,87 @@ struct SmartKeysTests {
     }
 }
 
+@Suite("9.2 The Vesper keyboard: the words before")
+struct WordsBeforeTests {
+    private let autocorrect = Autocorrect(words: words, pairs: pairs)
+
+    static let looked: [(before: String, two: String?, one: String?)] = [
+        ("", nil, "^"), ("Hello. ", nil, "^"), ("Hi\n", nil, "^"), ("The ", "^ the", "the"), ("The quick ", "the quick", "quick"),
+        ("I don't ", "i dont", "dont"), ("I don\u{2019}t ", "i dont", "dont"), ("Hi, ", nil, ","), ("At 5 ", nil, "#"),
+        ("The quick", nil, nil), ("See #the ", nil, nil),
+    ]
+
+    @Test(arguments: looked)
+    func whatIsLookedUp(_ case: (before: String, two: String?, one: String?)) {
+        let found = WordsAfter.contexts(`case`.before)
+        #expect(found.two == `case`.two && found.one == `case`.one, "\(`case`.before)")
+    }
+
+    @Test func findsEveryLine() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let lines = try String(contentsOf: root.appending(path: "iPhone/Keyboard/words-after.txt"), encoding: .utf8).split(separator: "\n")
+        #expect(lines.count > 10_000)
+        // Sorted by their bytes, as finding a line by halves needs.
+        #expect(zip(lines, lines.dropFirst()).allSatisfy { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) })
+        for place in stride(from: 0, to: lines.count, by: 101) + [lines.count - 1] {
+            let parts = lines[place].split(separator: "\t")
+            let first = parts[1].split(separator: " ")[2]
+            #expect(wordsAfter.line(for: String(parts[0]))?.words.first?.0 == Array(first.utf8), "\(parts[0])")
+        }
+    }
+
+    @Test func chancesAddUpToNoMoreThanOne() {
+        for before in ["", "Thank ", "The quick ", "I don't ", "Qwzx "] {
+            let chances = wordsAfter.chances(after: before)
+            #expect(chances.words.values.reduce(0, +) + chances.rest <= 1.000_001, "\(before)")
+            #expect(chances.rest > 0)
+        }
+        #expect(wordsAfter.chances(after: "Thank ").words.max { $0.value < $1.value }?.key == Array("you".utf8))
+        #expect(wordsAfter.chances(after: "Qwzx ").words.isEmpty, "nothing known about it")
+    }
+
+    /// The letter for a touch, as the keyboard works it out.
+    private func letter(_ point: CGPoint, typed: String, before: String, list: WordsAfter? = wordsAfter) -> String {
+        var typing = KeyTyping()
+        for letter in typed { _ = typing.letter(String(letter), at: nil) }
+        guard case .letter(let under)? = layout.key(at: point)?.kind else { return "" }
+        return SmartKeys.letter(at: point, under: under, places: places, chances: typing.nextLetter(before: before + typed, words: words, wordsAfter: list))
+    }
+
+    @Test func smartKeysWeighTheWordsBefore() {
+        // Halfway between x and c after "fo": c by the word alone ("focus"), x after "brown" ("brown fox").
+        let between = CGPoint(x: (middle("x").x + middle("c").x) / 2, y: middle("x").y)
+        #expect(letter(between, typed: "fo", before: "The quick brown ", list: nil) == "c")
+        #expect(letter(between, typed: "fo", before: "The quick brown ") == "x")
+        // The first letter too: somewhere between t and y types t to start a sentence, and y after "Thank".
+        let touches = stride(from: 0.3, through: 0.7, by: 0.02).map { CGPoint(x: middle("t").x + (middle("y").x - middle("t").x) * $0, y: middle("t").y) }
+        #expect(touches.contains { letter($0, typed: "", before: "") == "t" && letter($0, typed: "", before: "Thank ") == "y" })
+        #expect(!touches.contains { letter($0, typed: "", before: "") == "y" && letter($0, typed: "", before: "Thank ") == "t" })
+    }
+
+    @Test func theMiddleOfAKeyStillAlwaysTypesIt() {
+        for before in ["", "Thank ", "The quick brown ", "I don't "] {
+            for under in "abcdefghijklmnopqrstuvwxyz".map(String.init) {
+                #expect(letter(middle(under), typed: "", before: before) == under, "\(under) after \(before)")
+                #expect(letter(middle(under), typed: "th", before: before) == under, "\(under) after \(before)th")
+            }
+        }
+    }
+
+    @Test func autocorrectWeighsTheWordsBefore() {
+        // n touched in its middle: too far from "brown" by itself, but not after "The quick".
+        let points = "nrown".map { Optional(middle(String($0))) }
+        #expect(autocorrect.reading(of: "nrown", points: points, places: places).correction == nil)
+        #expect(autocorrect.reading(of: "nrown", points: points, places: places, following: wordsAfter.chances(after: "The quick ")).correction == "brown")
+    }
+
+    @Test(arguments: [("I met ", "zainab"), ("Ask ", "kiera"), ("Thanks ", "siobhan"), ("with ", "niamh"), ("with ", "oisin")])
+    func namesStay(before: String, name: String) {
+        #expect(!words.contains(name))
+        #expect(autocorrect.reading(of: name, places: places, following: wordsAfter.chances(after: before)).correction == nil, "\(name) after \(before)")
+    }
+}
+
 @Suite("9.2 The Vesper keyboard: the word list")
 struct TypingWordsTests {
     @Test func theListIsSortedAndTidy() throws {
@@ -340,17 +421,17 @@ struct AutocorrectTests {
         // By itself it's too close to call, and the commoner word comes first (with the lists as they ship).
         #expect(fixed(typed) == nil)
         #expect(autocorrect.reading(of: typed, places: places).others.first == alone)
-        #expect(autocorrect.reading(of: typed, places: places, likely: nextWords.likely(after: before)).correction == meant, "after \(before)")
+        #expect(autocorrect.reading(of: typed, places: places, following: wordsAfter.chances(after: before)).correction == meant, "after \(before)")
     }
 
     @Test func aRealWordStaysWhateverCameBefore() {
-        #expect(nextWords.likely(after: "around the ").contains("world"))
-        #expect(autocorrect.reading(of: "would", places: places, likely: nextWords.likely(after: "around the ")).correction == nil)
+        #expect(autocorrect.reading(of: "world", places: places, following: wordsAfter.chances(after: "around the ")).correction == nil)
+        #expect(autocorrect.reading(of: "would", places: places, following: wordsAfter.chances(after: "around the ")).correction == nil)
     }
 
     @Test func theWordBeforeAsTheKeyboardTypes() {
         var box = TextBox()
-        box.help?.nextWords = nextWords
+        box.help?.wordsAfter = wordsAfter
         box.type("Around the woeld ")
         #expect(box.text == "Around the world ")
         var without = TextBox()
@@ -508,14 +589,27 @@ struct ContractionTests {
         #expect(box.text == "ill b")
     }
 
-    @Test func deletePutsBothBackAndItStays() {
+    @Test func deletePutsBothBackThatOnce() {
         var box = TextBox()
         box.type("ill be ")
         #expect(box.text == "I'll be ")
         box.delete()
         #expect(box.text == "ill be")
+        #expect(box.typing.takeKept() == "ill", "offered for the dictionary")
         box.type(" fine and ill be ")
-        #expect(box.text == "ill be fine and ill be ", "kept as typed")
+        #expect(box.text == "ill be fine and I'll be ", "corrected again next time")
+    }
+
+    /// A delete straight after a correction was often only for the space, and "cant" then stayed
+    /// uncorrected until the keyboard was closed (17 Dec 2026).
+    @Test func cantIsPutRightAgainAfterADelete() {
+        var box = TextBox()
+        box.type("I cant ")
+        #expect(box.text == "I can't ")
+        box.delete()
+        #expect(box.text == "I cant")
+        box.type("? You cant ")
+        #expect(box.text == "I cant? You can't ")
     }
 
     @Test func theBarOffersIt() {
@@ -588,9 +682,7 @@ struct KeyTypingTests {
         box.delete()
         #expect(box.text == "teh")
         box.type(" teh ")
-        #expect(box.text == "teh teh ", "and it isn't corrected again")
-        box.delete()
-        #expect(box.text == "teh teh", "an ordinary delete")
+        #expect(box.text == "teh the ", "corrected again next time (17 Dec 2026)")
     }
 
     @Test func deleteLaterIsAnOrdinaryDelete() {
