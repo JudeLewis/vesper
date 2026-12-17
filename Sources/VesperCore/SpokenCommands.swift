@@ -67,7 +67,8 @@ public struct Dictation: Equatable, Sendable {
 
 extension Tidy {
     /// Everything between the model and the cursor, in order: tidying, British
-    /// spelling, the word list and spelt-out letters (`finish`), then "press enter",
+    /// spelling, the word list and spelt-out letters (`finish`), then (async version only)
+    /// "scratch that" as a sentence of its own and the "no wait" fix, then "press enter",
     /// stray full stops, brackets, spoken punctuation, "scratch that", the AI tidy-up
     /// (async version only), line breaks, the email layout, the tone, and last of
     /// all snippets, so their saved text is never changed.
@@ -80,8 +81,8 @@ extension Tidy {
             british: british, email: email, style: style, before: before)
     }
 
-    /// The same, with the "no wait, I mean" fix (SPEC.md 4.8) after British
-    /// spelling and the word list and before everything else. `fix` asks the
+    /// The same, with the "no wait, I mean" fix (SPEC.md 4.8) after British spelling, the
+    /// word list and "scratch that" as a sentence of its own, and before everything else. `fix` asks the
     /// on-device AI and returns the fixed text, or nil to keep it as it is.
     public static func dictation(
         _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool,
@@ -99,7 +100,9 @@ extension Tidy {
         email: Bool = false, style: WritingStyle = .normal, before: String? = nil, fix: @Sendable (String) async -> String?,
         tidy: @Sendable (String) async -> String?
     ) async -> Dictation {
-        var finished = finish(raw, words: words, british: british)
+        // "Scratch that" ending a sentence by its own rule before the AI is asked: asked first, the AI
+        // sometimes took out only "No, scratch that." and kept the sentence before (17 Dec 2026).
+        var finished = ScratchThat.apply(finish(raw, words: words, british: british), sentencesOnly: true)
         if let fixed = await fix(finished) { finished = fixed }
         var (text, pressEnter) = marks(finished, words: words, british: british)
         // The AI gets plain words: "literal comma" has a hidden mark inside "comma" that it might

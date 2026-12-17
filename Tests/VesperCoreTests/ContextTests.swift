@@ -150,6 +150,8 @@ struct ScratchThatTests {
         #expect(ScratchThat.apply("Hello Sam. Let's meet at three, scratch that, let's meet at four.")
             == "Hello Sam. Let's meet at four.")
         #expect(ScratchThat.apply("First thing. Wrong thing. Scratch that.") == "First thing.")
+        // A question too, which it used to keep (17 Dec 2026).
+        #expect(ScratchThat.apply("Hi. Can you come at six? Scratch that. Hello.") == "Hi. Hello.")
     }
 
     @Test func stopsAtALineBreak() {
@@ -202,6 +204,72 @@ struct ScratchThatTests {
     @Test func worksWithTheWholeOrder() {
         #expect(Tidy.dictation("Let's meet at three. Scratch that. Let's meet at four.", words: [], british: true).text
             == "Let's meet at four.")
+    }
+
+    /// "No, scratch that" kept the "no", or kept the sentence before it (17 Dec 2026).
+    @Test func aNoOrSorryNextToItGoesWithIt() {
+        #expect(ScratchThat.apply("Let's meet at three. No, scratch that. Let's meet at four.") == "Let's meet at four.")
+        #expect(ScratchThat.apply("Let's meet at three. No. Scratch that. Let's meet at four.") == "Let's meet at four.")
+        #expect(ScratchThat.apply("I'll call you tomorrow. Scratch that. No, I'll call you tonight.") == "I'll call you tonight.")
+        #expect(ScratchThat.apply("Tell him to wait. No, scratch that. Tell him to go.") == "Tell him to go.")
+        #expect(ScratchThat.apply("The answer is no. No, scratch that. Yes.") == "Yes.")
+        #expect(ScratchThat.apply("Book it for Friday. Hang on, scratch that. Book it for Monday.") == "Book it for Monday.")
+        #expect(ScratchThat.apply("Book it for Friday. Oh no! Scratch that. Book it for Monday.") == "Book it for Monday.")
+        #expect(ScratchThat.apply("Book it for Friday. No... scratch that. Book it for Monday.") == "Book it for Monday.")
+        #expect(ScratchThat.apply("Let's go on Friday. Scratch that, no, Monday.") == "Monday.")
+        #expect(ScratchThat.apply("Let's go on Friday. Oh no, scratch that. Monday.") == "Monday.")
+        #expect(ScratchThat.apply("Hello Sam. Book it for nine. Sorry, scratch that. Book it for ten.") == "Hello Sam. Book it for ten.")
+        #expect(ScratchThat.apply("Can you book a table for six? No, scratch that, for eight.") == "For eight.")
+        // Without a comma, with marks round it.
+        #expect(ScratchThat.apply("The deadline is Friday. No scratch that. It's Monday.") == "It's Monday.")
+        #expect(ScratchThat.apply("Let's meet at three, no scratch that, four.") == "Four.")
+    }
+
+    @Test func otherNosStay() {
+        // "No." after a question is the answer being changed (Apple's model kept it, 17 Dec 2026).
+        #expect(ScratchThat.apply("Are you coming tonight? No. Scratch that. Yes, I'll be there.") == "Are you coming tonight? Yes, I'll be there.")
+        // Words like "sorry" after it start the next sentence, unless a comma joins them to it.
+        #expect(ScratchThat.apply("I'll be there at six. Scratch that. Sorry, I can't make it tonight.") == "Sorry, I can't make it tonight.")
+        #expect(ScratchThat.apply("Scratch that. No one came.") == "No one came.")
+        #expect(ScratchThat.apply("There was no scratch that I could see.") == "There was no scratch that I could see.")
+        #expect(ScratchThat.apply("There was no scratch that.") == "There was no scratch that.")
+        #expect(ScratchThat.apply("Bring the piano, scratch that, the guitar.") == "The guitar.")
+        #expect(ScratchThat.apply("I said no. Scratch that, I said yes.") == "I said yes.")
+    }
+
+    @Test func notAfterLiteral() async {
+        #expect(ScratchThat.apply("Type literal scratch that, then stop.") == "Type literal scratch that, then stop.")
+        #expect(Tidy.dictation("Type literal scratch that, then stop.", words: [], british: true).text == "Type scratch that, then stop.")
+        let withTheAI = await Tidy.dictation("Type literal scratch that. Then stop.", words: [], british: true, fix: { _ in nil })
+        #expect(withTheAI.text == "Type scratch that. Then stop.")
+    }
+
+    @Test func capitalsAndLineBreaksAfterIt() {
+        #expect(ScratchThat.apply("Let's meet. Scratch that, no, iPhone time.") == "iPhone time.")
+        #expect(ScratchThat.apply("Hi.\nScratch that.\nBye.") == "Hi.\nBye.")
+        #expect(ScratchThat.apply("One. Two. Scratch that.\nThree.") == "One.\nThree.")
+    }
+
+    /// Asked first, Apple's model kept the sentence "scratch that" should have taken out (17 Dec 2026).
+    @Test func beforeTheAIIsAsked() async {
+        let dictation = await Tidy.dictation(
+            "Book the train for Monday. No, scratch that. Book it for Friday.", words: [], british: true,
+            fix: { $0.lowercased().contains("scratch") ? "Book the train for Monday. Book it for Friday." : nil })
+        #expect(dictation.text == "Book it for Friday.")
+        #expect(ScratchThat.apply("Book the train for nine. No, scratch that. Book it for ten.", sentencesOnly: true) == "Book it for ten.")
+        // Not a sentence of its own: the AI is asked first, as it keeps the rest of the sentence.
+        for text in [
+            "The deadline is Friday, no, scratch that, Monday.", "The deadline is Friday, no, scratch that. Monday.",
+            "Let's go on Friday. Scratch that, no, Monday.",
+        ] {
+            #expect(ScratchThat.apply(text, sentencesOnly: true) == text)
+        }
+        #expect(ScratchThat.apply("Send it to tom no scratch that send it to Sarah", sentencesOnly: true)
+            == "Send it to tom no scratch that send it to Sarah")
+        let midSentence = await Tidy.dictation(
+            "The deadline is Friday, no, scratch that, Monday.", words: [], british: true,
+            fix: { $0.contains("scratch") ? "The deadline is Monday." : nil })
+        #expect(midSentence.text == "The deadline is Monday.")
     }
 }
 

@@ -122,27 +122,35 @@ public enum EmailLayout {
 
 /// "Scratch that" (SPEC.md 4.6): takes out the sentence before it.
 public enum ScratchThat {
-    public static func apply(_ text: String) -> String {
+    /// `sentencesOnly`: only where "scratch that" is a sentence of its own ("Friday. No, scratch that.
+    /// Monday."), as is done before the AI is asked (17 Dec 2026). The rest ("Friday, no, scratch that,
+    /// Monday") are left to the AI, which keeps the rest of the sentence: "The deadline is Monday."
+    public static func apply(_ text: String, sentencesOnly: Bool = false) -> String {
         var result = text
-        while let restarted = restart(in: result) { result = restarted }
-        while let range = nextCommand(in: result) {
+        if !sentencesOnly { while let restarted = restart(in: result) { result = restarted } }
+        var searchFrom = result.startIndex
+        while let range = nextCommand(in: result, from: searchFrom, sentencesOnly: sentencesOnly) {
             var before = String(result[..<range.lowerBound])
             var after = Substring(result[range.upperBound...])
+            let commaAfter = after.first == ","
             // The words since the last sentence end (or line break) go, with the
-            // punctuation the model put between them and the command.
-            while let last = before.last, ",;:-. ".contains(last) { before.removeLast() }
-            if let end = before.lastIndex(where: { ".!?\n".contains($0) }) {
-                before = String(before[...end])
-            } else {
-                before = ""
-            }
+            // punctuation the model put between them and the command; a question too ("For six? Scratch that").
+            while let last = before.last, ",;:-.?! ".contains(last) { before.removeLast() }
+            let kept = before.lastIndex(where: { ".!?\n".contains($0) }).map { String(before[...$0]) } ?? ""
             after = after.drop { ",.;:!? ".contains($0) }
+            // "Scratch that, no, Monday" and "Scratch that. No, Monday": the "no" goes with it (17 Dec
+            // 2026). Not "Scratch that. No one came", or "Scratch that. Sorry, I can't come".
+            if let lead = after.prefixMatch(of: commaAfter ? Self.saidAfter : Self.noAfter) { after = after[lead.range.upperBound...] }
+            if kept.last?.isNewline == true { after = after.drop { $0.isWhitespace } }
             var next = String(after)
-            if before.isEmpty || before.last.map({ ".!?\n".contains($0) }) == true {
+            // A capital to start the sentence, unless the word has one inside ("iPhone").
+            if kept.isEmpty || kept.last.map({ ".!?\n".contains($0) }) == true,
+               !next.prefix(while: { !$0.isWhitespace }).dropFirst().contains(where: \.isUppercase) {
                 next = next.prefix(1).uppercased() + next.dropFirst()
             }
-            let joiner = before.isEmpty || before.last?.isNewline == true || next.isEmpty ? "" : " "
-            result = before + joiner + next
+            let joiner = kept.isEmpty || kept.last?.isNewline == true || next.isEmpty || next.first?.isNewline == true ? "" : " "
+            result = kept + joiner + next
+            searchFrom = result.index(result.startIndex, offsetBy: kept.count + joiner.count)
         }
         return result
     }
@@ -189,14 +197,53 @@ public enum ScratchThat {
     ]
 
     /// "scratch that", or as the model sometimes splits it, "Scratch. That" (10 Dec 2026); not
-    /// inside a longer word.
+    /// inside a longer word, and not after "literal" (SPEC.md 4.6), as it may run before "literal" is
+    /// dealt with.
     static func command(in text: String, from start: String.Index) -> Range<String.Index>? {
         var from = start
         while let match = text[from...].firstMatch(of: /(?i)scratch[.,]? that(?![\p{L}'\u{2019}])/) {
-            if text[..<match.range.lowerBound].last.map({ !$0.isLetter && !$0.isNumber }) ?? true { return match.range }
+            let before = text[..<match.range.lowerBound]
+            if before.last.map({ !$0.isLetter && !$0.isNumber }) ?? true, before.firstMatch(of: /(?i)(?:^|[^\p{L}\p{N}])literal[,.]? $/) == nil {
+                return match.range
+            }
             from = match.range.upperBound
         }
         return nil
+    }
+
+    /// Words said next to "scratch that" that go with it: "No, scratch that", "Oh no! Scratch that",
+    /// "Hang on, scratch that" (17 Dec 2026). As SpokenEdit.interjections, which leaves it to this rule.
+    static let fillers = [
+        "hang on", "hold on", "no", "oh", "oops", "whoops", "sorry", "wait", "actually", "um", "uh", "er", "erm", "ah",
+        "hm", "hmm", "ok", "okay", "right", "well", "yeah", "ugh", "argh",
+    ]
+    /// One of them just before it, with a mark after it or none.
+    nonisolated(unsafe) static let oneBefore = try? Regex("(?i)\\b(?:\(fillers.joined(separator: "|")))(?:,|!+|\\.+|\u{2026})? +$")
+    /// And just after it, after a comma, but only with a mark after them: "Scratch that, no, Monday",
+    /// not "Scratch that, no one came".
+    nonisolated(unsafe) static let saidAfter = /(?i)(?:(?:no|oh|oops|whoops|sorry|wait|um|uh|er|erm|ah|hm|hmm)[,.!]? +)*(?:no|oh|oops|whoops|sorry|wait|um|uh|er|erm|ah|hm|hmm)[,.!]+ */
+    /// After a full stop, only "no" with a comma: "Scratch that. No, I'll call tonight".
+    nonisolated(unsafe) static let noAfter = /(?i)(?:(?:oh|um|uh|er|erm),? +)*no, +(?=\p{L})/
+
+    /// Where "scratch that" really starts: before a "no" or "sorry" said just before it, if those
+    /// words stand alone after a mark or at the start ("Friday. No, scratch that."). "There was no
+    /// scratch that I could see" isn't one, as "was" comes before.
+    static func start(of range: Range<String.Index>, in text: String) -> String.Index? {
+        guard let oneBefore else { return nil }
+        var at = range.lowerBound
+        var found: String.Index?
+        // Back a word at a time, so "Tell him to wait. No, scratch that" starts at "No".
+        while let lead = text[..<at].firstMatch(of: oneBefore) {
+            let mark = text[..<lead.range.lowerBound].last { $0 != " " }
+            // "No." after a question is the answer being changed: "Are you coming? No. Scratch that. Yes."
+            // gives "Are you coming? Yes." Elsewhere it's the model's full stop in "No, scratch that".
+            let ownSentence = text[lead.range].trimmingCharacters(in: .whitespaces).hasSuffix(".")
+                && !text[lead.range].contains("..")
+            if ownSentence, mark == "?" { break }
+            at = lead.range.lowerBound
+            if mark.map({ ",.;:!?\n".contains($0) }) ?? true { found = at }
+        }
+        return found
     }
 
     private static func plain(_ word: Substring) -> String {
@@ -205,15 +252,16 @@ public enum ScratchThat {
 
     /// "scratch that" standing alone: punctuation, a line break or the edge of
     /// the text on both sides, so "I need to scratch that itch" is left alone.
-    static func nextCommand(in text: String) -> Range<String.Index>? {
-        var searchFrom = text.startIndex
+    /// With `sentencesOnly`, a sentence end or the edge of the text on both sides, words like "no"
+    /// before it included.
+    static func nextCommand(in text: String, from: String.Index? = nil, sentencesOnly: Bool = false) -> Range<String.Index>? {
+        var searchFrom = from ?? text.startIndex
+        let edges = sentencesOnly ? ".!?\n" : ",.;:!?\n"
         while let range = command(in: text, from: searchFrom) {
-            let before = text[..<range.lowerBound].last { $0 != " " }
-            let after = text[range.upperBound...].first
-            let leftEdge = before.map { ",.;:!?\n".contains($0) } ?? true
-            let rightEdge = after.map { ",.;:!?\n".contains($0) } ?? true
-            if leftEdge && rightEdge { return range }
             searchFrom = range.upperBound
+            guard text[range.upperBound...].first.map({ edges.contains($0) }) ?? true else { continue }
+            let start = start(of: range, in: text) ?? range.lowerBound
+            if text[..<start].last(where: { $0 != " " }).map({ edges.contains($0) }) ?? true { return start..<range.upperBound }
         }
         return nil
     }
