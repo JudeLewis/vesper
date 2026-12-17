@@ -180,6 +180,51 @@ public enum KeyboardState: Equatable, Sendable {
 public enum AppGettingReady {
     public static let explanation =
         "A few minutes the first time and after updates. Keep this screen open."
+
+    /// What the card on Home says (17 Dec 2026): a download, counted from the files on the phone
+    /// (not the speech library's own number, which jumps back), or getting ready for the chip.
+    public enum Stage: Equatable, Sendable {
+        case downloading(percent: Int, retrying: Bool)
+        case gettingReady
+    }
+
+    /// `downloaded` is nil once every file is there; then it's getting ready for the chip. Never 100%
+    /// before the last file is in, and a download that stopped says it's trying again.
+    public static func stage(downloaded: Int64?, of total: Int64, retrying: Bool = false) -> Stage {
+        guard let downloaded else { return .gettingReady }
+        let percent = total > 0 ? Int(min(99, max(0, downloaded * 100 / total))) : 0
+        return .downloading(percent: percent, retrying: retrying)
+    }
+
+    public static func title(_ stage: Stage) -> String {
+        switch stage {
+        case .downloading: "Downloading the voice model"
+        case .gettingReady: "Tuning in"
+        }
+    }
+
+    public static func line(_ stage: Stage) -> String {
+        switch stage {
+        case .downloading(_, retrying: true): "The download paused. Trying again\u{2026}"
+        case .downloading: "Once, about 600 MB. Wi-Fi is best. Keep this screen open."
+        case .gettingReady: explanation
+        }
+    }
+
+    /// A download that stops is tried again after these waits, carrying on from where it stopped,
+    /// before Vesper asks for help: on 17 Dec 2026 one stopped at 91% and the app just said so.
+    public static let retryWaits: [Duration] = [.seconds(5), .seconds(15), .seconds(30)]
+    public static let stuck = "The download is stuck. Try another Wi-Fi, then tap Try again."
+
+    /// What Home says once trying again hasn't worked: Wi-Fi only if the download is what stopped.
+    public static func problem(downloaded: Bool) -> String {
+        downloaded ? "Vesper couldn\u{2019}t get ready. Tap Try again." : stuck
+    }
+
+    /// How long to wait for the voice model on the Neural Engine before using it on the main
+    /// processor meanwhile. Once it's been got ready it's there in under half a second, so this
+    /// only happens after an install, when it takes minutes.
+    public static let standInAfter: Duration = .seconds(3)
 }
 
 /// Keeping the iPhone's screen on (SPEC.md 9.1 and 9.4): you don't touch it while you talk,

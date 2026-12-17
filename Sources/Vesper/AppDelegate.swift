@@ -1589,20 +1589,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Saves a recording for testing, if that's on (SPEC.md 3.5), and deletes old ones. Off the
     /// main thread. Not Command Mode instructions.
     nonisolated private static func keep(_ samples: [Float], sampleRate: Double, model: SpeechModel, heard: String, in folder: URL) {
-        let files = FileManager.default
-        try? files.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = KeptRecordings.name(for: .now)
-        try? KeptRecordings.wav(samples, sampleRate: Int(sampleRate)).write(to: folder.appending(path: name + ".wav"))
-        let info = ["model": model.rawValue, "heard": heard]
-        try? JSONSerialization.data(withJSONObject: info, options: [.prettyPrinted]).write(to: folder.appending(path: name + ".json"))
-        let kept = ((try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? [])
-            .filter { $0.pathExtension == "wav" }
-            .map { (name: $0.deletingPathExtension().lastPathComponent,
-                    date: (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
-        for old in KeptRecordings.toDelete(kept) {
-            try? files.removeItem(at: folder.appending(path: old + ".wav"))
-            try? files.removeItem(at: folder.appending(path: old + ".json"))
-        }
+        KeptRecordings.save(samples, sampleRate: sampleRate, model: model.rawValue, heard: heard, in: folder)
     }
     @objc private func toggleTypeAsISpeak() { Settings.typeAsISpeak.toggle() }
     @objc private func toggleAITidy() { Settings.aiTidy.toggle() }

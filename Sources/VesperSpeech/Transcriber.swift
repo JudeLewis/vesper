@@ -1,3 +1,4 @@
+import CoreML
 import FluidAudio
 import Foundation
 import VesperCore
@@ -13,6 +14,15 @@ public actor Transcriber {
     public init(folder: URL? = nil) { self.folder = folder }
 
     private var loaded: (model: SpeechModel, task: Task<AsrManager, Error>)?
+    /// Whether `loaded` has finished: it's used from then on, and the stand-in let go.
+    private var ready: SpeechModel?
+    /// The model on the main processor, used while the Neural Engine's copy gets ready, which
+    /// takes minutes after an install (17 Dec 2026). It loads in seconds and, on a Mac mini, wrote
+    /// 7.5 seconds of speech in 0.2 seconds.
+    private var standIn: (model: SpeechModel, task: Task<AsrManager, Error>)?
+
+    /// Whether the last words written came from the stand-in, for the iPhone's trace.
+    public private(set) var usedStandIn = false
 
     /// Starts loading `model` if it isn't already. Safe to call again; a failed
     /// load is forgotten so the next call tries afresh. It reports no progress: FluidAudio
@@ -20,6 +30,38 @@ public actor Transcriber {
     /// number jumps back and stands still while the model gets ready for the chip.
     public func prepare(_ model: SpeechModel) async throws {
         _ = try await manager(for: model)
+    }
+
+    /// Loads `model` on the main processor to use until `prepare` has finished. Only once it's
+    /// downloaded, and not from another folder (the keyboard's own copy). True once it can be used.
+    public func prepareStandIn(_ model: SpeechModel) async -> Bool {
+        guard folder == nil, ready != model, model.isDownloaded else { return false }
+        if standIn?.model != model {
+            let task = Task.detached {
+                let configuration = MLModelConfiguration()
+                configuration.computeUnits = .cpuOnly
+                let models = try AsrModels.loadLocal(
+                    from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version,
+                    configuration: configuration, encoderComputeUnits: .cpuOnly)
+                let manager = AsrManager(config: .default)
+                try await manager.loadModels(models)
+                // It gets ready on its first reading (3 seconds on a Mac mini), so that's done now,
+                // unless the Neural Engine's copy is ready by then.
+                try Task.checkCancellation()
+                var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+                _ = try await manager.transcribe([Float](repeating: 0, count: 16_000), decoderState: &state)
+                return manager
+            }
+            standIn = (model, task)
+        }
+        guard let task = standIn?.task else { return false }
+        do {
+            _ = try await task.value
+            return ready != model
+        } catch {
+            if standIn?.model == model { standIn = nil }
+            return false
+        }
     }
 
     /// Samples are mono at `sampleRate`; they are resampled to the 16 kHz the model needs.
@@ -46,7 +88,7 @@ public actor Transcriber {
     private func result(
         _ samples: [Float], sampleRate: Double, model: SpeechModel
     ) async throws -> (text: String, timings: [TokenTiming], audio: [Float], isBetter: Bool) {
-        let manager = try await manager(for: model)
+        let manager = try await managerNow(for: model)
         var audio = try AudioConverter().resample(samples, from: sampleRate)
 
         // The model needs at least a second; pad short clips with silence.
@@ -131,8 +173,20 @@ public actor Transcriber {
         try AudioConverter().resampleAudioFile(url)
     }
 
+    /// The Neural Engine's copy once it's ready; until then the stand-in if it has loaded.
+    private func managerNow(for model: SpeechModel) async throws -> AsrManager {
+        if ready != model, let standIn, standIn.model == model, let manager = try? await standIn.task.value, ready != model {
+            usedStandIn = true
+            return manager
+        }
+        usedStandIn = false
+        return try await manager(for: model)
+    }
+
     private func manager(for model: SpeechModel) async throws -> AsrManager {
         if loaded?.model != model {
+            ready = nil
+            if standIn?.model != model { standIn = nil }
             // Loading from a folder is one long step, so it's kept off this actor.
             let task = Task.detached { [folder] in
                 let models = if let folder {
@@ -148,7 +202,15 @@ public actor Transcriber {
         }
         guard let task = loaded?.task else { throw CancellationError() }
         do {
-            return try await task.value
+            let manager = try await task.value
+            if loaded?.model == model {
+                ready = model
+                if standIn?.model == model {
+                    standIn?.task.cancel()
+                    standIn = nil
+                }
+            }
+            return manager
         } catch {
             if loaded?.model == model { loaded = nil }
             throw error

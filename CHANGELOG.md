@@ -17,6 +17,9 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Send feedback, at the bottom of the iPhone app's Settings and in the Mac's menu: a short form opens in your web browser, and you don't need an account. On the Mac, Vesper's version, your system's and a few settings are already filled in below it; nothing you've typed or said is in it.
 
 ### iPhone
+- Vesper can be used straight away after an update, rather than a few minutes later: while the voice model gets ready for the iPhone's chip, it runs on the main processor meanwhile.
+- The first download shows how far it has got ("43%"), and says "Downloading" rather than "Tuning in". A download that stops carries on by itself, from where it stopped, before Vesper asks you to try another Wi-Fi.
+- "Keep recordings for testing" in Settings, off to start with: your dictations are kept on the iPhone for 7 days, to check changes to Vesper against your own voice, and then it turns itself off.
 - Fast typing no longer drops letters or types the key next door: a tap between two keys types the nearer one, as on Apple's keyboard, and a quick tap counts where your thumb landed, however it rolls as it lifts.
 - A Whisper button at the top of the keyboard while you talk: tap it and your words are made louder until the mic goes off, and it fills in by itself when Vesper hears you whisper. "Listening" is now small at the bottom.
 - Hold space to move the cursor, as on Apple's keyboard: the keys go blank and the cursor follows your finger, left and right a letter at a time, and up and down a line.

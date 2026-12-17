@@ -34,13 +34,62 @@ struct KeyboardStateTests {
 
 @Suite("9.1 The Vesper app: getting ready")
 struct AppGettingReadyTests {
-    /// After an update nothing downloads, and the speech library's number jumps back: so no
-    /// "downloading" and no number.
-    @Test func neitherClaimsADownloadNorShowsANumber() {
-        for line in [HomePage.status(problem: false, gettingReady: true), AppGettingReady.explanation] {
+    /// After an update nothing downloads, and the speech library's number jumps back: so getting
+    /// ready for the chip claims no download and shows no number.
+    @Test func gettingReadyNeitherClaimsADownloadNorShowsANumber() {
+        let stage = AppGettingReady.stage(downloaded: nil, of: 632_314_500)
+        #expect(stage == .gettingReady)
+        for line in [HomePage.status(problem: false, gettingReady: true), AppGettingReady.title(stage), AppGettingReady.line(stage)] {
             #expect(!line.localizedCaseInsensitiveContains("download"))
             #expect(!line.contains("%"))
         }
+    }
+
+    /// A download is counted from the files on the phone, and says so (17 Dec 2026: one sat at
+    /// "Tuning in" for 18 minutes, stopped at 91%).
+    @Test func aDownloadSaysHowFarItsGot() {
+        #expect(AppGettingReady.stage(downloaded: 0, of: 632_314_500) == .downloading(percent: 0, retrying: false))
+        #expect(AppGettingReady.stage(downloaded: 567_489_536, of: 632_314_500) == .downloading(percent: 89, retrying: false))
+        // Never 100% before the last file is in, nor more with leftovers counted.
+        #expect(AppGettingReady.stage(downloaded: 632_314_500, of: 632_314_500) == .downloading(percent: 99, retrying: false))
+        #expect(AppGettingReady.stage(downloaded: 900_000_000, of: 632_314_500) == .downloading(percent: 99, retrying: false))
+        #expect(AppGettingReady.stage(downloaded: 5, of: 0) == .downloading(percent: 0, retrying: false))
+        let downloading = AppGettingReady.stage(downloaded: 10, of: 100)
+        #expect(AppGettingReady.title(downloading) == "Downloading the voice model")
+        #expect(AppGettingReady.line(downloading).contains("Wi-Fi"))
+        #expect(AppGettingReady.line(.downloading(percent: 91, retrying: true)).contains("Trying again"))
+        #expect(HomePage.status(problem: false, gettingReady: true, downloading: true) == "Downloading")
+        #expect(HomePage.status(problem: true, gettingReady: true, downloading: true) == "Needs a hand")
+        #expect(HomePage.status(problem: false, gettingReady: false, downloading: true) == "Ready")
+    }
+
+    /// It's tried a few times, waiting longer each time, before asking for help.
+    @Test func aStoppedDownloadIsTriedAgain() {
+        #expect(AppGettingReady.retryWaits.count == 3)
+        #expect(AppGettingReady.retryWaits == AppGettingReady.retryWaits.sorted())
+        #expect(AppGettingReady.stuck.contains("Try again"))
+        #expect(AppGettingReady.standInAfter < .seconds(5))
+        // Wi-Fi only when it's the download that stopped.
+        #expect(AppGettingReady.problem(downloaded: false) == AppGettingReady.stuck)
+        #expect(!AppGettingReady.problem(downloaded: true).contains("Wi-Fi"))
+        #expect(AppGettingReady.problem(downloaded: true).contains("Try again"))
+    }
+
+    /// The download is counted from the files, partial ones too, and what a stopped one leaves
+    /// is found to delete.
+    @Test func theDownloadIsCountedFromItsFiles() throws {
+        let files = FileManager.default
+        let folder = files.temporaryDirectory.appending(path: "model-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? files.removeItem(at: folder) }
+        #expect(ModelFiles.downloaded(in: folder) == 0, "nothing there yet")
+        let inside = folder.appending(path: "Encoder.mlmodelc", directoryHint: .isDirectory)
+        try files.createDirectory(at: inside, withIntermediateDirectories: true)
+        try Data(count: 1_000).write(to: inside.appending(path: "weight.bin"))
+        try Data(count: 500).write(to: folder.appending(path: "Decoder.partial"))
+        try Data(count: 40).write(to: folder.appending(path: "Decoder.partial.etag"))
+        #expect(ModelFiles.downloaded(in: folder) == 1_500)
+        let leftovers = ModelFiles.leftovers(in: folder).map(\.lastPathComponent).sorted()
+        #expect(leftovers == ["Decoder.partial", "Decoder.partial.etag"])
     }
 
     /// A new copy shows the card on its very first open, so it mustn't say it's only after an update.

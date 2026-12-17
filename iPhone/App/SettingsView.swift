@@ -20,6 +20,7 @@ struct SettingsView: View {
                     aiChoice("AI tidy-up", "Punctuation and small slips, fixed by Apple Intelligence", $vesper.aiTidy)
                     aiChoice("Fix \u{201C}no wait, I mean\u{201D}", "Keeps only what you meant, with Apple Intelligence", $vesper.fixCorrections)
                     choice("Listen for your dictionary words", "Gets your names right more often. A 98 MB download", $vesper.listensForWords)
+                    choice("Keep recordings for testing", "For 7 days, then it turns itself off. On this iPhone only", $vesper.keepRecordings)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Whisper mode")

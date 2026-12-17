@@ -50,7 +50,9 @@ struct HomeView: View {
                     .minimumScaleFactor(0.6)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text(HomePage.status(problem: vesper.micProblem != nil || vesper.modelProblem != nil, gettingReady: vesper.preparing != nil))
+                Text(HomePage.status(
+                    problem: vesper.micProblem != nil || vesper.modelProblem != nil, gettingReady: vesper.preparing != nil,
+                    downloading: vesper.readyStage != .gettingReady))
                     .font(.system(.subheadline, design: .rounded, weight: .semibold))
                     .lineLimit(1)
                     .padding(.horizontal, 14)
@@ -121,7 +123,7 @@ struct HomeView: View {
             }
         }
         if let since = vesper.preparingSince, vesper.preparing != nil {
-            GettingReady(since: since, fromKeyboard: vesper.openedFromKeyboard)
+            GettingReady(since: since, stage: vesper.readyStage, fromKeyboard: vesper.openedFromKeyboard)
         } else if vesper.openedFromKeyboard, vesper.sessionOn {
             Card {
                 Label("You\u{2019}re live. Tap \u{25C0} at the top left to jump back.", systemImage: "arrow.uturn.backward.circle.fill")
@@ -346,10 +348,11 @@ private struct RecentCard: View {
     }
 }
 
-/// The card shown while the speech model gets ready for this iPhone, which takes
+/// The card shown while the speech model downloads, or gets ready for this iPhone, which takes
 /// minutes the first time and after every update (SPEC.md 9.1).
 private struct GettingReady: View {
     let since: Date
+    let stage: AppGettingReady.Stage
     let fromKeyboard: Bool
 
     var body: some View {
@@ -357,16 +360,25 @@ private struct GettingReady: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text("Tuning in").font(.headline)
+                    Text(AppGettingReady.title(stage)).font(.headline)
                     Spacer()
-                    TimelineView(.periodic(from: since, by: 1)) { context in
-                        let seconds = max(0, Int(context.date.timeIntervalSince(since)))
-                        Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                    if case .downloading(let percent, _) = stage {
+                        Text("\(percent)%")
                             .font(.subheadline.monospacedDigit())
                             .foregroundStyle(Look.soft)
+                    } else {
+                        TimelineView(.periodic(from: since, by: 1)) { context in
+                            let seconds = max(0, Int(context.date.timeIntervalSince(since)))
+                            Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(Look.soft)
+                        }
                     }
                 }
-                Text(AppGettingReady.explanation)
+                if case .downloading(let percent, _) = stage {
+                    ProgressView(value: Double(percent), total: 100).tint(Look.on)
+                }
+                Text(AppGettingReady.line(stage))
                     .font(.subheadline)
                 if fromKeyboard {
                     Text("When it says Ready, tap \u{25C0} at the top left.")

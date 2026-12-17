@@ -24,6 +24,12 @@ final class PhoneVesper {
     }
     /// When getting ready started, for the timer on screen.
     private(set) var preparingSince: Date?
+    /// What getting ready is doing: downloading, counted from the files, or getting ready for the chip.
+    private(set) var readyStage: AppGettingReady.Stage = .gettingReady
+    /// Set while a download that stopped waits to be tried again.
+    @ObservationIgnored private var downloadRetrying = false
+    /// Whether the Neural Engine's copy is ready, not only the main processor's (SPEC.md 9.1).
+    @ObservationIgnored private var neuralEngineReady = false
     private(set) var modelProblem: String?
     private(set) var micProblem: String?
     /// The last dictation from the app's own Talk button.
@@ -78,6 +84,18 @@ final class PhoneVesper {
     }
     /// The dictionary's words listened for by their sound (SPEC.md 4.2).
     var listensForWords: Bool { didSet { defaults.set(listensForWords, forKey: "listensForWords"); listenForWords() } }
+    /// Keep recordings for testing (SPEC.md 3.5): when it was turned on, as it turns itself off after 7 days.
+    private var keepRecordingsSince: Date? { didSet { defaults.set(keepRecordingsSince, forKey: "keepRecordingsSince") } }
+    var keepRecordings: Bool {
+        get { KeptRecordings.isOn(since: keepRecordingsSince) }
+        set {
+            keepRecordingsSince = newValue ? .now : nil
+            // Turned off by hand: they all go, as on the Mac.
+            if !newValue, let folder = recordingsFolder { try? FileManager.default.removeItem(at: folder) }
+        }
+    }
+    /// In the shared folder, so the Mac can copy them off a test build's iPhone.
+    private var recordingsFolder: URL? { store?.folder.appending(path: "Recordings", directoryHint: .isDirectory) }
     /// The AI tidy-up (SPEC.md 4.11) or Type as I speak on the keyboard (9.4): ticking one unticks the other.
     var aiTidy: Bool {
         get { mode.aiTidy }
@@ -189,11 +207,14 @@ final class PhoneVesper {
         fixCorrections = defaults.bool(forKey: "fixCorrections")
         whisperMode = WhisperMode.saved(defaults.string(forKey: "whisperMode"), oldSwitch: defaults.bool(forKey: "whisper"))
         listensForWords = defaults.bool(forKey: "listensForWords")
+        keepRecordingsSince = defaults.object(forKey: "keepRecordingsSince") as? Date
         tone = Shared.store?.tone() ?? .polished
         addedOnKeyboard = defaults.dictionary(forKey: "addedOnKeyboard") as? [String: Date] ?? [:]
         recent = RecentList(items: defaults.stringArray(forKey: "recent") ?? [])
         if let last = recent.items.first { store?.saveLast(last) }
         readStats()
+        // Once it's turned itself off, each recording still goes after its 7 days.
+        if !keepRecordings, let folder = recordingsFolder { Task.detached { KeptRecordings.prune(folder) } }
 
         IslandButtons.turnOff = { [weak self] in
             // It may have started listening as the button was pressed.
@@ -329,15 +350,30 @@ final class PhoneVesper {
 
     // MARK: The model
 
-    func loadModel() {
+    func loadModel() { loadModel(attempt: 0) }
+
+    /// A download that stops is tried again a few times, carrying on from where it stopped
+    /// (SPEC.md 9.1); meanwhile the card says so.
+    private func loadModel(attempt: Int) {
         usingOldModel = false
         let model = model
         loadNumber += 1
         let number = loadNumber
         preparing = 0
-        preparingSince = .now
+        if attempt == 0 {
+            preparingSince = .now
+            readyStage = .gettingReady
+        }
         modelProblem = nil
+        downloadRetrying = false
+        neuralEngineReady = false
+        watchDownload(model, number)
         publish()
+        // On the main processor meanwhile, if the Neural Engine's copy isn't there in a moment.
+        Task {
+            try? await Task.sleep(for: AppGettingReady.standInAfter)
+            await useStandIn(model, number)
+        }
         Task {
             do {
                 do {
@@ -349,16 +385,69 @@ final class PhoneVesper {
                     trace("no Ultra yet, using the model from before")
                 }
                 guard number == loadNumber else { return }
-                modelReady()
-                trace("model ready")
+                if preparing != nil || modelProblem != nil {
+                    modelReady()
+                    trace("model ready")
+                } else {
+                    trace("model ready on the Neural Engine")
+                }
+                onNeuralEngine()
             } catch {
                 guard number == loadNumber else { return }
+                // Already writing on the main processor: the Neural Engine is tried again next time.
+                guard preparing != nil else {
+                    trace("Neural Engine not ready: \(error.localizedDescription)")
+                    return
+                }
+                let downloaded = await Task.detached { model.isDownloaded }.value
+                guard number == loadNumber else { return }
+                if attempt < AppGettingReady.retryWaits.count {
+                    trace(downloaded ? "model didn't get ready, trying again" : "model download stopped, trying again")
+                    downloadRetrying = true
+                    try? await Task.sleep(for: AppGettingReady.retryWaits[attempt])
+                    guard number == loadNumber else { return }
+                    loadModel(attempt: attempt + 1)
+                    return
+                }
                 preparing = nil
-                modelProblem = "The download stopped. Check your connection and try again."
+                modelProblem = AppGettingReady.problem(downloaded: downloaded)
                 trace("model failed")
             }
             publish()
         }
+    }
+
+    /// How far the download has got, from the files on the phone, each second while getting ready.
+    private func watchDownload(_ model: SpeechModel, _ number: Int) {
+        Task {
+            while number == loadNumber, preparing != nil {
+                let done = await Task.detached { model.downloaded }.value
+                guard number == loadNumber else { return }
+                readyStage = AppGettingReady.stage(downloaded: done, of: model.downloadSize, retrying: downloadRetrying)
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// The speech model on the main processor, once it's downloaded, while the Neural Engine's copy
+    /// gets ready: minutes after an install, so Vesper can be used straight away (17 Dec 2026).
+    private func useStandIn(_ model: SpeechModel, _ number: Int) async {
+        while number == loadNumber, preparing != nil, !(await Task.detached { model.isDownloaded }.value) {
+            try? await Task.sleep(for: .seconds(2))
+        }
+        let began = ContinuousClock.now
+        guard number == loadNumber, preparing != nil, await transcriber.prepareStandIn(model) else { return }
+        guard number == loadNumber, preparing != nil else { return }
+        trace("ready on the main processor in \(seconds(.now - began)), while the Neural Engine gets ready")
+        modelReady()
+        publish()
+    }
+
+    /// After a reading worked: the model's ready, and on the Neural Engine too unless the main
+    /// processor read it (a load that failed may have worked since).
+    private func readWorked() async {
+        if preparing != nil || modelProblem != nil { modelReady() }
+        if !neuralEngineReady, !(await transcriber.usedStandIn) { onNeuralEngine() }
     }
 
     private func modelReady() {
@@ -366,14 +455,26 @@ final class PhoneVesper {
         preparing = nil
         preparingSince = nil
         modelProblem = nil
-        listenForWords()
-        // Ultra replaced Bark 3.0 Clean on the iPhone: its 400 MB would only sit there.
-        if model == .ultra, SpeechModel.ultra.isDownloaded { SpeechModel.tidy.removeDownload() }
+        // Pieces of a download that stopped, once the model is all there.
+        let model = model
+        Task.detached { model.removeLeftovers() }
         // 600 MB that can be downloaded again: keep it out of iCloud backups.
         var folder = URL.applicationSupportDirectory.appending(path: "FluidAudio", directoryHint: .isDirectory)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
+    }
+
+    /// Once the Neural Engine's copy is ready, not the main processor's (the test keyboard loads
+    /// its own only then: both getting ready at once is too much for an iPhone).
+    /// Also when the words are listened for and the old model goes, as both would hold up, or
+    /// be needed by, the Neural Engine while it gets ready.
+    private func onNeuralEngine() {
+        guard !neuralEngineReady else { return }
+        neuralEngineReady = true
+        listenForWords()
+        // Ultra replaced Bark 3.0 Clean on the iPhone: its 400 MB would only sit there.
+        if model == .ultra, SpeechModel.ultra.isDownloaded { SpeechModel.tidy.removeDownload() }
         #if KEYBOARD_MIC
         defaults.set(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String, forKey: "modelReadyIn")
         shareModel()
@@ -383,9 +484,10 @@ final class PhoneVesper {
     /// The dictionary as it was when the speech model was last told which words to listen for.
     @ObservationIgnored private var listenedFor: [WordEntry]?
 
-    /// Not until the speech model is ready: the small one that listens for words would hold it up.
+    /// Not until the speech model is ready on the Neural Engine: the small one that listens for
+    /// words would hold it up.
     private func listenForWords() {
-        guard preparing == nil, modelProblem == nil else { return }
+        guard preparing == nil, modelProblem == nil, neuralEngineReady else { return }
         let dictionary = listensForWords ? words.rows.compactMap(\.entry) : []
         guard dictionary != listenedFor else { return }
         listenedFor = dictionary
@@ -847,7 +949,11 @@ final class PhoneVesper {
                 if final == nil { final = await readLive(samples + silence, sampleRate: sampleRate) }
                 if let final {
                     live.finished(final)
-                    if preparing != nil || modelProblem != nil { modelReady() }
+                    await readWorked()
+                    if keepRecordings, !command, let folder = recordingsFolder {
+                        let heard = live.text
+                        Task.detached { KeptRecordings.save(samples, sampleRate: sampleRate, model: model.rawValue, heard: heard, in: folder) }
+                    }
                 } else {
                     trace("couldn't read the last words")
                 }
@@ -864,8 +970,13 @@ final class PhoneVesper {
                 let began = ContinuousClock.now
                 await ahead.lastReading()
                 raw = try await read(samples, sampleRate: sampleRate, model: model)
-                trace("read in \(seconds(ContinuousClock.now - began))")
-                if preparing != nil || modelProblem != nil { modelReady() }
+                let mainProcessor = await transcriber.usedStandIn ? " on the main processor" : ""
+                trace("read in \(seconds(ContinuousClock.now - began))\(mainProcessor)")
+                if keepRecordings, !command, let folder = recordingsFolder {
+                    let heard = raw
+                    Task.detached { KeptRecordings.save(samples, sampleRate: sampleRate, model: model.rawValue, heard: heard, in: folder) }
+                }
+                await readWorked()
             } catch {
                 finish(PhoneResult(id: id, text: "", problem: "Couldn't make that out. Try again?"))
                 UIApplication.shared.endBackgroundTask(background)

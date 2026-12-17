@@ -12,8 +12,9 @@ public enum HomePage {
     }
 
     /// In a word or two, at the top. The keyboard says to wait until it says Ready.
-    public static func status(problem: Bool, gettingReady: Bool) -> String {
+    public static func status(problem: Bool, gettingReady: Bool, downloading: Bool = false) -> String {
         if problem { return "Needs a hand" }
+        if gettingReady, downloading { return "Downloading" }
         return gettingReady ? "Tuning in" : "Ready"
     }
 

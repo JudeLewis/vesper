@@ -69,4 +69,28 @@ public enum SpeechModel: String, CaseIterable, Sendable {
     public var isDownloaded: Bool {
         AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: version), version: version)
     }
+
+    /// About how much there is to download, in bytes (measured 17 Dec 2026).
+    public var downloadSize: Int64 {
+        switch self {
+        case .ultra: 632_314_500
+        case .tidy: 447_420_083
+        case .exact: 436_436_886
+        }
+    }
+
+    /// How much of the download is on this device so far, counted from its files, or nil once
+    /// it's all there. The speech library's own number counts each file from 0 to 1 in turn.
+    public var downloaded: Int64? {
+        isDownloaded ? nil : ModelFiles.downloaded(in: AsrModels.defaultCacheDirectory(for: version))
+    }
+
+    /// The pieces of a download that stopped, once the model is all there another way: on
+    /// 17 Dec 2026 an iPhone kept 541 MB of one after the model was copied across.
+    public func removeLeftovers() {
+        guard isDownloaded else { return }
+        for file in ModelFiles.leftovers(in: AsrModels.defaultCacheDirectory(for: version)) {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
 }

@@ -138,7 +138,11 @@ struct FirstRunView: View {
     }
 
     @ViewBuilder private var timer: some View {
-        if let since = vesper.preparingSince, vesper.modelProblem == nil {
+        if vesper.preparing != nil, vesper.modelProblem == nil, case .downloading(let percent, _) = vesper.readyStage {
+            // The download, counted from the files on the phone (SPEC.md 9.1).
+            Label("\(AppGettingReady.title(vesper.readyStage)): \(percent)%", systemImage: "arrow.down.circle")
+                .font(.title3.monospacedDigit())
+        } else if let since = vesper.preparingSince, vesper.modelProblem == nil {
             TimelineView(.periodic(from: since, by: 1)) { context in
                 let seconds = max(0, Int(context.date.timeIntervalSince(since)))
                 Label(String(format: "%d:%02d", seconds / 60, seconds % 60), systemImage: "hourglass")

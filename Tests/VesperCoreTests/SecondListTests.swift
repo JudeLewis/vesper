@@ -122,6 +122,41 @@ struct KeptRecordingsTests {
         let date = DateComponents(calendar: .current, year: 2026, month: 11, day: 18, hour: 14, minute: 5, second: 3).date!
         #expect(KeptRecordings.name(for: date) == "2026-11-18 14.05.03")
     }
+
+    /// On the iPhone it turns itself off after 7 days.
+    @Test func onTheIPhoneItTurnsItselfOff() {
+        let since = Date(timeIntervalSince1970: 1_000_000_000)
+        #expect(!KeptRecordings.isOn(since: nil, now: since))
+        #expect(KeptRecordings.isOn(since: since, now: since))
+        #expect(KeptRecordings.isOn(since: since, now: since.addingTimeInterval(7 * 24 * 3600 - 1)))
+        #expect(!KeptRecordings.isOn(since: since, now: since.addingTimeInterval(7 * 24 * 3600)))
+        #expect(!KeptRecordings.isOn(since: since, now: since.addingTimeInterval(-60)), "a clock set back")
+    }
+
+    @Test func savingKeepsTheRecordingAndWhatWasHeard() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "kept-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let now = Date(timeIntervalSince1970: 1_000_000_000)
+        KeptRecordings.save([0, 0.5], sampleRate: 16_000, model: "ultra", heard: "Hello", in: folder, now: now)
+        let name = KeptRecordings.name(for: now)
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: name + ".wav").path))
+        let info = try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appending(path: name + ".json"))) as? [String: String]
+        #expect(info == ["model": "ultra", "heard": "Hello"])
+        #expect(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+    }
+
+    @Test func onesPastTheirTimeGoEvenWhenItsOff() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "kept-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let now = Date.now
+        KeptRecordings.save([0], sampleRate: 16_000, model: "ultra", heard: "Old", in: folder, now: now.addingTimeInterval(-60))
+        let old = folder.appending(path: KeptRecordings.name(for: now.addingTimeInterval(-60)) + ".wav")
+        try FileManager.default.setAttributes([.creationDate: now.addingTimeInterval(-8 * 24 * 3600)], ofItemAtPath: old.path)
+        KeptRecordings.save([0], sampleRate: 16_000, model: "ultra", heard: "New", in: folder, now: now)
+        KeptRecordings.prune(folder, now: now)
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+        #expect(left == [KeptRecordings.name(for: now) + ".json", KeptRecordings.name(for: now) + ".wav"])
+    }
 }
 
 @Suite("4.2 Word list: names from Contacts")
