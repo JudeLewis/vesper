@@ -102,6 +102,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   KeyboardEar.swift        iPhone, a test: the keyboard listening by itself, its crash guard and its settings
   KeyTyping.swift          iPhone keyboard: what each key, or a swipe, deletes and types; suggestions
   CursorMoves.swift        iPhone keyboard: where the cursor goes as held space moves
+  Feedback.swift           Send feedback, Mac and iPhone: the form's link, and the Mac's details for it
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
   Transcriber.swift        Loading the Parakeet model and transcribing

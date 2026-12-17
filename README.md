@@ -79,7 +79,7 @@ Then raise `CFBundleShortVersionString` in `Resources/Info.plist`, move "Unrelea
 
 ## Problems and ideas
 
-Please [open an issue](https://github.com/JudeLewis/vesper/issues/new/choose), or see [CONTRIBUTING.md](CONTRIBUTING.md) to help. Security problems: [SECURITY.md](SECURITY.md). Vesper is made by one person and shared as is, so fixes and replies aren't promised, but every report is read.
+From iPhone 1.2 and Mac 0.3, use "Send feedback" in Vesper (Settings on the iPhone, the menu on the Mac), or [open an issue](https://github.com/JudeLewis/vesper/issues/new/choose), or see [CONTRIBUTING.md](CONTRIBUTING.md) to help. Security problems: [SECURITY.md](SECURITY.md). Vesper is made by one person and shared as is, so fixes and replies aren't promised, but every report is read.
 
 ## Thanks
 

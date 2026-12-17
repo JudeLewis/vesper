@@ -5,6 +5,7 @@ import VesperCore
 struct SettingsView: View {
     @Bindable var vesper: PhoneVesper
     let firstRun: FirstRunModel
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         SkyPage(sky: 104) {
@@ -98,9 +99,19 @@ struct SettingsView: View {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
                 }
+                Heading("Feedback").padding(.top, 12)
+                Card {
+                    Text("Ideas or problems? They go to the person who makes Vesper.").row()
+                    link("Send feedback") { sendFeedback() }
+                }
             }
             .padding(.top, 22)
         }
+    }
+
+    /// Vesper's feedback form in Safari, with nothing filled in (SPEC.md 10.3).
+    private func sendFeedback() {
+        if let page = Feedback.page() { openURL(page) }
     }
 
     private func choice(_ name: String, _ detail: String?, _ isOn: Binding<Bool>) -> some View {

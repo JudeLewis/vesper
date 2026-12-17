@@ -13,6 +13,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - No more long dashes from the AI tidy-up: one it adds becomes a comma.
 - "No wait" works when an emoji comes after it: "lunch on Monday, no wait, Tuesday, laughing face emoji" writes "Lunch on Tuesday 😂". And an emoji the AI tidy-up leaves out goes back, rather than the whole tidy-up going without it.
 - Whisper mode notices a whisper by itself: whisper, and Vesper makes that dictation louder so every word is heard. "Whispering" shows while it does (on the iPhone keyboard, tap it if you're not whispering). Settings has Automatic, Always or Off, Automatic to start with; if Whisper mode was on, it stays on as Always.
+- Send feedback, at the bottom of the iPhone app's Settings and in the Mac's menu: a short form opens in your web browser, and you don't need an account. On the Mac, Vesper's version, your system's and a few settings are already filled in below it; nothing you've typed or said is in it.
 
 ### iPhone
 - Hold space to move the cursor, as on Apple's keyboard: the keys go blank and the cursor follows your finger, left and right a letter at a time, and up and down a line.

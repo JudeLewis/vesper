@@ -515,3 +515,69 @@ struct ListenForTests {
         #expect(between("a b c", "a b x") == [[2, 3, 2, 3]])
     }
 }
+
+@Suite("10.3 Problems and ideas: send feedback")
+struct FeedbackTests {
+    private let details = [("Vesper", "1.1 (202612112200)"), ("iOS", "27.0.1, iPhone17,3"), ("Apple Intelligence", "On")]
+
+    private let sample = "https://docs.google.com/forms/d/e/abc/viewform?usp=pp_url&entry.123=DETAILS"
+
+    @Test func theDetailsOneALine() {
+        #expect(Feedback.text(details) == "Vesper: 1.1 (202612112200)\niOS: 27.0.1, iPhone17,3\nApple Intelligence: On")
+    }
+
+    @Test func theLinkOpensTheFormFilledIn() throws {
+        let link = try #require(Feedback.link(details, form: sample))
+        #expect(link.scheme == "https")
+        let text = link.absoluteString
+        #expect(text.hasPrefix("https://docs.google.com/forms/d/e/abc/viewform?usp=pp_url&entry.123=Vesper%3A%201.1%20"))
+        #expect(text.contains("%0AiOS%3A%2027.0.1%2C%20iPhone17%2C3%0A"))
+        #expect(!text.contains("DETAILS"))
+    }
+
+    @Test func theIPhoneOpensTheFormWithNothingFilledIn() {
+        #expect(Feedback.page(form: sample)?.absoluteString == "https://docs.google.com/forms/d/e/abc/viewform")
+        #expect(Feedback.page(form: "FEEDBACK_FORM") == nil)
+    }
+
+    @Test func noLinkWithoutTheBoxToFill() {
+        #expect(Feedback.link(details, form: "https://docs.google.com/forms/d/e/abc/viewform") == nil)
+    }
+
+    @Test func marksThatWouldBreakTheLinkAreWrittenAsCodes() {
+        #expect(Feedback.escaped("a+b & c=d?#") == "a%2Bb%20%26%20c%3Dd%3F%23")
+        #expect(Feedback.escaped("you\u{2019}re") == "you%E2%80%99re")
+    }
+
+    @Test func theVersionAndBuild() {
+        #expect(Feedback.version("1.1", build: "202612112200") == "1.1 (202612112200)")
+        #expect(Feedback.version(nil, build: nil) == "?")
+    }
+
+    @Test func theDetailsAreVersionsAndSettingsOnly() {
+        let lines = Feedback.details(app: "1.2 (202612120900)", system: "iOS", version: "27.0.1", model: "iPhone17,3",
+                                     ai: .turnedOff, speech: "Tidy speech", aiTidy: true, british: false)
+        #expect(lines.map { "\($0.0): \($0.1)" } == [
+            "Vesper: 1.2 (202612120900)", "iOS: 27.0.1, iPhone17,3", "Apple Intelligence: Turned off",
+            "Speech: Tidy speech", "AI tidy-up: On", "English: US",
+        ])
+    }
+
+    @Test func appleIntelligenceInAFewWords() {
+        #expect(Feedback.name(.on) == "On")
+        #expect(Feedback.name(.cantRun) == "Not on this device")
+        #expect(Set(AIState.allCases.map(Feedback.name)).count == AIState.allCases.count)
+    }
+
+    @Test func theDevicesModelFromItsSystemName() {
+        #expect(Feedback.model(Array("iPhone17,3".utf8CString)) == "iPhone17,3")
+        #expect(Feedback.model([]) == "")
+    }
+
+    /// Vesper's own Google Form, with the box for the details marked.
+    @Test func itGoesToVespersForm() {
+        #expect(Feedback.form.hasPrefix("https://docs.google.com/forms/d/e/"))
+        #expect(Feedback.form.hasSuffix("=DETAILS"))
+        #expect(Feedback.link([("Vesper", "1.2")]) != nil)
+    }
+}

@@ -1364,6 +1364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(microphoneMenu())
         menu.addItem(settingsMenu())
         menu.addItem(.separator())
+        menu.addItem(item("Send feedback…", #selector(sendFeedback)))
         if updates?.isOn == true {
             menu.addItem(item("Check for updates…", #selector(checkForUpdates)))
         }
@@ -1392,15 +1393,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Which speech model (SPEC.md 3.1).
+    /// The same words as the iPhone's "Tidy speech" switch, with the Mac's two other choices.
+    private static let speechChoices: [(SpeechModel, String, String)] = [
+        (.tidy, "Tidy speech", "Cuts the ums and ers"),
+        (.ultra, "Ultra", "Fewer mistakes. A 600 MB download"),
+        (.exact, "Word for word", "Every word, ums and all"),
+    ]
+
     private func speechModelMenu() -> NSMenuItem {
         let submenu = NSMenu()
-        // The same words as the iPhone's "Tidy speech" switch, with the Mac's two other choices.
-        let choices: [(SpeechModel, String, String)] = [
-            (.tidy, "Tidy speech", "Cuts the ums and ers"),
-            (.ultra, "Ultra", "Fewer mistakes. A 600 MB download"),
-            (.exact, "Word for word", "Every word, ums and all"),
-        ]
-        for (model, title, line) in choices {
+        for (model, title, line) in Self.speechChoices {
             let entry = item(title, #selector(chooseSpeechModel(_:)), on: Settings.model == model, line: line)
             entry.representedObject = model.rawValue
             submenu.addItem(entry)
@@ -1490,6 +1492,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func checkForUpdates() { updates?.checkNow() }
+
+    /// Vesper's feedback form in the browser, with what helps put a problem right filled in
+    /// (SPEC.md 10.3). The details are in the form's link; Vesper's maker sees them only if the
+    /// person sends the form.
+    @objc private func sendFeedback() {
+        let info = Bundle.main.infoDictionary
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var machine = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("hw.model", &machine, &size, nil, 0)
+        let details = Feedback.details(
+            app: Feedback.version(info?["CFBundleShortVersionString"] as? String, build: info?["CFBundleVersion"] as? String),
+            system: "macOS", version: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)",
+            model: Feedback.model(machine), ai: OnDeviceAI.state,
+            speech: "\(Self.speechChoices.first { $0.0 == Settings.model }?.1 ?? "?") (\(Settings.model.rawValue))",
+            aiTidy: Settings.aiTidy, british: Settings.british)
+        guard let link = Feedback.link(details) else { return pill.flash("Send feedback isn't ready in this version", seconds: 4) }
+        if !NSWorkspace.shared.open(link) { pill.flash("Couldn't open your web browser", seconds: 4) }
+    }
 
     @objc private func toggleAutomaticUpdates() {
         guard let updates else { return }

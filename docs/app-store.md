@@ -14,7 +14,7 @@ What goes into App Store Connect for the iPhone app, kept here so it changes wit
 | Category | Productivity; second: Utilities |
 | Price | Free, all countries but mainland China (which asks for government filings about AI features) |
 | Age rating | 4+ (no to every question) |
-| Privacy | Data Not Collected |
+| Privacy | Data Not Collected (Send feedback only opens Vesper's feedback form, a web page, in Safari, with nothing filled in by the app) |
 | Privacy policy | https://github.com/JudeLewis/vesper/blob/main/PRIVACY.md |
 | Support | https://github.com/JudeLewis/vesper/issues |
 | Marketing | https://github.com/JudeLewis/vesper |
@@ -77,6 +77,7 @@ A keyboard that's easier to type on.
 - Quiet keys. For a tap as you type, turn on Feel the keys in Settings.
 - The AI tidy-up keeps your words: one it swaps is put back as you said it.
 - Whisper, and Vesper notices: it makes your words louder by itself.
+- Send feedback, at the bottom of Settings.
 
 ## TestFlight
 
