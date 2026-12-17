@@ -19,7 +19,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.2</string>
+	<string>0.3</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
@@ -36,11 +36,11 @@
 	<true/>
 	<key>SUFeedURL</key>
 	<string>https://github.com/JudeLewis/vesper/releases/latest/download/appcast.xml</string>
-	<key>SUVerifyUpdateBeforeExtraction</key>
-	<true/>
-	<key>SURequireSignedFeed</key>
-	<true/>
 	<key>SUPublicEDKey</key>
 	<string>JsCtcpbCaRqinN/6vF6PKsK2ZhDseTZmodCzkazRtGA=</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>
