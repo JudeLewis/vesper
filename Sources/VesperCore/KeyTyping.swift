@@ -174,7 +174,8 @@ public struct KeyTyping: Sendable {
         guard Array(word) == letters, !kept.contains(word.lowercased()) else { return (word, Autocorrect.Reading()) }
         // A capital that isn't the start of a sentence was put there by hand.
         let namelike = word.first?.isUppercase == true && !LetterKeys.wantsCapital(before: String(before.dropLast(word.count)), capitals: .sentences)
-        return (word, help.autocorrect.reading(of: word, points: points, places: help.places, namelike: namelike, isReal: help.isReal))
+        let likely = help.nextWords?.likely(after: String(before.dropLast(word.count))) ?? []
+        return (word, help.autocorrect.reading(of: word, points: points, places: help.places, namelike: namelike, likely: likely, isReal: help.isReal))
     }
 
     // MARK: The keys

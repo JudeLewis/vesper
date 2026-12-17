@@ -23,6 +23,10 @@ public struct Autocorrect: Sendable {
     static let lead = 0.5
     /// How much likelier two words must be than one word, with the space missed out.
     static let splitMargin = 1.0
+    /// How much likelier a word counts for being one of the likeliest after the word before
+    /// (NextWords): "around the woeld" is world, not would (17 Dec 2026). Measured with KeyboardBench:
+    /// stronger gained next to nothing more.
+    static let likelyNext = 3.0
 
     /// Common misspellings whose meaning is plain, but not from the letters alone.
     static let misspellings = ["alot": "a lot", "wich": "which", "helo": "hello", "happend": "happened", "throught": "through",
@@ -60,10 +64,11 @@ public struct Autocorrect: Sendable {
         public var others: [String] = []
     }
 
-    /// What was meant by a word. `points` is where each letter was touched, where known;
-    /// `isReal` asks the iPhone's own spelling checker, only before changing a word.
+    /// What was meant by a word. `points` is where each letter was touched, where known; `likely`
+    /// the words likeliest after the word before (NextWords.likely); `isReal` asks the iPhone's
+    /// own spelling checker, only before changing a word.
     public func reading(of word: String, points: [CGPoint?] = [], places: LetterPlaces, namelike: Bool = false,
-                        isReal: (String) -> Bool = { _ in false }) -> Reading {
+                        likely: Set<String> = [], isReal: (String) -> Bool = { _ in false }) -> Reading {
         // Capitals in odd places (NHS, iPhone), digits and apostrophes are meant.
         guard let typed = TypingWords.letters(word), !typed.isEmpty, word.dropFirst().allSatisfy(\.isLowercase) else { return Reading() }
         let key = word.lowercased()
@@ -88,7 +93,14 @@ public struct Autocorrect: Sendable {
         case 7...9: 6.4
         default: 7.5
         }
-        var matches = words.matches(for: typed, slips: slips(typed, points, places), limit: limit, british: british)
+        var matches = words.matches(for: typed, slips: slips(typed, points, places), limit: limit, british: british, keep: likely.isEmpty ? 3 : 5)
+        // A word that often comes after the one before is likelier, so a little further down is looked at too.
+        if !likely.isEmpty {
+            // Ties keep the order the letters gave them.
+            matches = Array(matches.enumerated()
+                .map { (TypingWords.Match(word: $1.word, score: $1.score + (likely.contains($1.word.lowercased()) ? Self.likelyNext : 0), cost: $1.cost), $0) }
+                .sorted { ($0.0.score, -$0.1) > ($1.0.score, -$1.1) }.prefix(3).map(\.0))
+        }
         // Two words with the space missed: never for a name, and only when it's clearly likelier.
         if !namelike, let pairs, let split = words.split(typed, pairs: pairs, british: british),
            split.score - Self.splitMargin >= matches.first?.score ?? -.infinity {

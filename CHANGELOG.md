@@ -24,6 +24,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - Keys no longer give a tap you feel as you type, as on Apple's keyboard. "Feel the keys" in Settings turns it back on.
 - Fewer wrong letters: the keyboard learns where your fingers tend to land and allows for it, and a quick tap that rolls onto the next key as you lift types the key you meant.
 - Autocorrect fixes more, as Apple's keyboard does: "ill be there" becomes "I'll be there" once you type the next word ("I feel ill" stays), "thisis" becomes "this is", and "ot" becomes "to". Typing fast no longer skips a correction like "cant" to "can't".
+- Autocorrect looks at the word before too: "around the woeld" becomes "around the world", not "would".
 - The words above the keys are laid out as on Apple's keyboard: what you typed on the left, the likeliest word in the middle.
 - Keys click as you type, when Keyboard Clicks is on in the iPhone's own settings.
 

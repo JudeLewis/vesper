@@ -24,6 +24,19 @@ public struct NextWords: Sendable {
         return found
     }
 
+    /// The likeliest words after the word or two before `before`, in lower case and either
+    /// spelling; never the ones for any word at all.
+    func likely(after before: String) -> Set<String> {
+        var found: Set<String> = []
+        for context in Self.contexts(before) where context != "*" {
+            for word in line(for: context) {
+                found.insert(word.lowercased())
+                found.insert(BritishSpelling.word(word).lowercased())
+            }
+        }
+        return found
+    }
+
     /// What to look up, best first: the last two words, the last one, then any word.
     static func contexts(_ before: String) -> [String] {
         let text = Array(before.suffix(120).replacing("\u{2019}", with: "'"))

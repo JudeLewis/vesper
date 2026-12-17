@@ -20,6 +20,13 @@ struct KeyboardBench {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         return WordPairs((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/pairs.txt"))) ?? Data())
     }()
+    /// The likeliest next words, as the keyboard has them, for autocorrect to weigh the word before.
+    /// They come from the same Tatoeba sentences as the ones typed here, but leaving those out made
+    /// no difference worth having (one or two words in 15,000, 17 Dec 2026).
+    private static let nextWords: NextWords = {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return NextWords((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/next-words.txt"))) ?? Data())
+    }()
     private static let layout = KeyboardLayout(.letters, width: 393, globe: false)
     private static let places = LetterPlaces(layout)
     private static let letterKeys = layout.keys.filter { if case .letter = $0.kind { true } else { false } }
@@ -84,6 +91,7 @@ struct KeyboardBench {
         var habit = TouchHabit()
         let width = 10 * key
         for sentence in sentences {
+            var text = ""
             for word in sentence {
                 var typed = "", points: [CGPoint?] = [], landed: [CGPoint?] = []
                 for letter in word.utf8 {
@@ -105,7 +113,9 @@ struct KeyboardBench {
                 }
                 tally.letters += word.count
                 tally.wrongLetters += zip(typed, word).count { $0 != $1 }
-                let finished = (autocorrect.reading(of: typed, points: points, places: places).correction ?? typed).lowercased().replacing("'", with: "")
+                let came = autocorrect.reading(of: typed, points: points, places: places, likely: nextWords.likely(after: text)).correction ?? typed
+                text += came + " "
+                let finished = came.lowercased().replacing("'", with: "")
                 if way.learns, finished == typed, words.contains(typed) { habit.learn(typed, landed: landed, places: places) }
                 let wrong = finished != word ? 1 : 0
                 if words.contains(word) {

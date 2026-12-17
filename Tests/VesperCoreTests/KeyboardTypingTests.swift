@@ -21,6 +21,12 @@ private let pairs: WordPairs = {
     return WordPairs((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/pairs.txt"))) ?? Data())
 }()
 
+/// The likeliest next words, as they ship.
+private let nextWords: NextWords = {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    return NextWords((try? Data(contentsOf: root.appending(path: "iPhone/Keyboard/next-words.txt"))) ?? Data())
+}()
+
 /// An iPhone 16's keys.
 private let layout = KeyboardLayout(.letters, width: 393, globe: false)
 private let places = LetterPlaces(layout)
@@ -327,6 +333,29 @@ struct AutocorrectTests {
     @Test func aCapitalByHandIsProbablyAName() {
         #expect(fixed("layla") != "Layla")
         #expect(fixed("Priya", namelike: true) == nil)
+    }
+
+    @Test(arguments: [("next ", "werk", "week", "work"), ("around the ", "woeld", "world", "would")])
+    func theWordBeforeDecides(before: String, typed: String, meant: String, alone: String) {
+        // By itself it's too close to call, and the commoner word comes first (with the lists as they ship).
+        #expect(fixed(typed) == nil)
+        #expect(autocorrect.reading(of: typed, places: places).others.first == alone)
+        #expect(autocorrect.reading(of: typed, places: places, likely: nextWords.likely(after: before)).correction == meant, "after \(before)")
+    }
+
+    @Test func aRealWordStaysWhateverCameBefore() {
+        #expect(nextWords.likely(after: "around the ").contains("world"))
+        #expect(autocorrect.reading(of: "would", places: places, likely: nextWords.likely(after: "around the ")).correction == nil)
+    }
+
+    @Test func theWordBeforeAsTheKeyboardTypes() {
+        var box = TextBox()
+        box.help?.nextWords = nextWords
+        box.type("Around the woeld ")
+        #expect(box.text == "Around the world ")
+        var without = TextBox()
+        without.type("Around the woeld ")
+        #expect(without.text == "Around the would ")
     }
 
     @Test func whereTheFingerLandedDecides() {
