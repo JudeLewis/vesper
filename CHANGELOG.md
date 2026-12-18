@@ -6,6 +6,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 
 ### iPhone
 - Try again: if a dictation doesn't come through (the speech model fails on it, or iOS stops Vesper part way), the Vesper app keeps the recording for a day and its Home page offers Try again, so you don't have to say it all again.
+- Spoken edits, as on the Mac: say "delete all that, let's start again", "take out that last bit" or "change Monday to Tuesday" while dictating, in your own words. Nothing is typed until you answer: the bar above the keys asks what Vesper would change, with No and Yes. On to start with; in Settings.
 
 ## iPhone 1.2 (18 December 2026)
 

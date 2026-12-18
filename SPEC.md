@@ -325,7 +325,7 @@ On the iPhone there's one tone, as a keyboard isn't told which app it's in. It s
 
 ### 4.13 Spoken edits
 
-- Mac only for now (added 7 Dec 2026). "Spoken edits, like “delete that, start again” (asks first)" in Settings, ticked to start with. While dictating, say what to do with the words you've already said, in your own words, then carry on. Three things:
+- On the Mac (added 7 Dec 2026) and the iPhone (18 Dec 2026; how it asks there is below). "Spoken edits, like “delete that, start again” (asks first)" in Settings, ticked to start with. While dictating, say what to do with the words you've already said, in your own words, then carry on. Three things:
   - **Start again**: "Hi Sam, can we meet on Monday? Wait, delete everything I've said, let's start again. Hi Sam, are you free for lunch?" leaves only "Hi Sam, are you free for lunch?"
   - **Take something out**: "take out that last bit", "remove the part about dinner", "delete the last word".
   - **Change a word**: "change Monday to Tuesday", "make that four o'clock".
@@ -344,6 +344,15 @@ On the iPhone there's one tone, as a keyboard isn't told which app it's in. It s
 - "Scratch that" on its own keeps its own rule, which doesn't ask (4.6).
 - Not while "Type as I speak" is on (2.9), in Command Mode, in apps set to "As said" or "Code" (4.7), or without Accessibility (7.2), as then no key could answer.
 - `Vesper --edit "text"` shows what it would ask.
+- **On the iPhone** (18 Dec 2026): "Spoken edits, like “delete that, start again”" in the Vesper app's Settings, under the "no wait" fix, on to start with, with "Asks first, above the keys" under it.
+  - The app writes the dictation both ways, with the change and with every word as said, so the answer needs no more waiting. When the two come out the same, nothing is asked.
+  - From the keyboard, nothing is typed until you answer. The bar above the keys asks the same question as the Mac's pill, with No and Yes. Yes types the changed text; No types every word as said.
+  - Any other key, a swipe, an emoji, a suggestion, the mic or "again" is a no too, and types every word first. Delete only answers no, so it can't take a letter of what was said. Shift, 123, ABC and the globe key don't answer. Undo drops the dictation without typing it, and the bar says "Not typed. It's in Recent in Vesper".
+  - No time limit, as you may still be in the Vesper app after the jump. If the keyboard is put away first, nothing is typed.
+  - One question a dictation, as each one means writing it twice more.
+  - Every word as said goes in Recent (6.2), so nothing said is lost; after a yes the changed one goes in too, newest, as on the Mac. "again" (9.4) types whichever was chosen, and with a question waiting it's a no. If a yes leaves nothing, nothing is typed and the bar says "Deleted. It's all in Recent in Vesper".
+  - From Talk in the Vesper app, Home asks with "No, keep every word" and "Yes", and copies the one chosen.
+  - Not with Type as I speak, in Command Mode or in the As said and Code tones, as on the Mac, nor in the test build's own listening in the keyboard (9.8), which types what was said.
 
 ## 5. The pill
 
@@ -450,7 +459,7 @@ Four pages, with tabs along the bottom (8 Dec 2026; before that, one long list).
 - **Dictionary**: the words (4.2) and the snippets (4.5), with a button to add one, "Fix a word from a recent dictation", and a search box once there are more than five. Tap one to change or delete it. Changes work from the next dictation.
 - **Tone**: the four tones (4.7), each described the way it writes, with a message at the top as the chosen one would write it.
 - **Settings**:
-  - How it writes: Tidy speech, on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). AI tidy-up, on to start with (4.11). Fix “no wait, I mean”, on to start with (4.8). Those two are off and greyed out while Apple Intelligence can't be used, with the reason under each ("Needs an iPhone 15 Pro or newer", "Turn on Apple Intelligence first" and so on), and on an older iPhone a line under the card: "Apple Intelligence needs an iPhone 15 Pro or newer. Everything else works the same." The choice itself is kept for when it can be used. Listen for your dictionary words, on to start with (4.2). Keep recordings for testing, off to start with (3.5). Whisper mode: Automatic, Always or Off, Automatic to start with, with a line under it that changes with the choice (3.4). English: UK or US, from the phone's region to start with (4.1).
+  - How it writes: Tidy speech, on to start with: Ultra (3.1), with "um" and "er" taken out; off, it's word for word (Bark 3.0). AI tidy-up, on to start with (4.11). Fix “no wait, I mean”, on to start with (4.8). Those two are off and greyed out while Apple Intelligence can't be used, with the reason under each ("Needs an iPhone 15 Pro or newer", "Turn on Apple Intelligence first" and so on), and on an older iPhone a line under the card: "Apple Intelligence needs an iPhone 15 Pro or newer. Everything else works the same." The choice itself is kept for when it can be used. Spoken edits, on to start with (4.13); without Apple Intelligence only the clear ones are spotted. Listen for your dictionary words, on to start with (4.2). Keep recordings for testing, off to start with (3.5). Whisper mode: Automatic, Always or Off, Automatic to start with, with a line under it that changes with the choice (3.4). English: UK or US, from the phone's region to start with (4.1).
   - Keyboard: Autocorrect, on to start with (9.2). Feel the keys, off to start with (9.2). Type as I speak, off to start with (9.4): turning it on turns AI tidy-up off, and the other way round. Sounds, on to start with (9.2). Keep the mic ready: 10 minutes (to start with), 1 hour, or Until I turn it off (9.3).
   - Set up the keyboard: "Walk me through it" (the first run again, 9.5), the same steps in words, and a button that opens Vesper's page in Settings.
   - Feedback: "Ideas or problems? They go to the person who makes Vesper." and "Send feedback" (10.3).

@@ -78,6 +78,10 @@ final class PhoneVesper {
     var keyTaps: Bool { didSet { defaults.set(keyTaps, forKey: "keyTaps"); tellKeyboard() } }
     /// "Monday, no wait, I mean Tuesday" becomes "Tuesday" (SPEC.md 4.8).
     var fixCorrections: Bool { didSet { defaults.set(fixCorrections, forKey: "fixCorrections"); tellKeyboard() } }
+    /// "Delete all that, let's start again", asked about before anything changes (SPEC.md 4.13).
+    var spokenEdits: Bool { didSet { defaults.set(spokenEdits, forKey: "spokenEdits") } }
+    /// A spoken edit from the app's own Talk, waiting for Yes or No on Home (SPEC.md 4.13).
+    private(set) var editQuestion: EditQuestion?
     /// Whisper mode (SPEC.md 3.4): quiet recordings made louder before the model hears them, once
     /// a whisper's heard, always or never. Until 14 Dec 2026 a switch ("whisper"); on carries over as Always.
     var whisperMode: WhisperMode {
@@ -201,6 +205,7 @@ final class PhoneVesper {
             // UK or US English (SPEC.md 4.1): from the phone's region until chosen.
             "tidy": true, "british": English.britishByDefault(region: Locale.current.region?.identifier), "fixCorrections": true, "whisper": false, "words": WordList.template,
             "aiTidy": true, "typeAsISpeak": false, "autocorrect": true, "keyTaps": false, "sounds": true, "listensForWords": true,
+            "spokenEdits": true,
         ])
         mode = WritingMode(aiTidy: defaults.bool(forKey: "aiTidy"), typeAsISpeak: defaults.bool(forKey: "typeAsISpeak"))
         tidy = defaults.bool(forKey: "tidy")
@@ -212,6 +217,7 @@ final class PhoneVesper {
         micReady = ready
         session = PhoneSession(keepFor: ready.limit)
         fixCorrections = defaults.bool(forKey: "fixCorrections")
+        spokenEdits = defaults.bool(forKey: "spokenEdits")
         whisperMode = WhisperMode.saved(defaults.string(forKey: "whisperMode"), oldSwitch: defaults.bool(forKey: "whisper"))
         listensForWords = defaults.bool(forKey: "listensForWords")
         keepRecordingsSince = defaults.object(forKey: "keepRecordingsSince") as? Date
@@ -257,9 +263,7 @@ final class PhoneVesper {
         // Apple Intelligence may have been turned on or off in Settings meanwhile.
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                #if KEYBOARD_MIC
                 self?.takeWritten()
-                #endif
                 self?.readStats()
                 self?.takeAddedWords()
                 self?.readTone()
@@ -345,8 +349,10 @@ final class PhoneVesper {
             }
         }
     }
+    #endif
 
-    /// What the keyboard wrote by itself goes in Recent.
+    /// What the keyboard wrote by itself goes in Recent: a spoken edit's yes (SPEC.md 4.13), and in
+    /// the test build what it heard itself (9.8).
     private func takeWritten() {
         let written = store?.takeWritten() ?? []
         guard let last = written.last else { return }
@@ -354,7 +360,6 @@ final class PhoneVesper {
         for text in written { recent.add(text) }
         defaults.set(recent.items, forKey: "recent")
     }
-    #endif
 
     // MARK: The model
 
@@ -722,7 +727,7 @@ final class PhoneVesper {
         self.selection = command ? selection : nil
         self.before = command ? nil : before
         stopLive()
-        if aiTidy, !command { OnDeviceAI.warmUpTidy(british: british) }
+        if aiTidy || (spokenEdits && !typeAsISpeak), !command { OnDeviceAI.warmUpTidy(british: british) }
         // Only for the keyboard: the app's own Talk button has nowhere to type.
         let live = typeAsISpeak && !command && id != 0
         if live { startLive(id: id) }
@@ -999,6 +1004,15 @@ final class PhoneVesper {
             if command {
                 let instruction = Tidy.finish(model.withoutFillers(raw), words: words, british: british)
                 finish(await answer(instruction, about: selection, id: id, words: words, british: british))
+            } else if let change = await spokenEdit(in: raw, model: model, words: words, british: british) {
+                // "Delete all that, let's start again" (SPEC.md 4.13): written both ways, as the
+                // answer comes from the keyboard (or Home) once the app has finished.
+                let (yes, no) = await writeBothWays(raw, change: change, model: model, words: words, british: british)
+                // Nothing to ask if the change made no difference in the end.
+                let edit = PhoneEdit.asking(change.question, yes: yes, no: no)
+                if edit != nil { trace("asking about a spoken edit") }
+                finish(PhoneResult(id: id, text: no.text, pressEnter: no.pressEnter, edit: edit), said: model.withoutFillers(raw), seconds: spoken)
+                await settleUnsent(saving, worked: true)
             } else {
                 // Punctuation, capitals, small slips (SPEC.md 4.11) and "no wait, I mean" (4.8), as on the Mac.
                 let began = ContinuousClock.now
@@ -1120,15 +1134,24 @@ final class PhoneVesper {
         selection = nil
         session.used(at: .now)
         result = finished
+        // A spoken edit's yes from the keyboard since the last one goes first (SPEC.md 4.13).
+        takeWritten()
         if !finished.text.isEmpty {
+            // With a spoken edit, every word as said: the change goes in after a yes.
             recent.add(finished.text)
             defaults.set(recent.items, forKey: "recent")
             store?.saveLast(finished.text)
             store?.count(said, seconds: seconds, at: .now)
             readStats()
         }
+        editQuestion = nil
         if finished.id == 0 {
-            if finished.text.isEmpty && finished.pressEnter == true {
+            if finished.problem == nil, let edit = finished.edit {
+                // Talk in the app: Home asks, and copies what the answer chooses.
+                editQuestion = EditQuestion(edit: edit, said: finished.text, saidPressEnter: finished.pressEnter ?? false)
+                lastText = nil
+                note = nil
+            } else if finished.text.isEmpty && finished.pressEnter == true {
                 lastText = nil
                 note = nil
             } else if finished.text.isEmpty {
@@ -1143,6 +1166,55 @@ final class PhoneVesper {
         trace(finished.problem == nil ? "wrote \(finished.text.count) characters" : "couldn't write")
         publish()
         if endAfterDictation { endSession("the app's dictation is done") }
+    }
+
+    // MARK: Spoken edits (SPEC.md 4.13)
+
+    /// A spoken edit to ask about, or nil. As on the Mac, not in the "As said" and Code tones,
+    /// which get no AI; without Apple Intelligence only the clear ones are spotted. One a
+    /// dictation on the iPhone, as each question means writing it twice more.
+    private func spokenEdit(in raw: String, model: SpeechModel, words: [WordEntry], british: Bool) async -> SpokenEdit.Proposal? {
+        guard spokenEdits, recordingTone.style.usesAI else { return nil }
+        let asked = SpokenEdit.askedAbout(model.withoutFillers(raw), words: words, british: british)
+        return try? await OnDeviceAI.spokenEdit(in: asked)
+    }
+
+    /// The dictation with the change (then the "no wait" fix and the AI tidy-up) and without it.
+    private func writeBothWays(
+        _ raw: String, change: SpokenEdit.Proposal, model: SpeechModel, words: [WordEntry], british: Bool
+    ) async -> (yes: Dictation, no: Dictation) {
+        let snippets = self.words.snippets
+        let triggers = snippets.map(\.trigger)
+        let (fixOn, tidyOn, before) = (fixCorrections, aiTidy, before)
+        let protected = AITidy.protected(snippets: snippets, words: words, british: british)
+        return await SpokenEdit.bothWays(
+            model.withoutFillers(raw), change: change, words: words, snippets: snippets, british: british,
+            style: recordingTone.style, before: before,
+            fix: { text in fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers) : nil },
+            tidy: { text in tidyOn ? try? await OnDeviceAI.tidy(text, keeping: protected, british: british, before: before) : nil })
+    }
+
+    /// Yes or No on Home, after Talk: the choice is shown and copied.
+    func answerEdit(_ yes: Bool) {
+        guard let question = editQuestion else { return }
+        editQuestion = nil
+        let (text, _) = question.answer(yes)
+        trace("spoken edit: \(yes ? "yes" : "no")")
+        if yes {
+            if !text.isEmpty {
+                recent.add(text)
+                defaults.set(recent.items, forKey: "recent")
+            }
+            store?.saveLast(text)
+        }
+        if text.isEmpty {
+            lastText = nil
+            note = "Deleted. It\u{2019}s still in Recent."
+        } else {
+            lastText = text
+            note = "Copied"
+            UIPasteboard.general.string = text
+        }
     }
 
     private func readStats() { figures = store?.stats().figures(at: .now) ?? [] }

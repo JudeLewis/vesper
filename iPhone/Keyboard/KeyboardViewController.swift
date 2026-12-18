@@ -146,6 +146,8 @@ final class KeyboardTalker {
         let isLearnt: Bool
     }
     private(set) var offer: Offer?
+    /// A spoken edit waiting for Yes or No (SPEC.md 4.13): nothing is typed until it's answered.
+    private(set) var question: EditQuestion?
     /// One learnt as the keyboard closed, to show when it's next open.
     @ObservationIgnored private static var unseen: Offer?
 
@@ -297,6 +299,9 @@ final class KeyboardTalker {
         if let offer, offer.isLearnt, offer.entry != seen { Self.unseen = offer }
         clearOffer()
         keptWord = nil
+        // A question left unanswered goes: both ways are in Recent in Vesper (SPEC.md 4.13).
+        if question != nil { trace("spoken edit: keyboard closed before an answer") }
+        question = nil
         onScreen = false
         if let change = screen.keepOn(false) { trace(change) }
         // Text finishing after the keyboard has gone isn't typed anywhere (SPEC.md 9.4).
@@ -363,6 +368,12 @@ final class KeyboardTalker {
             trace("finished text not typed: another keyboard typed part of it")
         case .type(let text, let pressEnter):
             type(dictation: text, pressEnter: pressEnter)
+        case .ask(let asked):
+            question = asked
+            landedFeel.impactOccurred()
+            // Nothing is typed until it's answered, so VoiceOver says the question.
+            UIAccessibility.post(notification: .announcement, argument: asked.question)
+            trace("asked about a spoken edit")
         case .replace(let text):
             // Only over the text that was selected: if the cursor moved meanwhile,
             // the answer would land in the wrong place.
@@ -412,6 +423,33 @@ final class KeyboardTalker {
         trace("typed \(text.count) characters\(pressEnter ? ", then Return" : "")")
     }
 
+    /// Yes or No in the bar (SPEC.md 4.13): the change, or every word as said. The app has every
+    /// word in Recent already; a yes adds the change there, and "again" then types it.
+    func answerEdit(_ yes: Bool) {
+        guard let question else { return }
+        self.question = nil
+        feelTap()
+        let (text, pressEnter) = question.answer(yes)
+        if yes {
+            Shared.store?.saveLast(text)
+            if !text.isEmpty { Shared.store?.addWritten(text) }
+        }
+        typing.forget()
+        if text.isEmpty && !pressEnter {
+            show(EditQuestion.deleted)
+        } else {
+            type(dictation: text, pressEnter: pressEnter)
+        }
+        updateShift()
+        updateSuggestions()
+        trace("spoken edit: \(yes ? "yes" : "no")")
+    }
+
+    /// A waiting question, answered No: anything else tapped means every word as said.
+    private func settleQuestion() {
+        if question != nil { answerEdit(false) }
+    }
+
     #if KEYBOARD_MIC
     /// A dictation the keyboard heard and wrote by itself (SPEC.md 9.8).
     private func typeOwn(_ dictation: Dictation) {
@@ -425,6 +463,7 @@ final class KeyboardTalker {
 
     func talk() {
         showsMore = false
+        settleQuestion()
         refresh()
         #if KEYBOARD_MIC
         if KeyboardEar.takesTap(app: appState, ear: ear.phase) {
@@ -459,6 +498,7 @@ final class KeyboardTalker {
     /// ✨: listen for an instruction about the selected text (SPEC.md 9.7).
     func command() {
         showsMore = false
+        settleQuestion()
         refresh()
         guard showsCommand else { return }
         tapFeel.impactOccurred()
@@ -472,6 +512,8 @@ final class KeyboardTalker {
     func typeAgain() {
         tapFeel.impactOccurred()
         showsMore = false
+        // With a question waiting, "again" is a no: every word as said, typed once.
+        if question != nil { return answerEdit(false) }
         guard keyboard?.hasFullAccess == true else {
             show("Turn on Full Access to talk. Open Vesper to see how")
             return
@@ -541,6 +583,13 @@ final class KeyboardTalker {
     /// Takes the last dictation back out, if the cursor is still straight after it.
     func undo() {
         tapFeel.impactOccurred()
+        // Undo with a question waiting: nothing of it was typed, so it's dropped, not answered.
+        if question != nil {
+            question = nil
+            show(EditQuestion.notTyped)
+            trace("spoken edit: dropped by undo")
+            return
+        }
         guard let proxy = keyboard?.textDocumentProxy, let undo = lastTyped.undo(before: proxy.documentContextBeforeInput) else {
             show("Nothing to undo")
             return
@@ -661,6 +710,20 @@ final class KeyboardTalker {
 
     private func perform(_ effects: [KeyTouches.Effect]) {
         for effect in effects {
+            // Another key while a spoken edit waits is a no, as on the Mac: every word said is
+            // typed first. A delete only answers, so it can't take a letter of what was said.
+            // Other keys answer in act, which VoiceOver uses too.
+            if question != nil {
+                switch effect {
+                case .act(.delete, _, _):
+                    answerEdit(false)
+                    continue
+                case .swipe:
+                    answerEdit(false)
+                default:
+                    break
+                }
+            }
             switch effect {
             case .pressed: feelKey()
             case .act(.delete, _, _): startDeleting()
@@ -696,6 +759,10 @@ final class KeyboardTalker {
     /// What a key does. VoiceOver presses keys this way too. `landed` is where the finger
     /// really landed, if it was moved for where this person's fingers land.
     func act(_ kind: KeyKind, at point: CGPoint?, landed: CGPoint? = nil) {
+        if question != nil, EditQuestion.answersNo(kind) {
+            answerEdit(false)
+            if kind == .delete { return }
+        }
         if !hasTyped { hasTyped = true }
         // The first delete would take the selected text, not the word before it.
         if hasSelection { typing.forget() }
@@ -752,6 +819,7 @@ final class KeyboardTalker {
 
     /// An emoji from the emoji page, which stays open for more.
     func type(emoji: String) {
+        settleQuestion()
         feelKey()
         hasTyped = true
         typing.forget()
@@ -776,6 +844,7 @@ final class KeyboardTalker {
     /// The emoji page's own keys.
     func pressDelete() {
         feelKey()
+        if question != nil { return answerEdit(false) }
         startDeleting()
     }
 
@@ -787,6 +856,7 @@ final class KeyboardTalker {
     }
 
     func pick(_ suggestion: Suggestion) {
+        settleQuestion()
         feelKey()
         let proxy = keyboard?.textDocumentProxy
         apply(typing.pick(suggestion, before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput, help: help))

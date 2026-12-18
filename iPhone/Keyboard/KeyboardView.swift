@@ -78,7 +78,9 @@ private struct TopBar: View {
     }
 
     @ViewBuilder private var middle: some View {
-        if let note = talker.note {
+        if let question = talker.question {
+            QuestionBar(talker: talker, question: question.question)
+        } else if let note = talker.note {
             line(note)
         } else if talker.showsMore {
             back
@@ -220,6 +222,40 @@ private struct OfferBar: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(colour)
                 .padding(.horizontal, 16)
+                .frame(height: 36)
+                .background(background, in: .capsule)
+        }
+        .buttonStyle(Press())
+        .accessibilityLabel(says)
+    }
+}
+
+/// A spoken edit (SPEC.md 4.13): nothing is typed until Yes (the change) or No (every word as
+/// said). Any other key is a No.
+private struct QuestionBar: View {
+    let talker: KeyboardTalker
+    let question: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(question)
+                .font(.system(size: 15))
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 6)
+                .accessibilityAddTraits(.isHeader)
+            button("No", says: "No, type every word as said", background: Color(KeyColours.key), colour: .primary) { talker.answerEdit(false) }
+            button("Yes", says: "Yes, make the change", background: Dusk.coral, colour: Dusk.night) { talker.answerEdit(true) }
+        }
+    }
+
+    private func button(_ name: String, says: String, background: some ShapeStyle, colour: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(name)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(colour)
+                .padding(.horizontal, 14)
                 .frame(height: 36)
                 .background(background, in: .capsule)
         }

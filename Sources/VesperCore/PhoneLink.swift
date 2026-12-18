@@ -57,9 +57,13 @@ public struct PhoneResult: Codable, Equatable, Sendable {
     public var replacesSelection: Bool?
     /// Type as I speak was on (SPEC.md 9.4): the keyboard may have typed part of it already.
     public var typedLive: Bool?
+    /// A spoken edit to ask about first (SPEC.md 4.13): the question, and the text if the answer
+    /// is yes. `text` and `pressEnter` above are then the dictation as it was said, for a no.
+    public var edit: PhoneEdit?
 
     public init(
-        id: Int, text: String, problem: String? = nil, pressEnter: Bool? = nil, replacesSelection: Bool? = nil, typedLive: Bool? = nil
+        id: Int, text: String, problem: String? = nil, pressEnter: Bool? = nil, replacesSelection: Bool? = nil, typedLive: Bool? = nil,
+        edit: PhoneEdit? = nil
     ) {
         self.id = id
         self.text = text
@@ -67,7 +71,63 @@ public struct PhoneResult: Codable, Equatable, Sendable {
         self.pressEnter = pressEnter
         self.replacesSelection = replacesSelection
         self.typedLive = typedLive
+        self.edit = edit
     }
+}
+
+/// A spoken edit on the iPhone (SPEC.md 4.13): "Change “Monday” to “Tuesday”?", and what to type for a yes.
+public struct PhoneEdit: Codable, Equatable, Sendable {
+    public var question: String
+    public var text: String
+    public var pressEnter: Bool
+
+    public init(question: String, text: String, pressEnter: Bool) {
+        self.question = question
+        self.text = text
+        self.pressEnter = pressEnter
+    }
+
+    /// What goes with the dictation written as said (`no`): the question and the changed text
+    /// (`yes`), or nil when the change made no difference in the end, so there's nothing to ask.
+    public static func asking(_ question: String, yes: Dictation, no: Dictation) -> PhoneEdit? {
+        guard yes.text != no.text || yes.pressEnter != no.pressEnter else { return nil }
+        return PhoneEdit(question: question, text: yes.text, pressEnter: yes.pressEnter)
+    }
+}
+
+/// A spoken edit waiting for its answer, in the keyboard's bar or on Home (SPEC.md 4.13).
+public struct EditQuestion: Equatable, Sendable {
+    public let edit: PhoneEdit
+    /// The dictation as it was said, for a no.
+    public let said: String
+    public let saidPressEnter: Bool
+
+    public init(edit: PhoneEdit, said: String, saidPressEnter: Bool) {
+        self.edit = edit
+        self.said = said
+        self.saidPressEnter = saidPressEnter
+    }
+
+    public var question: String { edit.question }
+
+    /// What to type: the changed text for a yes, every word as said for a no.
+    public func answer(_ yes: Bool) -> (text: String, pressEnter: Bool) {
+        yes ? (edit.text, edit.pressEnter) : (said, saidPressEnter)
+    }
+
+    /// Whether a key pressed while the question waits answers no, as another key does on the
+    /// Mac. Shift, the globe and the page keys only change the keyboard, so they don't.
+    public static func answersNo(_ key: KeyKind) -> Bool {
+        switch key {
+        case .letter, .character, .space, .newLine, .delete: true
+        case .shift, .globe, .page: false
+        }
+    }
+
+    /// Said when a yes leaves nothing to type ("delete all that" with nothing after).
+    public static let deleted = "Deleted. It\u{2019}s all in Recent in Vesper"
+    /// Said when undo drops a question: nothing of it was typed.
+    public static let notTyped = "Not typed. It\u{2019}s in Recent in Vesper"
 }
 
 /// What the app tells the keyboard. Only the app writes it.
@@ -306,6 +366,8 @@ public enum KeyboardLink {
 
     public enum Delivery: Equatable, Sendable {
         case type(String, pressEnter: Bool)
+        /// A spoken edit to ask about before anything is typed (SPEC.md 4.13).
+        case ask(EditQuestion)
         /// Command Mode's answer, typed over the selection as it is.
         case replace(String)
         case note(String)
@@ -319,6 +381,7 @@ public enum KeyboardLink {
         let pressEnter = result.pressEnter ?? false
         if result.text.isEmpty && !pressEnter { return .note("Didn't catch that. Try again?") }
         if result.replacesSelection == true { return .replace(result.text) }
+        if let edit = result.edit { return .ask(EditQuestion(edit: edit, said: result.text, saidPressEnter: pressEnter)) }
         return .type(result.text, pressEnter: pressEnter)
     }
 }

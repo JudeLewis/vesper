@@ -6,7 +6,7 @@ Live work only. Finished items move to archive/.
 
 - [ ] Next version (iPhone 1.3, Mac 0.4), picked on 18 Dec 2026, in this order:
   - [ ] Try again on the iPhone (SPEC.md 9.1): built 18 Dec 2026. Left: try it on a real iPhone.
-  - [ ] Spoken edits on the iPhone (SPEC.md 4.13): the keyboard's bar asks, with Yes and No.
+  - [ ] Spoken edits on the iPhone (SPEC.md 4.13): built 18 Dec 2026. Left: try it on a real iPhone, from the keyboard and from Talk, and see how long writing it both ways takes (the trace's "asking about a spoken edit").
   - [ ] Other languages, dictation only: every language the chosen speech model hears, with Vesper's English-only rules off for them; English must stay as good. Models being measured (18 Dec 2026), Hebrew a bonus.
   - [ ] Dictating without the jump to the app (SPEC.md 9.8): the test build has been on a real iPhone since 18 Dec 2026. Left: a few days' use, read its trace for keyboard closings, then decide whether it goes to Apple.
 - [ ] Open-source release as Vesper (decided 30 Nov 2026: MIT, the maker's story on the front page, not the Mac App Store). Part 1 was done on 30 Nov 2026 (archive/2026-11-30-vesper.md) and the first download, 0.1, on 1 Dec 2026 (archive/2026-12-01-first-release.md). The README clip was added the same day. Part 2 (FluidAudio's showcase list, awesome lists, AlternativeTo, OpenAlternative, r/macapps, Show HN; Homebrew later) waits until the README and the download have had a final check.

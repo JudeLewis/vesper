@@ -70,6 +70,38 @@ public enum SpokenEdit {
         return true
     }
 
+    // MARK: On the iPhone
+
+    /// The iPhone writes a dictation with a spoken edit both ways before asking (SPEC.md 4.13), as
+    /// its question is answered in the keyboard, another process, after the app has finished.
+    /// Yes: the change, then the "no wait" fix (`fix`) and the AI tidy-up (`tidy`), as on the Mac.
+    /// No: no fix, and a tidy-up only if it keeps every word, so every word said is typed.
+    /// One after the other: Apple's model answers one request at a time, so two at once would
+    /// share each one's time limit, and both could miss it.
+    public static func bothWays(
+        _ raw: String, change: Proposal, words: [WordEntry], snippets: [Snippet], british: Bool, style: WritingStyle,
+        before: String?, fix: @escaping @Sendable (String) async -> String?, tidy: @escaping @Sendable (String) async -> String?
+    ) async -> (yes: Dictation, no: Dictation) {
+        let edited = change.text
+        let yes = await Tidy.dictation(
+            raw, words: words, snippets: snippets, british: british, style: style, before: before,
+            fix: { _ in await fix(edited) ?? edited }, tidy: tidy)
+        let no = await Tidy.dictation(
+            raw, words: words, snippets: snippets, british: british, style: style, before: before,
+            fix: { _ in nil },
+            tidy: { text in
+                guard let tidied = await tidy(text), keepsEveryWord(of: text, in: tidied) else { return nil }
+                return tidied
+            })
+        return (yes, no)
+    }
+
+    /// What the iPhone asks about: the dictation as `Tidy.dictation` hands it to the fix, so the
+    /// change is made to the same words.
+    public static func askedAbout(_ raw: String, words: [WordEntry], british: Bool) -> String {
+        ScratchThat.apply(Tidy.finish(raw, words: words, british: british), sentencesOnly: true)
+    }
+
     // MARK: Asking the AI
 
     public static let instructions = """

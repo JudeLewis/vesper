@@ -146,6 +146,25 @@ struct HomeView: View {
                 link("Turn off") { vesper.endSession("turned off in the app") }
             }
         }
+        if let question = vesper.editQuestion {
+            // A spoken edit from Talk (SPEC.md 4.13): nothing changes without a yes.
+            Card {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(question.question).font(.headline)
+                    Text(question.said).foregroundStyle(Look.soft).textSelection(.enabled)
+                }
+                .row()
+                HStack {
+                    Button("No, keep every word") { vesper.answerEdit(false) }
+                    Spacer()
+                    Button("Yes") { vesper.answerEdit(true) }.fontWeight(.bold)
+                }
+                .fontWeight(.semibold)
+                .foregroundStyle(Look.on)
+                .buttonStyle(.plain)
+                .row()
+            }
+        }
         if vesper.lastText != nil || vesper.note != nil {
             Card {
                 VStack(alignment: .leading, spacing: 6) {
