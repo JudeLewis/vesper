@@ -107,6 +107,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Feedback.swift           Send feedback, Mac and iPhone: the form's link, and the Mac's details for it
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
   ModelFiles.swift         iPhone: how much of the speech model has downloaded, and what a stopped download leaves
+  Unsent.swift             iPhone: Try again, a dictation that didn't come through kept for a day
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
   Transcriber.swift        Loading the Parakeet model and transcribing
   SpeechModel.swift        Ultra (Parakeet Ultra), tidy (Bark 3.0 Clean) or exact (Bark 3.0)

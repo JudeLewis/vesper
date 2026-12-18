@@ -697,3 +697,41 @@ struct LetterKeysTests {
         #expect(keys.type("a") == "a", "shift tapped off overrules the capital")
     }
 }
+
+@Suite("9.1 The Vesper app: try again")
+struct UnsentTests {
+    @Test func offeredForADay() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(!Unsent.offer(savedAt: nil, now: now))
+        #expect(Unsent.offer(savedAt: now.addingTimeInterval(-60), now: now))
+        #expect(Unsent.offer(savedAt: now.addingTimeInterval(-23 * 3600), now: now))
+        #expect(!Unsent.offer(savedAt: now.addingTimeInterval(-25 * 3600), now: now))
+        // A clock put back: not offered for ever.
+        #expect(!Unsent.offer(savedAt: now.addingTimeInterval(3600), now: now))
+    }
+
+    @Test func theRecordingComesBackAsItWasSaved() throws {
+        let samples: [Float] = [0, 0.5, -0.5, 1, -1, 0.25]
+        let read = try #require(Unsent.samples(fromWav: KeptRecordings.wav(samples, sampleRate: 48_000)))
+        #expect(read.sampleRate == 48_000)
+        #expect(read.samples.count == samples.count)
+        for (back, sent) in zip(read.samples, samples) { #expect(abs(back - sent) < 0.001) }
+        #expect(Unsent.samples(fromWav: Data("not a recording".utf8)) == nil)
+    }
+
+    @Test func savedLoadedAndRemoved() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "unsent-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(Unsent.load(from: folder) == nil)
+        Unsent.save([0.1, 0.2, 0.3], sampleRate: 16_000, in: folder)
+        let saved = try #require(Unsent.savedAt(in: folder))
+        let loaded = try #require(Unsent.load(from: folder, now: saved))
+        #expect(loaded.samples.count == 3 && loaded.sampleRate == 16_000)
+        // A day later it's gone.
+        #expect(Unsent.load(from: folder, now: saved.addingTimeInterval(Unsent.keepFor + 1)) == nil)
+        #expect(Unsent.savedAt(in: folder) == nil)
+        Unsent.save([0.1], sampleRate: 16_000, in: folder)
+        Unsent.remove(from: folder)
+        #expect(Unsent.savedAt(in: folder) == nil)
+    }
+}

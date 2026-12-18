@@ -4,6 +4,9 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 
 ## Unreleased
 
+### iPhone
+- Try again: if a dictation doesn't come through (the speech model fails on it, or iOS stops Vesper part way), the Vesper app keeps the recording for a day and its Home page offers Try again, so you don't have to say it all again.
+
 ## iPhone 1.2 (18 December 2026)
 
 ### iPhone

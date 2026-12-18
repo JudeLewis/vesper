@@ -6,7 +6,8 @@ Vesper collects no data. There is no account, no analytics, no advertising and n
 
 - Speech is turned into text on your own device, by a speech model that runs there.
 - Audio is kept in memory while you dictate and is never sent anywhere.
-- It is never saved, unless on the Mac you turn on "Keep recordings for testing". Then the last 20 recordings are kept on that Mac for 7 days.
+- It is never saved, unless you turn on "Keep recordings for testing". Then the last 20 recordings are kept on that Mac or iPhone for 7 days (on the iPhone it turns itself off after 7 days).
+- On the iPhone, a dictation that didn't turn into text (the speech model failed, or iOS stopped Vesper part way) is kept on the iPhone for up to a day, so you can tap Try again rather than say it again. It's deleted once it has worked, when you tap Delete, or after a day.
 
 ## Your text
 

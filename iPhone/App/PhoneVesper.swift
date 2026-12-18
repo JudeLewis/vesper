@@ -32,6 +32,13 @@ final class PhoneVesper {
     @ObservationIgnored private var neuralEngineReady = false
     private(set) var modelProblem: String?
     private(set) var micProblem: String?
+    /// When a dictation that didn't come through was kept, for Try again (SPEC.md 9.1); nil if none.
+    private(set) var unsentAt: Date?
+    /// Set while it's being tried again.
+    private(set) var retrying = false
+    /// The app's own folder, not the shared one: the keyboard never needs it.
+    @ObservationIgnored private let unsentFolder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appending(path: "Unsent", directoryHint: .isDirectory)
     /// The last dictation from the app's own Talk button.
     private(set) var lastText: String?
     private(set) var note: String?
@@ -215,6 +222,7 @@ final class PhoneVesper {
         readStats()
         // Once it's turned itself off, each recording still goes after its 7 days.
         if !keepRecordings, let folder = recordingsFolder { Task.detached { KeptRecordings.prune(folder) } }
+        checkUnsent()
 
         IslandButtons.turnOff = { [weak self] in
             // It may have started listening as the button was pressed.
@@ -857,10 +865,11 @@ final class PhoneVesper {
             show: id == 0 ? nil : show)
     }
 
-    private func newAhead() -> ReadAhead {
+    /// `alone`: with no text before the cursor, for Try again, which isn't typed into anything.
+    private func newAhead(alone: Bool = false) -> ReadAhead {
         let words = self.words.rows.compactMap(\.entry)
         let snippets = self.words.snippets
-        let (british, before, model) = (british, before, model)
+        let (british, before, model) = (british, alone ? nil : before, model)
         return ReadAhead(
             fix: fixCorrections, tidy: aiTidy, british: british, before: before, triggers: snippets.map(\.trigger),
             protected: aiTidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
@@ -938,6 +947,9 @@ final class PhoneVesper {
         // If the session ends now (a phone call), iOS would pause the app
         // mid-write; this asks for time to finish.
         let background = UIApplication.shared.beginBackgroundTask(withName: "Writing a dictation")
+        // Kept until its text is out, so one that fails, or that iOS stops part way, can be tried again.
+        let folder = unsentFolder
+        let saving = command ? nil : Task.detached { Unsent.save(samples, sampleRate: sampleRate, in: folder) }
         Task {
             let raw: String
             if typedLive {
@@ -963,6 +975,7 @@ final class PhoneVesper {
                 liveText = nil
                 let problem = final == nil ? (dictation.text.isEmpty ? "Couldn't make that out. Try again?" : "Missed the last few words. Say them again?") : nil
                 finish(PhoneResult(id: id, text: dictation.text, problem: problem, pressEnter: dictation.pressEnter, typedLive: shown), said: model.withoutFillers(live.text), seconds: final == nil ? 0 : spoken)
+                await settleUnsent(saving, worked: final != nil)
                 UIApplication.shared.endBackgroundTask(background)
                 return
             }
@@ -979,6 +992,7 @@ final class PhoneVesper {
                 await readWorked()
             } catch {
                 finish(PhoneResult(id: id, text: "", problem: "Couldn't make that out. Try again?"))
+                await settleUnsent(saving, worked: false)
                 UIApplication.shared.endBackgroundTask(background)
                 return
             }
@@ -991,9 +1005,81 @@ final class PhoneVesper {
                 let (dictation, report) = await ahead.finish(raw)
                 traceAI(report, took: ContinuousClock.now - began)
                 finish(PhoneResult(id: id, text: dictation.text, pressEnter: dictation.pressEnter), said: model.withoutFillers(raw), seconds: spoken)
+                await settleUnsent(saving, worked: true)
             }
             UIApplication.shared.endBackgroundTask(background)
         }
+    }
+
+    /// Once a dictation's text is out its recording goes; if it didn't come through, it's offered.
+    private func settleUnsent(_ saving: Task<Void, Never>?, worked: Bool) async {
+        guard let saving else { return }
+        await saving.value
+        let folder = unsentFolder
+        if worked {
+            // Only the newest is kept, so one from before has gone too.
+            await Task.detached { Unsent.remove(from: folder) }.value
+            unsentAt = nil
+        } else {
+            unsentAt = Unsent.savedAt(in: folder)
+            trace(unsentAt == nil ? "couldn't keep a dictation that didn't come through" : "kept a dictation that didn't come through")
+        }
+    }
+
+    /// One kept from before, perhaps from a dictation iOS stopped part way; an old one goes.
+    private func checkUnsent() {
+        let folder = unsentFolder
+        guard let at = Unsent.savedAt(in: folder) else { return }
+        if Unsent.offer(savedAt: at) { unsentAt = at } else { Unsent.remove(from: folder) }
+    }
+
+    /// Try again (SPEC.md 9.1): the kept recording read and written once more; the text goes in
+    /// Recent and is copied, as with Talk.
+    func retryUnsent() {
+        guard !retrying, phase == .idle, let shown = unsentAt else { return }
+        let folder = unsentFolder
+        retrying = true
+        let model = model
+        trace("trying a kept dictation again")
+        Task {
+            defer { retrying = false }
+            // Read off the main thread: a long one is many megabytes.
+            guard let (samples, sampleRate) = await Task.detached(operation: { Unsent.load(from: folder) }).value else {
+                if unsentAt == shown { unsentAt = nil }
+                return
+            }
+            guard let raw = try? await read(samples, sampleRate: sampleRate, model: model),
+                  !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                note = Unsent.stillNothing
+                trace("couldn't write the kept dictation")
+                return
+            }
+            let (dictation, report) = await newAhead(alone: true).finish(raw)
+            traceAI(report, took: .zero)
+            guard !dictation.text.isEmpty else {
+                note = Unsent.stillNothing
+                return
+            }
+            recent.add(dictation.text)
+            defaults.set(recent.items, forKey: "recent")
+            store?.saveLast(dictation.text)
+            store?.count(model.withoutFillers(raw), seconds: Double(samples.count) / max(1, sampleRate), at: .now)
+            readStats()
+            lastText = dictation.text
+            note = "Copied"
+            UIPasteboard.general.string = dictation.text
+            forgetUnsent(shown)
+            trace("wrote the kept dictation, \(dictation.text.count) characters")
+        }
+    }
+
+    /// Delete on the card, or once it has worked: only the one saved at `savedAt`, so a newer
+    /// dictation's recording, saved meanwhile, stays.
+    func forgetUnsent(_ savedAt: Date? = nil) {
+        guard let savedAt = savedAt ?? unsentAt else { return }
+        if unsentAt == savedAt { unsentAt = nil }
+        let folder = unsentFolder
+        Task.detached { if Unsent.savedAt(in: folder) == savedAt { Unsent.remove(from: folder) } }
     }
 
     /// For the trace: what the AI did and how long you waited for it, never the words.

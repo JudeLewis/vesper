@@ -139,6 +139,7 @@ struct HomeView: View {
             }
         }
         aiNotice
+        unsent
         if vesper.sessionOn, vesper.preparing == nil {
             Card {
                 Text(vesper.micReady.homeLine).row()
@@ -151,6 +152,34 @@ struct HomeView: View {
                     if let text = vesper.lastText { Text(text).textSelection(.enabled) }
                     if let note = vesper.note { Text(note).font(.subheadline).foregroundStyle(Look.soft) }
                 }
+                .row()
+            }
+        }
+    }
+
+    /// A dictation that didn't come through, kept to try again (SPEC.md 9.1).
+    @ViewBuilder private var unsent: some View {
+        if vesper.unsentAt != nil {
+            Card {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(Unsent.title).font(.headline)
+                    Text(Unsent.line).foregroundStyle(Look.soft)
+                }
+                .row()
+                HStack {
+                    Button("Delete", role: .destructive) { vesper.forgetUnsent() }
+                    Spacer()
+                    if vesper.retrying {
+                        ProgressView()
+                    } else {
+                        Button(Unsent.tryAgain) { vesper.retryUnsent() }
+                            .fontWeight(.bold)
+                            .disabled(vesper.preparing != nil || vesper.phase != .idle)
+                    }
+                }
+                .fontWeight(.semibold)
+                .foregroundStyle(Look.on)
+                .buttonStyle(.plain)
                 .row()
             }
         }
