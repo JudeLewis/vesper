@@ -59,6 +59,19 @@ final class PhoneVesper {
     private(set) var figures: [Stats.Figure] = []
     var tidy: Bool { didSet { defaults.set(tidy, forKey: "tidy"); loadModel() } }
     var british: Bool { didSet { defaults.set(british, forKey: "british"); tellKeyboard() } }
+    /// The language dictated in (SPEC.md 4.14). Any but English uses Ultra, whatever Tidy speech says,
+    /// and only the steps that work in any language.
+    var language: DictationLanguage {
+        didSet {
+            guard language != oldValue else { return }
+            defaults.set(language.id, forKey: "language")
+            trace("language: \(language.id)")
+            // Again after a problem too: Ultra may have failed in the other language, where English can use the model from before.
+            if model(for: oldValue) != model || modelProblem != nil { loadModel() }
+            tellKeyboard()
+            publish()
+        }
+    }
     /// As listening starts and stops (SPEC.md 9.2).
     var sounds: Bool { didSet { defaults.set(sounds, forKey: "sounds"); publish() } }
     /// How long the microphone stays ready after the last dictation (SPEC.md 9.3). A change
@@ -169,7 +182,10 @@ final class PhoneVesper {
     @ObservationIgnored private var heartbeat: Timer?
     @ObservationIgnored private var longestRecording: Timer?
 
-    private var model: SpeechModel { tidy ? (usingOldModel ? .tidy : .ultra) : .exact }
+    private var model: SpeechModel { model(for: language) }
+    private func model(for language: DictationLanguage) -> SpeechModel {
+        (tidy ? (usingOldModel ? SpeechModel.tidy : .ultra) : .exact).used(for: language)
+    }
     /// Ultra couldn't be downloaded after an update, so the model from before it is used for now.
     @ObservationIgnored private var usingOldModel = false
 
@@ -210,6 +226,7 @@ final class PhoneVesper {
         mode = WritingMode(aiTidy: defaults.bool(forKey: "aiTidy"), typeAsISpeak: defaults.bool(forKey: "typeAsISpeak"))
         tidy = defaults.bool(forKey: "tidy")
         british = defaults.bool(forKey: "british")
+        language = DictationLanguage(saved: defaults.string(forKey: "language"))
         autocorrect = defaults.bool(forKey: "autocorrect")
         keyTaps = defaults.bool(forKey: "keyTaps")
         sounds = defaults.bool(forKey: "sounds")
@@ -312,7 +329,7 @@ final class PhoneVesper {
         store?.save(KeyboardEarSettings(
             on: earOn, model: earModel?.rawValue, readyIn: defaults.string(forKey: "modelReadyIn"), words: WordList.parse(defaults.string(forKey: "words") ?? ""),
             snippets: Snippets.decode(defaults.data(forKey: "snippets")), british: british, aiTidy: aiTidy,
-            fixCorrections: fixCorrections, whisper: whisperMode == .always, whisperMode: whisperMode))
+            fixCorrections: fixCorrections, whisper: whisperMode == .always, whisperMode: whisperMode, language: language.id))
         #endif
     }
 
@@ -391,7 +408,8 @@ final class PhoneVesper {
             do {
                 do {
                     try await transcriber.prepare(model)
-                } catch where model == .ultra && SpeechModel.tidy.isDownloaded && number == loadNumber {
+                } catch where model == .ultra && language.isEnglish && SpeechModel.tidy.isDownloaded && number == loadNumber {
+                    // Not in another language: the model from before hears only English (SPEC.md 4.14).
                     try await transcriber.prepare(.tidy)
                     guard number == loadNumber else { return }
                     usingOldModel = true
@@ -501,7 +519,8 @@ final class PhoneVesper {
     /// words would hold it up.
     private func listenForWords() {
         guard preparing == nil, modelProblem == nil, neuralEngineReady else { return }
-        let dictionary = listensForWords ? words.rows.compactMap(\.entry) : []
+        // Only in English (SPEC.md 4.14), as on the Mac.
+        let dictionary = listensForWords && language.isEnglish ? words.rows.compactMap(\.entry) : []
         guard dictionary != listenedFor else { return }
         listenedFor = dictionary
         let checker = UITextChecker()
@@ -727,7 +746,8 @@ final class PhoneVesper {
         self.selection = command ? selection : nil
         self.before = command ? nil : before
         stopLive()
-        if aiTidy || (spokenEdits && !typeAsISpeak), !command { OnDeviceAI.warmUpTidy(british: british) }
+        // Not in another language, which never asks it (SPEC.md 4.14).
+        if aiTidy || (spokenEdits && !typeAsISpeak), !command, language.isEnglish { OnDeviceAI.warmUpTidy(british: british) }
         // Only for the keyboard: the app's own Talk button has nowhere to type.
         let live = typeAsISpeak && !command && id != 0
         if live { startLive(id: id) }
@@ -849,7 +869,8 @@ final class PhoneVesper {
         let (rate, model) = (mic.sampleRate, model)
         let reader = newAhead()
         ahead = (reader, model)
-        let asks = aiAvailable && (aiTidy || fixCorrections)
+        // Apple's model is asked only in English (SPEC.md 4.14), so nothing to read ahead for.
+        let asks = aiAvailable && language.isEnglish && (aiTidy || fixCorrections)
         // The app's own Talk button doesn't show the words.
         let id = recording
         guard asks || id != 0 else { return }
@@ -874,16 +895,18 @@ final class PhoneVesper {
     private func newAhead(alone: Bool = false) -> ReadAhead {
         let words = self.words.rows.compactMap(\.entry)
         let snippets = self.words.snippets
-        let (british, before, model) = (british, alone ? nil : before, model)
+        let (british, language, before, model) = (british, language, alone ? nil : before, model)
+        // Apple's model is asked only in English (SPEC.md 4.14).
+        let (fix, tidy) = (fixCorrections && language.isEnglish, aiTidy && language.isEnglish)
         return ReadAhead(
-            fix: fixCorrections, tidy: aiTidy, british: british, before: before, triggers: snippets.map(\.trigger),
-            protected: aiTidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
+            fix: fix, tidy: tidy, british: british, before: before, triggers: snippets.map(\.trigger),
+            protected: tidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
             write: { [weak self] raw, fix, tidy in
                 // The tone can be changed while you talk.
                 let style = await self?.recordingTone.style ?? .normal
                 return await Tidy.dictation(
-                    model.withoutFillers(raw), words: words, snippets: snippets, british: british, style: style, before: before,
-                    fix: fix, tidy: tidy)
+                    model.withoutFillers(raw, in: language), words: words, snippets: snippets, british: british, language: language,
+                    style: style, before: before, fix: fix, tidy: tidy)
             })
     }
 
@@ -918,7 +941,8 @@ final class PhoneVesper {
     private func written(_ raw: String) -> Dictation {
         let words = self.words.rows.compactMap(\.entry)
         return Tidy.dictation(
-            model.withoutFillers(raw), words: words, snippets: self.words.snippets, british: british, style: recordingTone.style, before: before)
+            model.withoutFillers(raw, in: language), words: words, snippets: self.words.snippets, british: british, language: language,
+            style: recordingTone.style, before: before)
     }
 
     /// Call after `flow` has moved to transcribing.
@@ -938,6 +962,7 @@ final class PhoneVesper {
         let model = model
         let words = self.words.rows.compactMap(\.entry)
         let british = british
+        let language = language
         let command = command
         let selection = selection
         let typedLive = liveLoop != nil
@@ -979,7 +1004,7 @@ final class PhoneVesper {
                 let shown = !(liveText?.text.isEmpty ?? true)
                 liveText = nil
                 let problem = final == nil ? (dictation.text.isEmpty ? "Couldn't make that out. Try again?" : "Missed the last few words. Say them again?") : nil
-                finish(PhoneResult(id: id, text: dictation.text, problem: problem, pressEnter: dictation.pressEnter, typedLive: shown), said: model.withoutFillers(live.text), seconds: final == nil ? 0 : spoken)
+                finish(PhoneResult(id: id, text: dictation.text, problem: problem, pressEnter: dictation.pressEnter, typedLive: shown), said: model.withoutFillers(live.text, in: language), seconds: final == nil ? 0 : spoken)
                 await settleUnsent(saving, worked: final != nil)
                 UIApplication.shared.endBackgroundTask(background)
                 return
@@ -1002,23 +1027,24 @@ final class PhoneVesper {
                 return
             }
             if command {
-                let instruction = Tidy.finish(model.withoutFillers(raw), words: words, british: british)
+                let instruction = Tidy.finish(model.withoutFillers(raw, in: language), words: words, british: british)
                 finish(await answer(instruction, about: selection, id: id, words: words, british: british))
-            } else if let change = await spokenEdit(in: raw, model: model, words: words, british: british) {
+            } else if language.isEnglish, let change = await spokenEdit(in: raw, model: model, words: words, british: british) {
+                // Spoken edits only in English (SPEC.md 4.14): their cues and Apple's prompt are English.
                 // "Delete all that, let's start again" (SPEC.md 4.13): written both ways, as the
                 // answer comes from the keyboard (or Home) once the app has finished.
                 let (yes, no) = await writeBothWays(raw, change: change, model: model, words: words, british: british)
                 // Nothing to ask if the change made no difference in the end.
                 let edit = PhoneEdit.asking(change.question, yes: yes, no: no)
                 if edit != nil { trace("asking about a spoken edit") }
-                finish(PhoneResult(id: id, text: no.text, pressEnter: no.pressEnter, edit: edit), said: model.withoutFillers(raw), seconds: spoken)
+                finish(PhoneResult(id: id, text: no.text, pressEnter: no.pressEnter, edit: edit), said: model.withoutFillers(raw, in: language), seconds: spoken)
                 await settleUnsent(saving, worked: true)
             } else {
                 // Punctuation, capitals, small slips (SPEC.md 4.11) and "no wait, I mean" (4.8), as on the Mac.
                 let began = ContinuousClock.now
                 let (dictation, report) = await ahead.finish(raw)
                 traceAI(report, took: ContinuousClock.now - began)
-                finish(PhoneResult(id: id, text: dictation.text, pressEnter: dictation.pressEnter), said: model.withoutFillers(raw), seconds: spoken)
+                finish(PhoneResult(id: id, text: dictation.text, pressEnter: dictation.pressEnter), said: model.withoutFillers(raw, in: language), seconds: spoken)
                 await settleUnsent(saving, worked: true)
             }
             UIApplication.shared.endBackgroundTask(background)
@@ -1077,7 +1103,7 @@ final class PhoneVesper {
             recent.add(dictation.text)
             defaults.set(recent.items, forKey: "recent")
             store?.saveLast(dictation.text)
-            store?.count(model.withoutFillers(raw), seconds: Double(samples.count) / max(1, sampleRate), at: .now)
+            store?.count(model.withoutFillers(raw, in: language), seconds: Double(samples.count) / max(1, sampleRate), at: .now)
             readStats()
             lastText = dictation.text
             note = "Copied"
@@ -1175,7 +1201,7 @@ final class PhoneVesper {
     /// dictation on the iPhone, as each question means writing it twice more.
     private func spokenEdit(in raw: String, model: SpeechModel, words: [WordEntry], british: Bool) async -> SpokenEdit.Proposal? {
         guard spokenEdits, recordingTone.style.usesAI else { return nil }
-        let asked = SpokenEdit.askedAbout(model.withoutFillers(raw), words: words, british: british)
+        let asked = SpokenEdit.askedAbout(model.withoutFillers(raw, in: .english), words: words, british: british)
         return try? await OnDeviceAI.spokenEdit(in: asked)
     }
 
@@ -1188,7 +1214,7 @@ final class PhoneVesper {
         let (fixOn, tidyOn, before) = (fixCorrections, aiTidy, before)
         let protected = AITidy.protected(snippets: snippets, words: words, british: british)
         return await SpokenEdit.bothWays(
-            model.withoutFillers(raw), change: change, words: words, snippets: snippets, british: british,
+            model.withoutFillers(raw, in: .english), change: change, words: words, snippets: snippets, british: british,
             style: recordingTone.style, before: before,
             fix: { text in fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers) : nil },
             tidy: { text in tidyOn ? try? await OnDeviceAI.tidy(text, keeping: protected, british: british, before: before) : nil })

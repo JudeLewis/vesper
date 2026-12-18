@@ -106,10 +106,12 @@ public struct KeyboardEarSettings: Codable, Equatable, Sendable {
     /// settings saved before still read.
     public var whisper: Bool
     public var whisperMode: WhisperMode?
+    /// The language dictated in (SPEC.md 4.14), by its code; none, from before 19 Dec 2026, is English.
+    public var language: String?
 
     public init(
         on: Bool, model: String?, readyIn: String?, words: [WordEntry], snippets: [Snippet], british: Bool, aiTidy: Bool, fixCorrections: Bool, whisper: Bool,
-        whisperMode: WhisperMode? = nil
+        whisperMode: WhisperMode? = nil, language: String? = nil
     ) {
         self.on = on
         self.model = model
@@ -121,6 +123,7 @@ public struct KeyboardEarSettings: Codable, Equatable, Sendable {
         self.fixCorrections = fixCorrections
         self.whisper = whisper
         self.whisperMode = whisperMode
+        self.language = language
     }
 }
 

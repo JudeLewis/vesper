@@ -21,14 +21,19 @@ public enum SpeechModel: String, CaseIterable, Sendable {
         }
     }
 
+    /// The model used: Ultra for any language but English, whichever is chosen, as the
+    /// others hear only English (SPEC.md 4.14).
+    public func used(for language: DictationLanguage) -> SpeechModel { language.needsUltra ? .ultra : self }
+
     /// Whether Vesper takes out "um" and words said twice itself (Fillers and Repeats in VesperCore).
     public var keepsFillers: Bool { self == .ultra }
 
     /// The text with "um" and words said twice taken out if this model keeps them. Used once on the whole
     /// text, however it was put together (all at once, quieter voices left out, or typed as you
     /// speak), so commas and capitals around a filler are always handled the same way.
-    public func withoutFillers(_ text: String) -> String {
-        keepsFillers ? Repeats.remove(from: Fillers.remove(from: text)) : text
+    /// Only in English (SPEC.md 4.14).
+    public func withoutFillers(_ text: String, in language: DictationLanguage) -> String {
+        keepsFillers ? Tidy.withoutFillers(text, in: language) : text
     }
 
     /// Takes this model off this device again, to give back the space.

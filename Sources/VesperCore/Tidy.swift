@@ -5,7 +5,37 @@ public enum Tidy {
     /// Order matters: British spelling first, then the user's word list, so the
     /// user's own entries always have the last say.
     public static func finish(_ raw: String, words: [WordEntry], british: Bool) -> String {
-        var text = raw
+        var text = started(raw)
+        if british { text = BritishSpelling.apply(to: text) }
+        text = WordList.apply(words, to: text)
+        // After the word list, so an entry for the letters as heard ("a g p -> a GP") still works.
+        return SpeltLetters.join(text)
+    }
+
+    /// Another language (SPEC.md 4.14): the text as the speech model wrote it, with its own
+    /// punctuation and capitals, and only the steps that work in any language: spaces, a capital
+    /// to start, the dictionary and snippets. Every other step knows only English.
+    public static func anyLanguage(_ raw: String, words: [WordEntry], snippets: [Snippet], british: Bool) -> String {
+        let text = WordList.apply(words, to: started(raw))
+        // Spelt as the text is by now, as for English (`matching`), but by the dictionary alone.
+        let spelt = snippets.map { snippet in
+            var changed = snippet
+            changed.trigger = WordList.apply(words, to: snippet.trigger)
+            return changed
+        }
+        return Snippets.apply(spelt, to: text, british: british)
+    }
+
+    /// "Um" and words said twice taken out (Fillers and Repeats), for a speech model that keeps them.
+    /// Only in English (SPEC.md 4.14): both know only English words, and other languages say some
+    /// words twice on purpose (French "nous nous sommes vus").
+    public static func withoutFillers(_ text: String, in language: DictationLanguage) -> String {
+        language.isEnglish ? Repeats.remove(from: Fillers.remove(from: text)) : text
+    }
+
+    /// Single spaces, nothing for silence, and a capital to start.
+    static func started(_ raw: String) -> String {
+        let text = raw
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -16,13 +46,9 @@ public enum Tidy {
         // letter. Words with a capital inside (iPhone, eBay) are left alone.
         let firstWord = text.prefix(while: { !$0.isWhitespace })
         if let first = firstWord.first, first.isLowercase, !firstWord.contains(where: \.isUppercase) {
-            text = first.uppercased() + text.dropFirst()
+            return first.uppercased() + text.dropFirst()
         }
-
-        if british { text = BritishSpelling.apply(to: text) }
-        text = WordList.apply(words, to: text)
-        // After the word list, so an entry for the letters as heard ("a g p -> a GP") still works.
-        return SpeltLetters.join(text)
+        return text
     }
 
     /// A space after each dictation, so the next one starts a new word

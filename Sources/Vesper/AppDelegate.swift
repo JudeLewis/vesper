@@ -369,7 +369,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pill.show(.listening)
         listenForWhispers()
         // Waking the model for the tidy-up wakes it for spoken edits too.
-        if Settings.aiTidy || (Settings.spokenEdits && !Settings.typeAsISpeak), !commandMode { OnDeviceAI.warmUpTidy(british: Settings.british) }
+        // Not in another language, which never asks it (SPEC.md 4.14).
+        if Settings.aiTidy || (Settings.spokenEdits && !Settings.typeAsISpeak), !commandMode, Settings.language.isEnglish {
+            OnDeviceAI.warmUpTidy(british: Settings.british)
+        }
         // After the Tink, so it isn't turned down too.
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
@@ -471,6 +474,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let words = Settings.words()
         let snippets = Settings.snippets
         let british = Settings.british
+        let language = Settings.language
         let model = Settings.model
         // The text before the cursor as it was at the first words typed, and never changed after:
         // if it came later, the start would be retyped, and it could include Vesper's own typing.
@@ -480,12 +484,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             [weak self] heard in
             let kept = quiet ? QuietVoices.keep(heard) : heard
             self?.liveLeftOutQuieter = kept.count < heard.count
-            let said = model.withoutFillers(kept.map(\.text).joined(separator: " "))
+            let said = model.withoutFillers(kept.map(\.text).joined(separator: " "), in: language)
             self?.liveSaid = said
             if before == nil { before = .some(self?.textBeforeCursor) }
             let before = before ?? nil
             let dictation = Tidy.dictation(
-                said, words: words, snippets: snippets, british: british,
+                said, words: words, snippets: snippets, british: british, language: language,
                 email: self?.dictatingEmail ?? false, style: style, before: before)
             // A space in front in the middle of a sentence, typed with the words (SPEC.md 4.12).
             return Dictation(text: Tidy.spaceInFront(of: dictation.text, after: before) + dictation.text, pressEnter: dictation.pressEnter)
@@ -877,6 +881,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func transcribe(_ samples: [Float], sampleRate: Double, command: Bool = false, louder: Louder?) {
         pill.show(.working(loading == .ready ? (command ? "Thinking" : "Writing") : "Tuning in"))
         let model = Settings.model
+        let language = Settings.language
         let quiet = Settings.ignoreQuieterVoices && !command
         Task {
             do {
@@ -892,11 +897,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     // Other people's voices left out (SPEC.md 4.10).
                     let heard = try await transcriber.heard(audio, sampleRate: sampleRate, model: model)
                     let kept = QuietVoices.keep(heard.words)
-                    raw = model.withoutFillers(kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " "))
+                    raw = model.withoutFillers(kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " "), in: language)
                     leftOut = kept.count < heard.words.count
                     if leftOut { log.notice("Left out \(heard.words.count - kept.count) quieter words") }
                 } else {
-                    raw = model.withoutFillers(try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model))
+                    raw = model.withoutFillers(try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model), in: language)
                 }
                 unsent = nil
                 if Settings.model == model {
@@ -910,7 +915,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if command {
                     await runCommand(raw)
                 } else {
-                    await deliver(raw, seconds: Double(samples.count) / max(1, sampleRate), leftOutQuieter: leftOut)
+                    await deliver(raw, language: language, seconds: Double(samples.count) / max(1, sampleRate), leftOutQuieter: leftOut)
                 }
             } catch {
                 log.error("Transcription failed: \(error.localizedDescription)")
@@ -1007,7 +1012,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Said on the pill whenever words were left out, so it's never a mystery (SPEC.md 4.10).
     static let leftOutNote = "Left out a quieter voice (Settings, Ignore quieter voices)."
 
-    private func deliver(_ raw: String, seconds: Double, leftOutQuieter: Bool) async {
+    /// `language`: as it was when the recording was read, so the text steps match the model used.
+    private func deliver(_ raw: String, language: DictationLanguage, seconds: Double, leftOutQuieter: Bool) async {
         let style = Settings.appStyles.style(for: dictatingInto)
         let words = Settings.words()
         let snippets = Settings.snippets
@@ -1026,8 +1032,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let whole = DictationNote()
         // Set if the answer to one was no.
         let refused = DictationNote()
+        // In another language neither closure is asked (SPEC.md 4.14).
         let dictation = await Tidy.dictation(
-            raw, words: words, snippets: snippets, british: british, email: email, style: style, before: before,
+            raw, words: words, snippets: snippets, british: british, language: language, email: email, style: style, before: before,
             fix: { [self] finished in
                 // "Delete all that, let's start again" (SPEC.md 4.13).
                 let edits = editsOn ? await askAboutEdits(in: finished) : (text: finished, refused: false)
@@ -1066,7 +1073,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let said = await whole.text {
             // Nothing said is ever lost: the dictation as it was goes in Recent, under the one pasted.
             var recent = Settings.recent
-            recent.add(Tidy.dictation(finished: said, words: words, snippets: snippets, british: british, email: email, style: style, before: before).text)
+            recent.add(Tidy.dictation(
+                finished: said, words: words, snippets: snippets, british: british, language: language, email: email, style: style, before: before).text)
             Settings.recent = recent
             if text.isEmpty {
                 pill.flash("Deleted. It's still in Recent, in the menu.", seconds: 3)
@@ -1213,7 +1221,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// it's ready: the small model that listens for them would hold it up.
     private func listenForWords() {
         guard loading == .ready else { return }
-        let list = Settings.listensForWords ? Settings.words() : []
+        // Only in English (SPEC.md 4.14): untried in other languages, and it harmed ordinary English words when unchecked.
+        let list = Settings.listensForWords && Settings.language.isEnglish ? Settings.words() : []
         guard list != listenedFor else { return }
         listenedFor = list
         let wanted = ListenFor.words(in: list, isWord: Self.isWord)
@@ -1358,6 +1367,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 styles.addItem(entry)
             }
             let styleItem = NSMenuItem(title: "Tone in \(front.localizedName ?? "this app"): \(chosen.name)", action: nil, keyEquivalent: "")
+            // Tones are written by English rules and Apple's model (SPEC.md 4.14).
+            if !Settings.language.isEnglish { styleItem.subtitle = DictationLanguage.englishOnly }
             styleItem.submenu = styles
             menu.addItem(styleItem)
         }
@@ -1405,6 +1416,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for (model, title, line) in Self.speechChoices {
             let entry = item(title, #selector(chooseSpeechModel(_:)), on: Settings.model == model, line: line)
             entry.representedObject = model.rawValue
+            // Another language always uses Ultra (SPEC.md 4.14).
+            if Settings.language.needsUltra, model != .ultra { englishOnly(entry) }
             submenu.addItem(entry)
         }
         let menuItem = NSMenuItem(title: "Speech", action: nil, keyEquivalent: "")
@@ -1412,17 +1425,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return menuItem
     }
 
-    /// UK or US English (SPEC.md 4.1).
-    private func englishMenu() -> NSMenuItem {
+    /// The language dictated in (SPEC.md 4.14): UK or US English (4.1), then the others by their own names.
+    private func languageMenu() -> NSMenuItem {
         let submenu = NSMenu()
-        for (british, title, line) in [(true, "UK English", "colour, 30 November 2026"), (false, "US English", "color, November 30, 2026")] {
-            let entry = item(title, #selector(chooseEnglish(_:)), on: Settings.british == british, line: line)
-            entry.representedObject = british
+        let language = Settings.language
+        for (british, line) in [(true, "colour, 30 November 2026"), (false, "color, November 30, 2026")] {
+            let entry = item(
+                DictationLanguage.english.title(british: british), #selector(chooseLanguage(_:)),
+                on: language.isEnglish && Settings.british == british, line: line)
+            entry.representedObject = DictationLanguage.choice(.english, british: british)
             submenu.addItem(entry)
         }
-        let menuItem = NSMenuItem(title: "English", action: nil, keyEquivalent: "")
+        submenu.addItem(.separator())
+        submenu.addItem(.sectionHeader(title: DictationLanguage.othersLine))
+        for other in DictationLanguage.others {
+            let entry = item(other.name, #selector(chooseLanguage(_:)), on: language == other, line: other.inEnglish)
+            entry.representedObject = other.id
+            submenu.addItem(entry)
+        }
+        let menuItem = NSMenuItem(title: "Language: \(language.title(british: Settings.british))", action: nil, keyEquivalent: "")
         menuItem.submenu = submenu
         return menuItem
+    }
+
+    /// Greyed out and unticked, with "Only in English" under it (SPEC.md 4.14). The choice itself is kept.
+    private func englishOnly(_ entry: NSMenuItem) {
+        entry.action = nil
+        entry.state = .off
+        entry.subtitle = DictationLanguage.englishOnly
+    }
+
+    /// A setting that only works in English: as `item`, but greyed out while another language is chosen.
+    private func englishItem(_ title: String, _ action: Selector, on: Bool, line: String) -> NSMenuItem {
+        let entry = item(title, action, on: on, line: line)
+        if !Settings.language.isEnglish { englishOnly(entry) }
+        return entry
     }
 
     /// Whisper mode (SPEC.md 3.4): Automatic, Always or Off.
@@ -1443,18 +1480,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Apple's model can be missing for a while, such as after a macOS update (SPEC.md 4.11).
         let waiting = Settings.aiTidy && !OnDeviceAI.isAvailable
         // Each with a line in grey, in the same words as the iPhone's Settings where it has the same switch.
-        submenu.addItem(item("AI tidy-up", #selector(toggleAITidy), on: Settings.aiTidy,
+        submenu.addItem(englishItem("AI tidy-up", #selector(toggleAITidy), on: Settings.aiTidy,
                              line: waiting ? "Waiting for Apple Intelligence" : "Punctuation and small slips, fixed by Apple Intelligence"))
         submenu.addItem(item("Type as I speak", #selector(toggleTypeAsISpeak), on: Settings.typeAsISpeak, line: "Words appear as you talk. Turns AI tidy-up off"))
-        submenu.addItem(item("Lay out emails", #selector(toggleLayOutEmails), on: Settings.layOutEmails, line: "Greeting, paragraphs and sign-off, each on its own line"))
+        submenu.addItem(englishItem("Lay out emails", #selector(toggleLayOutEmails), on: Settings.layOutEmails, line: "Greeting, paragraphs and sign-off, each on its own line"))
         submenu.addItem(item("Ignore quieter voices", #selector(toggleIgnoreQuieterVoices), on: Settings.ignoreQuieterVoices, line: "Leaves out people talking nearby"))
         submenu.addItem(speechModelMenu())
-        submenu.addItem(englishMenu())
-        submenu.addItem(item("Listen for your dictionary words", #selector(toggleListensForWords), on: Settings.listensForWords,
+        submenu.addItem(languageMenu())
+        submenu.addItem(englishItem("Listen for your dictionary words", #selector(toggleListensForWords), on: Settings.listensForWords,
                              line: "Gets your names right more often. A 98 MB download"))
-        submenu.addItem(item("Fix \u{201C}no wait, I mean\u{201D}", #selector(toggleFixCorrections), on: Settings.fixCorrections,
+        submenu.addItem(englishItem("Fix \u{201C}no wait, I mean\u{201D}", #selector(toggleFixCorrections), on: Settings.fixCorrections,
                              line: "Keeps only what you meant, with Apple Intelligence"))
-        submenu.addItem(item("Spoken edits", #selector(toggleSpokenEdits), on: Settings.spokenEdits,
+        submenu.addItem(englishItem("Spoken edits", #selector(toggleSpokenEdits), on: Settings.spokenEdits,
                              line: "Say \u{201C}delete that, start again\u{201D}. Vesper asks first"))
         submenu.addItem(whisperMenu())
         submenu.addItem(item("Keep recordings for testing", #selector(toggleKeepRecordings), on: Settings.keepRecordings, line: "For 7 days, on this Mac only"))
@@ -1508,7 +1545,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             system: "macOS", version: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)",
             model: Feedback.model(machine), ai: OnDeviceAI.state,
             speech: "\(Self.speechChoices.first { $0.0 == Settings.model }?.1 ?? "?") (\(Settings.model.rawValue))",
-            aiTidy: Settings.aiTidy, british: Settings.british)
+            aiTidy: Settings.aiTidy && Settings.language.isEnglish, british: Settings.british, language: Settings.language)
         guard let link = Feedback.link(details) else { return pill.flash("Send feedback isn't ready in this version", seconds: 4) }
         if !NSWorkspace.shared.open(link) { pill.flash("Couldn't open your web browser", seconds: 4) }
     }
@@ -1624,9 +1661,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
     }
 
-    @objc private func chooseEnglish(_ sender: NSMenuItem) {
-        guard let british = sender.representedObject as? Bool else { return }
-        Settings.british = british
+    @objc private func chooseLanguage(_ sender: NSMenuItem) {
+        guard let choice = sender.representedObject as? String else { return }
+        let (language, british) = DictationLanguage.chosen(choice)
+        let model = Settings.chosenModel.used(for: language)
+        // The same check as choosing the model itself (SPEC.md 3.1).
+        if model != Settings.model, !model.isDownloaded, let free = Self.freeSpace(), free < 11_000_000_000 {
+            pill.flash("Not enough free space to download it. Free up a few GB first.", seconds: 5)
+            return
+        }
+        if let british { Settings.british = british }
+        let before = Settings.model
+        Settings.language = language
+        if Settings.model != before { loadModel() } else { listenForWords() }
     }
 
     @objc private func toggleSounds() { Settings.sounds.toggle() }

@@ -58,6 +58,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Tidy.swift               Model text to pasted text; the recent list
   BritishSpelling.swift    American to British spelling, from a fixed word list
   English.swift            UK or US English: which a new copy starts on
+  DictationLanguage.swift  The language dictated in: English, or one of 24 others written as heard (Tidy.anyLanguage)
   WordList.swift           The user's own word list (words.txt), and writing it back
   WordFix.swift            Spotting word list fixes in a corrected dictation
   CorrectionWatch.swift    Mac: when to look at a corrected dictation again, and which words to learn; Fix last dictation's rules

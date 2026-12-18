@@ -3,12 +3,14 @@ import VesperCore
 import VesperSpeech
 
 // Test mode, for checking the model without speaking:
-//   Vesper --transcribe recording.wav [--exact | --ultra] [--whisper] [--email] [--ignore-quieter] [--listen-for "Siobhan,Vesper"]
+//   Vesper --transcribe recording.wav [--exact | --ultra] [--whisper] [--email] [--ignore-quieter] [--listen-for "Siobhan,Vesper"] [--language fr]
 // prints the text that would have been pasted (quieter voices left out, as in
 // the app's settings, and laid out as an email with --email), then quits.
+// Another language than English always uses Ultra (SPEC.md 4.14).
 if let index = CommandLine.arguments.firstIndex(of: "--transcribe"), index + 1 < CommandLine.arguments.count {
     let url = URL(fileURLWithPath: CommandLine.arguments[index + 1])
-    let model: SpeechModel = CommandLine.arguments.contains("--exact") ? .exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy
+    let language = Settings.language
+    let model = (CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy).used(for: language)
     Task {
         do {
             Settings.registerDefaults()
@@ -22,13 +24,13 @@ if let index = CommandLine.arguments.firstIndex(of: "--transcribe"), index + 1 <
             let heard = try await transcriber.heard(samples, sampleRate: 16_000, model: model)
             let quiet = Settings.ignoreQuieterVoices || CommandLine.arguments.contains("--ignore-quieter")
             let kept = quiet ? QuietVoices.keep(heard.words) : heard.words
-            let raw = model.withoutFillers(kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " "))
+            let raw = model.withoutFillers(kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " "), in: language)
             if kept.count < heard.words.count {
                 let left = heard.words.filter { word in !kept.contains { $0.start == word.start } }.map(\.text)
                 FileHandle.standardError.write(Data("Left out: \(left.joined(separator: " "))\n".utf8))
             }
             let email = CommandLine.arguments.contains("--email")
-            print(Tidy.dictation(raw, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, email: email).text)
+            print(Tidy.dictation(raw, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, language: language, email: email).text)
             exit(0)
         } catch {
             FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
@@ -86,7 +88,8 @@ if let index = CommandLine.arguments.firstIndex(of: "--live"), index + 1 < Comma
             Settings.registerDefaults()
             let samples = try Transcriber.samples(fromFile: url)
             let transcriber = Transcriber()
-            let shape = { Tidy.dictation($0, words: Settings.words(), snippets: Settings.snippets, british: Settings.british) }
+            // English only, as it reads with Bark 3.0 Clean.
+            let shape = { Tidy.dictation($0, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, language: .english) }
             func heard(until: Double, silence: Double = 0) async throws -> [HeardWord] {
                 let part = Array(samples[0..<min(samples.count, Int(until * 16_000))])
                     + [Float](repeating: 0, count: Int(silence * 16_000))
@@ -153,8 +156,9 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
             try? await Task.sleep(for: .seconds(1))
             let started = Date.now
             let note = Note()
+            // English only: Apple's model is asked only for English (SPEC.md 4.14).
             let dictation = await Tidy.dictation(
-                line, words: words, snippets: snippets, british: british, before: before,
+                line, words: words, snippets: snippets, british: british, language: .english, before: before,
                 fix: { fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: $0, keeping: triggers) : nil },
                 tidy: { text in
                     do {
@@ -180,10 +184,11 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
 
 // Test mode for a faster finish (SPEC.md 4.11): plays a recording at the speed it was made, reading and
 // tidying along as the iPhone does, then says how long the end took beside doing it all at the end.
-//   Vesper --ahead recording.wav [--exact | --ultra]
+//   Vesper --ahead recording.wav [--exact | --ultra] [--language fr]
 if let index = CommandLine.arguments.firstIndex(of: "--ahead"), index + 1 < CommandLine.arguments.count {
     let file = URL(fileURLWithPath: CommandLine.arguments[index + 1])
-    let model: SpeechModel = CommandLine.arguments.contains("--exact") ? .exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy
+    let language = Settings.language
+    let model = (CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy).used(for: language)
     Task { @MainActor in
         Settings.registerDefaults()
         let words = Settings.words(), snippets = Settings.snippets, british = Settings.british
@@ -193,10 +198,12 @@ if let index = CommandLine.arguments.firstIndex(of: "--ahead"), index + 1 < Comm
             try await transcriber.prepare(model)
             @MainActor func reader() -> ReadAhead {
                 ReadAhead(
-                    fix: true, tidy: true, british: british, before: nil, triggers: snippets.map(\.trigger),
+                    fix: language.isEnglish, tidy: language.isEnglish, british: british, before: nil, triggers: snippets.map(\.trigger),
                     protected: AITidy.protected(snippets: snippets, words: words, british: british),
                     write: { raw, fix, tidy in
-                        await Tidy.dictation(model.withoutFillers(raw), words: words, snippets: snippets, british: british, fix: fix, tidy: tidy)
+                        await Tidy.dictation(
+                            model.withoutFillers(raw, in: language), words: words, snippets: snippets, british: british, language: language,
+                            fix: fix, tidy: tidy)
                     })
             }
             for along in [true, false] {

@@ -4,7 +4,11 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 
 ## Unreleased
 
+### Mac
+- Other languages: Settings, Language lists 24 languages besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian. Your words come out as you say them, with punctuation and capitals; the extras that only know English, such as the AI tidy-up and numbers as digits, are off for them.
+
 ### iPhone
+- Other languages: Settings, Language lists 24 languages besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian. Your words come out as you say them, with punctuation and capitals; the extras that only know English, such as the AI tidy-up and numbers as digits, are off for them.
 - Try again: if a dictation doesn't come through (the speech model fails on it, or iOS stops Vesper part way), the Vesper app keeps the recording for a day and its Home page offers Try again, so you don't have to say it all again.
 - Spoken edits, as on the Mac: say "delete all that, let's start again", "take out that last bit" or "change Monday to Tuesday" while dictating, in your own words. Nothing is typed until you answer: the bar above the keys asks what Vesper would change, with No and Yes. On to start with; in Settings.
 

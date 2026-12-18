@@ -71,12 +71,14 @@ extension Tidy {
     /// "scratch that" as a sentence of its own and the "no wait" fix, then "press enter",
     /// stray full stops, brackets, spoken punctuation, "scratch that", the AI tidy-up
     /// (async version only), line breaks, the email layout, the tone, and last of
-    /// all snippets, so their saved text is never changed.
+    /// all snippets, so their saved text is never changed. In another language (SPEC.md 4.14), only
+    /// `anyLanguage`: every other step knows only English.
     public static func dictation(
-        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, email: Bool = false,
-        style: WritingStyle = .normal, before: String? = nil
+        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, language: DictationLanguage = .english,
+        email: Bool = false, style: WritingStyle = .normal, before: String? = nil
     ) -> Dictation {
-        dictation(
+        guard language.isEnglish else { return Dictation(text: anyLanguage(raw, words: words, snippets: snippets, british: british)) }
+        return dictation(
             finished: finish(raw, words: words, british: british), words: words, snippets: snippets,
             british: british, email: email, style: style, before: before)
     }
@@ -85,21 +87,25 @@ extension Tidy {
     /// word list and "scratch that" as a sentence of its own, and before everything else. `fix` asks the
     /// on-device AI and returns the fixed text, or nil to keep it as it is.
     public static func dictation(
-        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool,
+        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, language: DictationLanguage = .english,
         email: Bool = false, style: WritingStyle = .normal, fix: @Sendable (String) async -> String?
     ) async -> Dictation {
-        await dictation(raw, words: words, snippets: snippets, british: british, email: email, style: style, fix: fix, tidy: { _ in nil })
+        await dictation(
+            raw, words: words, snippets: snippets, british: british, language: language, email: email, style: style, fix: fix,
+            tidy: { _ in nil })
     }
 
     /// The same, with the AI tidy-up too (SPEC.md 4.11), after spoken punctuation and
     /// "scratch that" and before line breaks, emails, the tone and snippets. `tidy`
     /// asks the on-device AI and returns the checked reply, or nil to keep the text.
     /// Its reply gets British spelling, the word list and the doubled-marks check again.
+    /// In another language neither is asked: their prompts and checks know only English.
     public static func dictation(
-        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool,
+        _ raw: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, language: DictationLanguage = .english,
         email: Bool = false, style: WritingStyle = .normal, before: String? = nil, fix: @Sendable (String) async -> String?,
         tidy: @Sendable (String) async -> String?
     ) async -> Dictation {
+        guard language.isEnglish else { return Dictation(text: anyLanguage(raw, words: words, snippets: snippets, british: british)) }
         // "Scratch that" ending a sentence by its own rule before the AI is asked: asked first, the AI
         // sometimes took out only "No, scratch that." and kept the sentence before (17 Dec 2026).
         var finished = ScratchThat.apply(finish(raw, words: words, british: british), sentencesOnly: true)
@@ -119,9 +125,10 @@ extension Tidy {
 
     /// The same, for text that has already been through `finish`.
     public static func dictation(
-        finished: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool,
+        finished: String, words: [WordEntry], snippets: [Snippet] = [], british: Bool, language: DictationLanguage = .english,
         email: Bool = false, style: WritingStyle = .normal, before: String? = nil
     ) -> Dictation {
+        guard language.isEnglish else { return Dictation(text: anyLanguage(finished, words: words, snippets: snippets, british: british)) }
         let (text, pressEnter) = marks(finished, words: words, british: british)
         return Dictation(
             text: layout(text, words: words, snippets: snippets, british: british, style: style, email: email, before: before),

@@ -45,9 +45,25 @@ enum Settings {
         ])
     }
 
+    /// The speech model used: the one chosen, or Ultra in any language but English (SPEC.md 4.14).
+    /// Setting it saves the choice, which comes back with English.
     static var model: SpeechModel {
-        get { SpeechModel(rawValue: defaults.string(forKey: "model") ?? "") ?? .ultra }
+        get { chosenModel.used(for: language) }
         set { defaults.set(newValue.rawValue, forKey: "model") }
+    }
+
+    static var chosenModel: SpeechModel { SpeechModel(rawValue: defaults.string(forKey: "model") ?? "") ?? .ultra }
+
+    /// The language dictated in (SPEC.md 4.14): English unless another is chosen. The test modes
+    /// take --language and its code (--language fr) to try one without changing the menu.
+    static var language: DictationLanguage {
+        get {
+            if let index = CommandLine.arguments.firstIndex(of: "--language"), index + 1 < CommandLine.arguments.count {
+                return DictationLanguage(saved: CommandLine.arguments[index + 1])
+            }
+            return DictationLanguage(saved: defaults.string(forKey: "language"))
+        }
+        set { defaults.set(newValue.id, forKey: "language") }
     }
 
     /// UK English when true, US English when false (SPEC.md 4.1). The test modes take

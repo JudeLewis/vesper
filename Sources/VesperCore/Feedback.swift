@@ -38,9 +38,11 @@ public enum Feedback {
     /// What goes in the details box: the versions, the device's model, whether Apple Intelligence
     /// can be used (many problems come down to it) and a few settings. Never anything typed or said.
     public static func details(app: String, system: String, version: String, model: String, ai: AIState,
-                               speech: String, aiTidy: Bool, british: Bool) -> [(String, String)] {
+                               speech: String, aiTidy: Bool, british: Bool, language: DictationLanguage = .english) -> [(String, String)] {
         [("Vesper", app), (system, "\(version), \(model)"), ("Apple Intelligence", name(ai)),
          ("Speech", speech), ("AI tidy-up", aiTidy ? "On" : "Off"), ("English", british ? "UK" : "US")]
+            // Another language (SPEC.md 4.14), by its name in English.
+            + (language.isEnglish ? [] : [("Language", language.inEnglish)])
     }
 
     /// Whether Apple Intelligence can be used, in a few words.

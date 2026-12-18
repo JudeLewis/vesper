@@ -166,6 +166,26 @@ struct RulesTests {
         #expect(Self.read(Self.root.appending(path: "scripts/release-phone.sh")).contains("-scheme VesperPhone -configuration Release"))
     }
 
+    @Test func everyDictationSaysItsLanguage() {
+        // Its language has a default, for the tests, so the compiler can't check it. Without it a
+        // dictation in another language gets English rules: "color" becomes "colour" in Spanish (SPEC.md 4.14).
+        for url in ["Sources/Vesper", "iPhone/App", "iPhone/Keyboard"].flatMap({ Self.files(in: $0, ending: ".swift") }) {
+            var rest = Self.read(url)[...]
+            while let start = rest.range(of: "Tidy.dictation(") {
+                // The call, to its closing bracket.
+                var depth = 1
+                var end = start.upperBound
+                while end < rest.endIndex, depth > 0 {
+                    if rest[end] == "(" { depth += 1 } else if rest[end] == ")" { depth -= 1 }
+                    end = rest.index(after: end)
+                }
+                let call = rest[start.lowerBound..<end]
+                #expect(call.contains("language:"), "\(url.lastPathComponent): \(call.prefix(80))")
+                rest = rest[end...]
+            }
+        }
+    }
+
     @Test func theKeysTakeTouchesBetweenThem() {
         // With a clear background, iOS passed by taps that landed between two keys, so they typed
         // nothing: a third of the keyboard, and many letters when typing fast (17 Dec 2026).
