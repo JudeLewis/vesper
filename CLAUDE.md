@@ -17,6 +17,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 - AppKit for the menu bar, the event tap and the floating pill; SwiftUI inside the pill and the word list window.
 - iPhone: an app and a keyboard extension in SwiftUI and UIKit, built from iPhone/Vesper.xcodeproj (written by hand; its folders App, Keyboard, Shared, Island and Activity are picked up automatically, so new files need no project edits). It uses VesperCore and VesperSpeech from the Swift package.
 - FluidAudio (github.com/FluidInference/FluidAudio) for speech to text, with `traits: []` so only its speech-to-text part is built.
+- WhisperKit (github.com/argmaxinc/WhisperKit, 1.2.0) for Hebrew only, with ivrit.ai's Hebrew Whisper, which Vesper downloads itself (HebrewModel).
 - Sparkle (pinned to 2.10.1) for the Mac app's automatic updates; make-app.sh puts it in Contents/Frameworks, and its tools are in .build/artifacts/sparkle/Sparkle/bin.
 - Swift Testing for unit tests (`import Testing`, `@Test`, `#expect`).
 - Signed with the Developer ID certificate for everyday installs and releases alike (Apple Development where there's no Developer ID), so macOS permissions survive rebuilds and carry between a download and an install; releases are also checked by Apple (notarisation).
@@ -58,7 +59,8 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Tidy.swift               Model text to pasted text; the recent list
   BritishSpelling.swift    American to British spelling, from a fixed word list
   English.swift            UK or US English: which a new copy starts on
-  DictationLanguage.swift  The language dictated in: English, or one of 24 others written as heard (Tidy.anyLanguage)
+  DictationLanguage.swift  The language dictated in: English, or one of 25 others written as heard (Tidy.anyLanguage)
+  HebrewModel.swift        Hebrew's own speech model: its files, their fingerprints, and how much has downloaded
   WordList.swift           The user's own word list (words.txt), and writing it back
   WordFix.swift            Spotting word list fixes in a corrected dictation
   CorrectionWatch.swift    Mac: when to look at a corrected dictation again, and which words to learn; Fix last dictation's rules
@@ -109,8 +111,9 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
   ModelFiles.swift         iPhone: how much of the speech model has downloaded, and what a stopped download leaves
   Unsent.swift             iPhone: Try again, a dictation that didn't come through kept for a day
-Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, the microphone or Apple Intelligence
+Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, WhisperKit, the microphone or Apple Intelligence
   Transcriber.swift        Loading the Parakeet model and transcribing
+  HebrewTranscriber.swift  Hebrew: downloading ivrit.ai's Whisper (carrying on after a stop) and transcribing with WhisperKit
   SpeechModel.swift        Ultra (Parakeet Ultra), tidy (Bark 3.0 Clean) or exact (Bark 3.0)
   ReadAhead.swift          A faster finish: reads a recording while it's being made, for TidyAhead
   MonoMix.swift            One microphone buffer to mono samples and a loudness level

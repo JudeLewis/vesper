@@ -22,7 +22,7 @@ Vesper collects no data. There is no account, no analytics, no advertising and n
 
 Vesper uses the internet only to:
 
-- download the speech models, once, from Hugging Face (as with any download, their servers see your IP address). One turns speech into text; a small second one listens for the words in your dictionary, and can be turned off in Settings;
+- download the speech models, once, from Hugging Face (as with any download, their servers see your IP address). One turns speech into text; a small second one listens for the words in your dictionary, and can be turned off in Settings; a third, for Hebrew, is downloaded only if you choose Hebrew;
 - on the Mac, from version 0.2, check GitHub for a new version of Vesper about once a day. You can turn this off in Settings.
 
 ## The iPhone keyboard and Full Access

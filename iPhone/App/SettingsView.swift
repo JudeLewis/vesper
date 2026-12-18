@@ -74,7 +74,8 @@ struct SettingsView: View {
                 Card {
                     choice("Autocorrect", nil, $vesper.autocorrect)
                     choice("Feel the keys", "A light tap as you press each key", $vesper.keyTaps)
-                    choice("Type as I speak", "Words appear as you talk. Turns AI tidy-up off", $vesper.typeAsISpeak)
+                    limited("Type as I speak", "Words appear as you talk. Turns AI tidy-up off", $vesper.typeAsISpeak,
+                            why: vesper.language.typesAsYouSpeak ? nil : DictationLanguage.notInHebrew)
                     choice("Sounds", "A soft chime as it starts and stops", $vesper.sounds)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {

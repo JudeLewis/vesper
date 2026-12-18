@@ -15,6 +15,9 @@ let package = Package(
         // Speech to text on the device (Parakeet models). `traits: []` leaves out
         // its text-to-speech and speaker parts, which Vesper never uses.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.2", traits: []),
+        // Hebrew (SPEC.md 4.14): ivrit.ai's Hebrew Whisper runs through WhisperKit, as Parakeet has no Hebrew.
+        // Only its WhisperKit library is used.
+        .package(url: "https://github.com/argmaxinc/WhisperKit.git", exact: "1.2.0"),
         // Automatic updates for the Mac app (SPEC.md 10.1): the standard for apps outside the App Store.
         .package(url: "https://github.com/sparkle-project/Sparkle.git", exact: "2.10.1"),
     ],
@@ -24,7 +27,9 @@ let package = Package(
         // The speech model, microphone sound and Apple's on-device AI, shared by the Mac and the iPhone.
         .target(
             name: "VesperSpeech",
-            dependencies: ["VesperCore", .product(name: "FluidAudio", package: "FluidAudio")]
+            dependencies: [
+                "VesperCore", .product(name: "FluidAudio", package: "FluidAudio"), .product(name: "WhisperKit", package: "WhisperKit"),
+            ]
         ),
         // Screens shared by the Mac and the iPhone (the word list and snippets).
         .target(name: "VesperUI", dependencies: ["VesperCore"]),

@@ -67,7 +67,7 @@ final class PhoneVesper {
             defaults.set(language.id, forKey: "language")
             trace("language: \(language.id)")
             // Again after a problem too: Ultra may have failed in the other language, where English can use the model from before.
-            if model(for: oldValue) != model || modelProblem != nil { loadModel() }
+            if model(for: oldValue) != model || oldValue.isHebrew != language.isHebrew || modelProblem != nil { loadModel() }
             tellKeyboard()
             publish()
         }
@@ -188,6 +188,10 @@ final class PhoneVesper {
     }
     /// Ultra couldn't be downloaded after an update, so the model from before it is used for now.
     @ObservationIgnored private var usingOldModel = false
+    /// Hebrew's own model (SPEC.md 4.14), downloaded only once Hebrew is chosen. Never the keyboard's.
+    @ObservationIgnored private let hebrew = HebrewTranscriber(models: URL.applicationSupportDirectory)
+    /// The size of the download, for the getting-ready card.
+    var downloadMegabytes: Int { language.isHebrew ? Int(HebrewModel.size / 1_000_000 / 100 * 100) : 600 }
 
     /// Vesper had been opened before this version, or before the first run was finished.
     @ObservationIgnored let usedBefore: Bool
@@ -397,6 +401,8 @@ final class PhoneVesper {
         modelProblem = nil
         downloadRetrying = false
         neuralEngineReady = false
+        if language.isHebrew { return loadHebrew(attempt: attempt, number: number) }
+        Task { await hebrew.unload() }
         watchDownload(model, number)
         publish()
         // On the main processor meanwhile, if the Neural Engine's copy isn't there in a moment.
@@ -445,6 +451,51 @@ final class PhoneVesper {
                 trace("model failed")
             }
             publish()
+        }
+    }
+
+    /// Hebrew's own model (SPEC.md 4.14), in place of Parakeet's: downloaded with a percentage and tried
+    /// again as Ultra's is, then loaded. Only one model at a time, as each takes up to 1 GB, which a
+    /// background app mustn't. No stand-in on the main processor, and never shared with the keyboard.
+    private func loadHebrew(attempt: Int, number: Int) {
+        watchHebrewDownload(number)
+        publish()
+        Task {
+            await transcriber.unload()
+            do {
+                try await hebrew.prepare()
+                guard number == loadNumber else { return }
+                modelReady()
+                neuralEngineReady = true
+                trace("Hebrew model ready")
+                // Lets go of the small model that listens for dictionary words: English only.
+                listenForWords()
+            } catch {
+                guard number == loadNumber else { return }
+                let downloaded = hebrew.isDownloaded
+                if attempt < AppGettingReady.retryWaits.count {
+                    trace(downloaded ? "Hebrew model didn't get ready, trying again" : "Hebrew download stopped, trying again")
+                    downloadRetrying = true
+                    try? await Task.sleep(for: AppGettingReady.retryWaits[attempt])
+                    guard number == loadNumber else { return }
+                    loadModel(attempt: attempt + 1)
+                    return
+                }
+                preparing = nil
+                modelProblem = AppGettingReady.problem(downloaded: downloaded)
+                trace("Hebrew model failed: \(error.localizedDescription)")
+            }
+            publish()
+        }
+    }
+
+    private func watchHebrewDownload(_ number: Int) {
+        Task {
+            while number == loadNumber, preparing != nil {
+                let done = hebrew.isDownloaded ? nil : hebrew.downloaded
+                readyStage = AppGettingReady.stage(downloaded: done, of: HebrewModel.size, retrying: downloadRetrying)
+                try? await Task.sleep(for: .seconds(1))
+            }
         }
     }
 
@@ -749,7 +800,8 @@ final class PhoneVesper {
         // Not in another language, which never asks it (SPEC.md 4.14).
         if aiTidy || (spokenEdits && !typeAsISpeak), !command, language.isEnglish { OnDeviceAI.warmUpTidy(british: british) }
         // Only for the keyboard: the app's own Talk button has nowhere to type.
-        let live = typeAsISpeak && !command && id != 0
+        // Not in Hebrew, whose model writes once you stop (SPEC.md 4.14).
+        let live = typeAsISpeak && language.typesAsYouSpeak && !command && id != 0
         if live { startLive(id: id) }
         stopAhead()
         heardWords = nil
@@ -866,14 +918,15 @@ final class PhoneVesper {
     /// The AI's part of this dictation, with its settings as they are now. It reads along only if
     /// the AI has something to do.
     private func startAhead() {
-        let (rate, model) = (mic.sampleRate, model)
+        let (rate, model, language) = (mic.sampleRate, model, language)
         let reader = newAhead()
         ahead = (reader, model)
         // Apple's model is asked only in English (SPEC.md 4.14), so nothing to read ahead for.
         let asks = aiAvailable && language.isEnglish && (aiTidy || fixCorrections)
-        // The app's own Talk button doesn't show the words.
+        // The app's own Talk button doesn't show the words, nor does Hebrew, whose model writes once
+        // you stop (SPEC.md 4.14): reading along with it would only make the end wait.
         let id = recording
-        guard asks || id != 0 else { return }
+        guard asks || (id != 0 && language.typesAsYouSpeak) else { return }
         let show: @MainActor (String) -> Void = { [weak self] raw in
             guard let self, self.flow.phase == .recording, self.recording == id else { return }
             self.heardWords = Listening.lastWords(of: self.written(raw).text)
@@ -885,8 +938,8 @@ final class PhoneVesper {
             // Not unless the model is there: the dictation would wait for it twice. Nor with one that's
             // since been changed, which would load it again in place of the new one.
             read: { [weak self] samples in
-                guard let self, self.preparing == nil, self.modelProblem == nil, self.model == model else { return nil }
-                return try? await self.read(samples, sampleRate: rate, model: model)
+                guard let self, self.preparing == nil, self.modelProblem == nil, self.model == model, self.language == language else { return nil }
+                return try? await self.read(samples, sampleRate: rate, model: model, language: language)
             },
             show: id == 0 ? nil : show)
     }
@@ -917,8 +970,10 @@ final class PhoneVesper {
 
     /// A recording as text, with the Whisper boost if it's on (SPEC.md 3.4). Off the main thread:
     /// a long recording is millions of samples.
-    private func read(_ samples: [Float], sampleRate: Double, model: SpeechModel) async throws -> String {
-        try await transcriber.transcribe(await louder(samples), sampleRate: sampleRate, model: model)
+    private func read(_ samples: [Float], sampleRate: Double, model: SpeechModel, language: DictationLanguage) async throws -> String {
+        // Hebrew has its own model (SPEC.md 4.14).
+        if language.isHebrew { return try await hebrew.transcribe(await louder(samples), sampleRate: sampleRate) }
+        return try await transcriber.transcribe(await louder(samples), sampleRate: sampleRate, model: model)
     }
 
     /// The recording made louder if Whisper's on (SPEC.md 3.4), judged after the start sound if it
@@ -963,6 +1018,7 @@ final class PhoneVesper {
         let words = self.words.rows.compactMap(\.entry)
         let british = british
         let language = language
+        let modelName = language.isHebrew ? "hebrew" : model.rawValue
         let command = command
         let selection = selection
         let typedLive = liveLoop != nil
@@ -994,7 +1050,7 @@ final class PhoneVesper {
                     await readWorked()
                     if keepRecordings, !command, let folder = recordingsFolder {
                         let heard = live.text
-                        Task.detached { KeptRecordings.save(samples, sampleRate: sampleRate, model: model.rawValue, heard: heard, in: folder) }
+                        Task.detached { KeptRecordings.save(samples, sampleRate: sampleRate, model: modelName, heard: heard, in: folder) }
                     }
                 } else {
                     trace("couldn't read the last words")
@@ -1012,12 +1068,12 @@ final class PhoneVesper {
             do {
                 let began = ContinuousClock.now
                 await ahead.lastReading()
-                raw = try await read(samples, sampleRate: sampleRate, model: model)
+                raw = try await read(samples, sampleRate: sampleRate, model: model, language: language)
                 let mainProcessor = await transcriber.usedStandIn ? " on the main processor" : ""
                 trace("read in \(seconds(ContinuousClock.now - began))\(mainProcessor)")
                 if keepRecordings, !command, let folder = recordingsFolder {
                     let heard = raw
-                    Task.detached { KeptRecordings.save(samples, sampleRate: sampleRate, model: model.rawValue, heard: heard, in: folder) }
+                    Task.detached { KeptRecordings.save(samples, sampleRate: sampleRate, model: modelName, heard: heard, in: folder) }
                 }
                 await readWorked()
             } catch {
@@ -1079,7 +1135,8 @@ final class PhoneVesper {
         guard !retrying, phase == .idle, let shown = unsentAt else { return }
         let folder = unsentFolder
         retrying = true
-        let model = model
+        // With today's settings, as a new dictation would be.
+        let (model, language) = (model, language)
         trace("trying a kept dictation again")
         Task {
             defer { retrying = false }
@@ -1088,7 +1145,7 @@ final class PhoneVesper {
                 if unsentAt == shown { unsentAt = nil }
                 return
             }
-            guard let raw = try? await read(samples, sampleRate: sampleRate, model: model),
+            guard let raw = try? await read(samples, sampleRate: sampleRate, model: model, language: language),
                   !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 note = Unsent.stillNothing
                 trace("couldn't write the kept dictation")

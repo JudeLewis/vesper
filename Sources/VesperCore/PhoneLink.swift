@@ -263,10 +263,11 @@ public enum AppGettingReady {
         }
     }
 
-    public static func line(_ stage: Stage) -> String {
+    /// `megabytes`: Ultra's 600, or Hebrew's own model's 900 (SPEC.md 4.14).
+    public static func line(_ stage: Stage, megabytes: Int = 600) -> String {
         switch stage {
         case .downloading(_, retrying: true): "The download paused. Trying again\u{2026}"
-        case .downloading: "Once, about 600 MB. Wi-Fi is best. Keep this screen open."
+        case .downloading: "Once, about \(megabytes) MB. Wi-Fi is best. Keep this screen open."
         case .gettingReady: explanation
         }
     }

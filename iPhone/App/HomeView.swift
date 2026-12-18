@@ -123,7 +123,7 @@ struct HomeView: View {
             }
         }
         if let since = vesper.preparingSince, vesper.preparing != nil {
-            GettingReady(since: since, stage: vesper.readyStage, fromKeyboard: vesper.openedFromKeyboard)
+            GettingReady(since: since, stage: vesper.readyStage, megabytes: vesper.downloadMegabytes, fromKeyboard: vesper.openedFromKeyboard)
         } else if vesper.openedFromKeyboard, vesper.sessionOn {
             Card {
                 Label("You\u{2019}re live. Tap \u{25C0} at the top left to jump back.", systemImage: "arrow.uturn.backward.circle.fill")
@@ -401,6 +401,7 @@ private struct RecentCard: View {
 private struct GettingReady: View {
     let since: Date
     let stage: AppGettingReady.Stage
+    let megabytes: Int
     let fromKeyboard: Bool
 
     var body: some View {
@@ -426,7 +427,7 @@ private struct GettingReady: View {
                 if case .downloading(let percent, _) = stage {
                     ProgressView(value: Double(percent), total: 100).tint(Look.on)
                 }
-                Text(AppGettingReady.line(stage))
+                Text(AppGettingReady.line(stage, megabytes: megabytes))
                     .font(.subheadline)
                 if fromKeyboard {
                     Text("When it says Ready, tap \u{25C0} at the top left.")

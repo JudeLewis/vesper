@@ -25,6 +25,15 @@ public actor Transcriber {
     /// reading in between can change it.
     public private(set) var usedStandIn = false
 
+    /// Lets go of the loaded model, as when Hebrew is chosen, which has its own (SPEC.md 4.14).
+    public func unload() {
+        loaded?.task.cancel()
+        loaded = nil
+        ready = nil
+        standIn?.task.cancel()
+        standIn = nil
+    }
+
     /// Whether `model` is ready on the Neural Engine (or from its folder), not only the stand-in.
     public func isReady(_ model: SpeechModel) -> Bool { ready == model }
 

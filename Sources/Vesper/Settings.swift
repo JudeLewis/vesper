@@ -164,6 +164,10 @@ enum Settings {
 
     static var recordingsFolder: URL { folder.appending(path: "Recordings") }
 
+    /// ~/Library/Application Support/Vesper/Models: the Hebrew model (SPEC.md 4.14). Parakeet's
+    /// models stay in FluidAudio's own folder.
+    static var modelsFolder: URL { folder.appending(path: "Models") }
+
     /// Whisper mode (SPEC.md 3.4): Automatic, Always or Off. Until 14 Dec 2026 it was a switch
     /// ("whisperMode"); on carries over as Always.
     static var whisper: WhisperMode {

@@ -4,6 +4,7 @@ import VesperSpeech
 
 // Test mode, for checking the model without speaking:
 //   Vesper --transcribe recording.wav [--exact | --ultra] [--whisper] [--email] [--ignore-quieter] [--listen-for "Siobhan,Vesper"] [--language fr]
+//   (--language he uses Hebrew's own model.)
 // prints the text that would have been pasted (quieter voices left out, as in
 // the app's settings, and laid out as an email with --email), then quits.
 // Another language than English always uses Ultra (SPEC.md 4.14).
@@ -16,6 +17,12 @@ if let index = CommandLine.arguments.firstIndex(of: "--transcribe"), index + 1 <
             Settings.registerDefaults()
             var samples = try Transcriber.samples(fromFile: url)
             if CommandLine.arguments.contains("--whisper") { samples = Loudness.boosted(samples, maxGain: Loudness.whisperGain) }
+            if language.isHebrew {
+                // Its own model, downloaded the first time (about 900 MB).
+                let raw = try await HebrewTranscriber(models: Settings.modelsFolder).transcribe(samples, sampleRate: 16_000)
+                print(Tidy.dictation(raw, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, language: language).text)
+                exit(0)
+            }
             let transcriber = Transcriber()
             if let list = CommandLine.arguments.firstIndex(of: "--listen-for"), list + 1 < CommandLine.arguments.count {
                 let wanted = CommandLine.arguments[list + 1].split(separator: ",").map(String.init)
@@ -188,6 +195,11 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
 if let index = CommandLine.arguments.firstIndex(of: "--ahead"), index + 1 < CommandLine.arguments.count {
     let file = URL(fileURLWithPath: CommandLine.arguments[index + 1])
     let language = Settings.language
+    if language.isHebrew {
+        // Hebrew's model writes once you stop and Apple's model isn't asked, so nothing reads ahead (SPEC.md 4.14).
+        FileHandle.standardError.write(Data("Hebrew doesn't read ahead. Try --transcribe file.wav --language he instead.\n".utf8))
+        exit(1)
+    }
     let model = (CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy).used(for: language)
     Task { @MainActor in
         Settings.registerDefaults()

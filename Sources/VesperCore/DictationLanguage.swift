@@ -1,8 +1,9 @@
 import Foundation
 
 /// The language Vesper writes (SPEC.md 4.14): English, with every rule Vesper has, or one of the
-/// other 24 languages Parakeet Ultra hears, written as the speech model hears it with only the
-/// steps that work in any language. UK or US English stays its own choice (`british`, SPEC.md 4.1).
+/// other 24 languages Parakeet Ultra hears, or Hebrew with its own model, written as the speech model
+/// hears it with only the steps that work in any language. UK or US English stays its own choice
+/// (`british`, SPEC.md 4.1).
 public struct DictationLanguage: Hashable, Sendable, Identifiable {
     /// Its two-letter code ("fr"), as saved.
     public let id: String
@@ -13,13 +14,21 @@ public struct DictationLanguage: Hashable, Sendable, Identifiable {
 
     public var isEnglish: Bool { id == Self.english.id }
 
-    /// Bark 3.0 and Bark 3.0 Clean hear only English, so any other language uses Parakeet Ultra.
-    public var needsUltra: Bool { !isEnglish }
+    /// Bark 3.0 and Bark 3.0 Clean hear only English, so any other language uses Parakeet Ultra,
+    /// apart from Hebrew.
+    public var needsUltra: Bool { !isEnglish && !isHebrew }
+
+    /// Hebrew, which Parakeet doesn't hear: ivrit.ai's Hebrew Whisper (`HebrewModel`) hears it instead.
+    public var isHebrew: Bool { id == "he" }
+
+    /// Parakeet's models can show words as you speak (Type as I speak, SPEC.md 2.9); the Hebrew
+    /// model writes them once you stop.
+    public var typesAsYouSpeak: Bool { !isHebrew }
 
     public static let english = DictationLanguage(id: "en", name: "English", inEnglish: "English")
 
     /// The other languages Parakeet Ultra hears (FluidAudio's ParakeetUltra.md: 25 with English),
-    /// in the order of their names in English, as most people looking for one will know it.
+    /// and Hebrew, in the order of their names in English, as most people looking for one will know it.
     public static let others: [DictationLanguage] = [
         DictationLanguage(id: "bg", name: "Български", inEnglish: "Bulgarian"),
         DictationLanguage(id: "hr", name: "Hrvatski", inEnglish: "Croatian"),
@@ -31,6 +40,7 @@ public struct DictationLanguage: Hashable, Sendable, Identifiable {
         DictationLanguage(id: "fr", name: "Français", inEnglish: "French"),
         DictationLanguage(id: "de", name: "Deutsch", inEnglish: "German"),
         DictationLanguage(id: "el", name: "Ελληνικά", inEnglish: "Greek"),
+        DictationLanguage(id: "he", name: "עברית", inEnglish: "Hebrew"),
         DictationLanguage(id: "hu", name: "Magyar", inEnglish: "Hungarian"),
         DictationLanguage(id: "it", name: "Italiano", inEnglish: "Italian"),
         DictationLanguage(id: "lv", name: "Latviešu", inEnglish: "Latvian"),
@@ -69,6 +79,13 @@ public struct DictationLanguage: Hashable, Sendable, Identifiable {
 
     /// Said beside a setting that only works in English, while another language is chosen.
     public static let englishOnly = "Only in English"
+
+    /// Said beside Type as I speak while Hebrew is chosen.
+    public static let notInHebrew = "Not in Hebrew, which writes once you stop"
+
+    /// Said beside the Mac's Ignore quieter voices while Hebrew is chosen, as its model can't tell
+    /// how loud each word was.
+    public static let notInHebrewModel = "Not in Hebrew"
 
     /// Over the other languages in Settings' Language list.
     public static let othersLine = "Words as you say them, without the English extras"

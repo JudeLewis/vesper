@@ -81,6 +81,8 @@ final class KeyboardEarModel {
         home = nil
         waitsForApp = false
         guard let settings, settings.on, !Self.broken else { return set(.off) }
+        // Hebrew's own model is only ever the app's (SPEC.md 4.14), so the app listens.
+        guard !DictationLanguage(saved: settings.language).isHebrew else { return set(.off) }
         // In another language, only Ultra (SPEC.md 4.14): the app shares it once it's ready.
         guard let model = settings.model, model == SpeechModel(rawValue: model)?.used(for: DictationLanguage(saved: settings.language)).rawValue else {
             waitsForApp = true

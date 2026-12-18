@@ -4,7 +4,7 @@ Vesper is a menu bar app. It has no window; everything happens through the Fn ke
 
 ## 1. The idea
 
-Talk instead of typing, in any app. Double-tap Fn, speak, double-tap Fn again, and your words appear where the cursor is: tidied, in UK or US English as you choose (or one of 24 other languages, 4.14), with your own names spelt right. It runs on the Mac, so it is free, private and works offline.
+Talk instead of typing, in any app. Double-tap Fn, speak, double-tap Fn again, and your words appear where the cursor is: tidied, in UK or US English as you choose (or one of 25 other languages, Hebrew among them, 4.14), with your own names spelt right. It runs on the Mac, so it is free, private and works offline.
 
 ## 2. Starting and stopping
 
@@ -101,7 +101,7 @@ A recording stops by itself after 15 minutes and is written out as usual.
 
 ### 3.1 The models
 
-- Runs on the Mac with NVIDIA's Parakeet model, in the Bark 3.0 versions made by Conway Research. Bark 3.0 and Bark 3.0 Clean hear only English; Ultra hears 24 other languages too (4.14).
+- Runs on the Mac with NVIDIA's Parakeet model, in the Bark 3.0 versions made by Conway Research. Bark 3.0 and Bark 3.0 Clean hear only English; Ultra hears 24 other languages too, and Hebrew has a model of its own (4.14).
 - Settings, Speech model, one of three:
   - "Tidy (drops um and er)": Bark 3.0 Clean (the one to start with until 30 Nov 2026), which leaves out fillers, false starts and repeated words.
   - "Ultra (fewer mistakes, 600 MB download)", the one to start with since 30 Nov 2026: Parakeet Ultra, made by Moondream. In FluidAudio's published tests it gets fewer words wrong (3.81% against 4.66%), but it keeps "um", so Vesper takes out "um", "uh", "erm" and "er" itself, with the commas around them ("So, um, I think" to "So I think"). "Ah" and "hmm" stay, as they're often meant. It keeps words said twice too, so Vesper takes out the ones that are clearly slips (8 Dec 2026): "compare it to this, to this version" becomes "compare it to this version", and "the the" becomes "the". "Very, very", "I know, I know" and "she had had enough" stay. Other false starts are left to the AI tidy-up (4.11).
@@ -356,17 +356,28 @@ On the iPhone there's one tone, as a keyboard isn't told which app it's in. It s
 
 ### 4.14 Other languages
 
-- Added 18 Dec 2026, for dictation only. Settings, Language (on the Mac, in the menu's Settings; on the iPhone, in the Vesper app's Settings): English (UK) and English (US) (4.1), then the 24 other languages Parakeet Ultra hears, each by its own name ("Français"), with its name in English under it on the Mac: Bulgarian, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. English to start with.
+- Added 18 Dec 2026, for dictation only. Settings, Language (on the Mac, in the menu's Settings; on the iPhone, in the Vesper app's Settings): English (UK) and English (US) (4.1), then the 24 other languages Parakeet Ultra hears and Hebrew (added later the same day), each by its own name ("Français", "עברית"), with its name in English under it on the Mac: Bulgarian, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, German, Greek, Hebrew, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. English to start with.
 - Above the others on the Mac, and under Language on the iPhone once one is chosen: "Words as you say them, without the English extras". The words come out as the speech model writes them, with its own punctuation and capitals.
 - Another language always uses Ultra (3.1), as Bark 3.0 and Bark 3.0 Clean hear only English: on the Mac, Tidy speech and Word for word are greyed out with "Only in English" under them, and on the iPhone, Tidy speech is. The choice comes back with English. Choosing one while Ultra isn't downloaded needs 11 GB free, as in 3.1.
-- Kept in every language: single spaces, a capital to start, the dictionary's fixes (4.2), snippets (4.5, though their dates and days are filled in in English), Type as I speak (2.9), Whisper mode (3.4), Ignore quieter voices (4.10), Try again (9.1), Fix last dictation (4.2), Recent (6.2) and the stats (6.4).
+- Kept in every language: single spaces, a capital to start, the dictionary's fixes (4.2), snippets (4.5, though their dates and days are filled in in English), Type as I speak (2.9, not in Hebrew), Whisper mode (3.4), Ignore quieter voices (4.10, not in Hebrew), Try again (9.1), Fix last dictation (4.2), Recent (6.2) and the stats (6.4).
 - Only in English, so off in another language: taking out "um" and words said twice (3.1), British spelling (4.1), numbers as digits (4.3), spoken punctuation, commands, symbols and emoji (4.6), tones (4.7), the "no wait" fix (4.8), the email layout (4.9), the AI tidy-up (4.11), no capital mid-sentence (4.12), spoken edits (4.13) and listening for dictionary words (4.2). Each is greyed out in Settings with "Only in English" under it, and the Mac's "Tone in" line and the iPhone's Tone page say so too. Apple's model isn't asked at all, so nothing is slowed down.
 - Why off: Vesper's rules know only English words, and harm other languages. "Color" is Spanish too and became "colour"; German "Er sagt, er kommt morgen" ("he says he's coming tomorrow") lost both "Er"s, as "er" is a filler in English.
 - Speaking English with another language chosen still works, as Ultra hears whichever is spoken, but without the English extras.
 - Command Mode (2.7) is unchanged: Apple's model is asked in English.
 - On the iPhone, typing on the keyboard (its keys, autocorrect and suggestions) stays English.
 - Why Ultra: measured on 18 Dec 2026 on public recordings in nine of these languages and English, it was best or joint best of seven speech models in each (docs/architecture.md, "Other languages"). Its mistakes are fewest in the most spoken languages.
-- `Vesper --transcribe file.wav --language fr` (and `--ahead`) tries one, by its two-letter code, without changing the menu.
+- `Vesper --transcribe file.wav --language fr` (and `--ahead`) tries one, by its two-letter code, without changing the menu. `--language he` downloads Hebrew's model the first time.
+
+Hebrew:
+
+- Parakeet doesn't hear Hebrew, so Hebrew has a speech model of its own: ivrit.ai's Hebrew Whisper (OpenAI's Whisper large-v3 turbo, trained further on Hebrew by ivrit.ai and converted for Apple's chips by eranshir on Hugging Face), run by WhisperKit. It writes punctuation, and gets about one word in five wrong on hard public recordings (docs/architecture.md, "Other languages"). Apple's own Hebrew dictation was tried first and got a third wrong, with almost no punctuation.
+- About 900 MB, downloaded from Hugging Face the first time Hebrew is chosen, never before, and only from the one version tried. On the Mac, choosing it needs 11 GB free, as in 3.1. A download that stops carries on where it left off, and each file is checked against its fingerprint before it's used. On the Mac the menu's top line says "Downloading the Hebrew model: 40%" and the icon shows it's getting ready; on the iPhone the getting-ready card says "Once, about 900 MB" with the percentage, and tries again as for Ultra (9.1). It stays on the Mac or iPhone, kept out of backups, and isn't deleted on switching back.
+- One speech model at a time, as each takes up to 1 GB: choosing Hebrew puts Parakeet away, and choosing English or another language puts Hebrew's away and gets Parakeet ready again.
+- It writes once you stop, so Type as I speak is greyed out with "Not in Hebrew, which writes once you stop" under it, and the iPhone keyboard shows no words while you talk. On the Mac, Ignore quieter voices is greyed out with "Not in Hebrew", as it needs to know how loud each word was, and so is Learn names from Contacts, which listens with Parakeet; each choice under Speech has "Hebrew has its own model". On the iPhone, Tidy speech is greyed out with "Only in English", as for the other languages.
+- Everything else is as for the other languages: the English extras are off, and the dictionary, snippets, Whisper mode, Try again and Recent work.
+- Command Mode (2.7) still works: Hebrew's model writes English said to it in English, with the odd word in Hebrew letters ("בולטד" for "bulleted"), whichever language it's told to expect (tried 18 Dec 2026).
+- On the iPhone, only the Vesper app runs it, never the keyboard (a keyboard may use little memory, so the test keyboard that listens by itself, 9.8, leaves Hebrew to the app).
+- About 2 seconds for a sentence on a Mac mini (M4). Not yet timed on an iPhone.
 
 ## 5. The pill
 
