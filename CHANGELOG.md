@@ -4,20 +4,12 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 
 ## Unreleased
 
-### Mac and iPhone
-- Brackets, quotes and symbols you say out loud are no longer lost when the AI tidy-up is on.
-- "Comma" works when the speech model writes it as "Commer".
-- "Scratch that" works when it comes straight after a word, with no pause before it, as long as you start the sentence again after it.
+### iPhone
 - "No, scratch that" no longer leaves the "no" behind, or the sentence you meant to take out: "Friday. No, scratch that. Monday." and "Friday. Scratch that, no, Monday." both write "Monday.". It takes out a question before it too.
 - "No, scratch that" in the middle of a long sentence takes out only the words you changed, not the whole sentence before it: "the one based on the word, no, scratch that, based on the letters" keeps "the one".
-- Any emoji by its name: say the name and "emoji", such as "laughing face emoji" or "four leaf clover emoji". About 2,100 names, with "face" or without.
-- The AI tidy-up keeps your own words: it only swaps a word for one that sounds like it (a mishearing), so "homie" no longer becomes "mate". If it swaps one anyway, the word you said goes back and the rest of its tidy-up is kept, rather than none of it. Letters said one by one, like "PR", are never swapped for a word.
-- No more long dashes from the AI tidy-up: one it adds becomes a comma.
 - "No wait" works when an emoji comes after it: "lunch on Monday, no wait, Tuesday, laughing face emoji" writes "Lunch on Tuesday 😂". And an emoji the AI tidy-up leaves out goes back, rather than the whole tidy-up going without it.
 - Whisper mode notices a whisper by itself: whisper, and Vesper makes that dictation louder so every word is heard. On the Mac, "Whispering" shows while it does. Settings has Automatic, Always or Off, Automatic to start with; if Whisper mode was on, it stays on as Always.
 - Send feedback, at the bottom of the iPhone app's Settings and in the Mac's menu: a short form opens in your web browser, and you don't need an account. On the Mac, Vesper's version, your system's and a few settings are already filled in below it; nothing you've typed or said is in it.
-
-### iPhone
 - Vesper can be used straight away after an update, rather than a few minutes later: while the voice model gets ready for the iPhone's chip, it runs on the main processor meanwhile.
 - The first download shows how far it has got ("43%"), and says "Downloading" rather than "Tuning in". A download that stops carries on by itself, from where it stopped, before Vesper asks you to try another Wi-Fi.
 - "Keep recordings for testing" in Settings, off to start with: your dictations are kept on the iPhone for 7 days, to check changes to Vesper against your own voice, and then it turns itself off.
@@ -33,7 +25,22 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - The words above the keys are laid out as on Apple's keyboard: what you typed on the left, the likeliest word in the middle.
 - Keys click as you type, when Keyboard Clicks is on in the iPhone's own settings.
 
+## 0.3 (18 December 2026)
+
+Fix last dictation, Whisper mode that notices a whisper by itself, Send feedback, emoji by name and a steadier "scratch that". Copies on 0.2 offer it at the top of the menu, or click "Check for updates…".
+
 ### Mac
+- Brackets, quotes and symbols you say out loud are no longer lost when the AI tidy-up is on.
+- "Comma" works when the speech model writes it as "Commer".
+- "Scratch that" works when it comes straight after a word, with no pause before it, as long as you start the sentence again after it.
+- "No, scratch that" no longer leaves the "no" behind, or the sentence you meant to take out: "Friday. No, scratch that. Monday." and "Friday. Scratch that, no, Monday." both write "Monday.". It takes out a question before it too.
+- "No, scratch that" in the middle of a long sentence takes out only the words you changed, not the whole sentence before it: "the one based on the word, no, scratch that, based on the letters" keeps "the one".
+- Any emoji by its name: say the name and "emoji", such as "laughing face emoji" or "four leaf clover emoji". About 2,100 names, with "face" or without.
+- The AI tidy-up keeps your own words: it only swaps a word for one that sounds like it (a mishearing), so "homie" no longer becomes "mate". If it swaps one anyway, the word you said goes back and the rest of its tidy-up is kept, rather than none of it. Letters said one by one, like "PR", are never swapped for a word.
+- No more long dashes from the AI tidy-up: one it adds becomes a comma.
+- "No wait" works when an emoji comes after it: "lunch on Monday, no wait, Tuesday, laughing face emoji" writes "Lunch on Tuesday 😂". And an emoji the AI tidy-up leaves out goes back, rather than the whole tidy-up going without it.
+- Whisper mode notices a whisper by itself: whisper, and Vesper makes that dictation louder so every word is heard. On the Mac, "Whispering" shows while it does. Settings has Automatic, Always or Off, Automatic to start with; if Whisper mode was on, it stays on as Always.
+- Send feedback, at the bottom of the iPhone app's Settings and in the Mac's menu: a short form opens in your web browser, and you don't need an account. On the Mac, Vesper's version, your system's and a few settings are already filled in below it; nothing you've typed or said is in it.
 - Dictated text stays on this Mac: Universal Clipboard no longer sends it to your iPhone or iPad as it's pasted, or when it's left on the clipboard for you to paste.
 - A password copied from a password manager isn't put back on the clipboard after a dictation, so it no longer stays there for good.
 - Updates after this one are checked more strictly: before they're unpacked, and the list of versions must be signed too.
