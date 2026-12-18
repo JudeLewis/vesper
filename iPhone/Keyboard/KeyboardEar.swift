@@ -13,6 +13,9 @@ import WebKit
 @Observable
 final class KeyboardEarModel {
     private(set) var phase = KeyboardEar.Phase.off
+    /// On, but the app hasn't finished getting the model ready for this build, so the bar says to
+    /// leave the app open: it says Ready sooner, on the main processor (18 Dec 2026).
+    private(set) var waitsForApp = false
 
     /// The finished dictation, or what went wrong.
     @ObservationIgnored var wrote: (Dictation) -> Void = { _ in }
@@ -76,10 +79,18 @@ final class KeyboardEarModel {
             Self.note.opened(build: Self.build, at: .now)
         }
         home = nil
-        guard let settings, settings.on, settings.model != nil, !Self.broken else { return set(.off) }
+        waitsForApp = false
+        guard let settings, settings.on, !Self.broken else { return set(.off) }
+        guard settings.model != nil else {
+            waitsForApp = true
+            return set(.off)
+        }
         save()
         guard !Self.note.isOff(at: .now) else { return trace("ear: off for now, as iOS closed the keyboard \(Self.note.closedMidway) times") }
-        guard settings.readyIn == Self.build else { return trace("ear: the app hasn't got the model ready yet") }
+        guard settings.readyIn == Self.build else {
+            waitsForApp = true
+            return trace("ear: the app hasn't got the model ready yet")
+        }
         home = view
     }
 

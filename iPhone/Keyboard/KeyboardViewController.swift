@@ -237,6 +237,14 @@ final class KeyboardTalker {
         false
         #endif
     }
+    /// Waiting for the app to finish getting the model ready (SPEC.md 9.8).
+    var earWaitsForApp: Bool {
+        #if KEYBOARD_MIC
+        ear.waitsForApp
+        #else
+        false
+        #endif
+    }
     /// ✨ for Command Mode (SPEC.md 9.7).
     var showsCommand: Bool { KeyboardLink.showsCommand(in: appState, ai: aiOn) }
     private var aiOn = false

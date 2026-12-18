@@ -133,6 +133,7 @@ private struct TopBar: View {
     private var status: String? {
         switch talker.state {
         case .needsFullAccess: "Turn on Full Access to talk. Open Vesper to see how"
+        case .needsApp where talker.earWaitsForApp: "Not ready to listen here yet. Leave the Vesper app open for a few minutes, then come back."
         case .needsApp where talker.earIsGettingReady: "Getting ready to listen here. Keep this keyboard open for a few minutes, just this once."
         case .ready(_?): "Warming up. Keep Vesper open for a minute"
         case .needsApp where !hasWords: "Tap the mic to start"
