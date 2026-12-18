@@ -581,6 +581,8 @@ The app and the keyboard each keep a list of their last 200 events with times ("
 
 ### 9.8 Listening in the keyboard (a test)
 
+Stopped on 18 Dec 2026: on an iPhone 16, iOS closed the keyboard each time it got the speech model ready, as it needs more memory than iOS lets a keyboard use (69 MB at its peak on a Mac, the usual way; 143 MB on the main processor only, so that's no way round it). Wispr Flow opens its app once for the same reason. Instead the mic opens the app once and then stays ready (9.3); "until you turn it off" means no more jumps. The test build is left as it was, should a smaller model or a later iOS change this.
+
 Only in a test build (`./scripts/install-phone.sh --test`), never in the one that goes to the App Store or TestFlight, as Apple could take against it. It tries doing without the jump to the Vesper app.
 
 - With no session on, tap the mic and the keyboard itself listens, then turns the speech into text and types it. ✕, ✓, the listening view, the tones, the word list, snippets, the AI tidy-up and the "no wait" fix are as usual. No Type as I speak, Command Mode or listening for the dictionary's words (4.2).
