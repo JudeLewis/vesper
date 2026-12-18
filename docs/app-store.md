@@ -70,12 +70,13 @@ Vesper hears you better.
 
 ## What's New in 1.2
 
-A keyboard that's easier to type on.
+Ready sooner, and a keyboard that's easier to type on.
+- Ready in seconds after an update, and the first download shows how far it has got.
+- Autocorrect fixes more, looking at the words before: "cant" to "can't", "ill be there" to "I'll be there".
+- Fewer wrong letters: the keys learn where your fingers land, and fast typing keeps every letter.
 - Hold space to move the cursor, as on Apple's keyboard.
-- Fewer wrong letters: the keys learn where your fingers land.
-- One mic: only Vesper's shows.
-- Quiet keys. For a tap as you type, turn on Feel the keys in Settings.
-- The AI tidy-up keeps your words: one it swaps is put back as you said it.
+- Quiet keys, and only Vesper's mic shows. For a tap as you type, turn on Feel the keys in Settings.
+- "No, scratch that" takes out just what you changed, and the tidy-up keeps your own words.
 - Whisper, and Vesper notices: it makes your words louder by itself.
 - Send feedback, at the bottom of Settings.
 

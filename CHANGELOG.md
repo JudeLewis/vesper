@@ -4,6 +4,8 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 
 ## Unreleased
 
+## iPhone 1.2 (18 December 2026)
+
 ### iPhone
 - "No, scratch that" no longer leaves the "no" behind, or the sentence you meant to take out: "Friday. No, scratch that. Monday." and "Friday. Scratch that, no, Monday." both write "Monday.". It takes out a question before it too.
 - "No, scratch that" in the middle of a long sentence takes out only the words you changed, not the whole sentence before it: "the one based on the word, no, scratch that, based on the letters" keeps "the one".
