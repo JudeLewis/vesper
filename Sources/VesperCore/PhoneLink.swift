@@ -275,6 +275,9 @@ public enum AppGettingReady {
     /// A download that stops is tried again after these waits, carrying on from where it stopped,
     /// before Vesper asks for help: on 17 Dec 2026 one stopped at 91% and the app just said so.
     public static let retryWaits: [Duration] = [.seconds(5), .seconds(15), .seconds(30)]
+    /// Whether try `attempt` (from 0) is the last, the only one that checks the files and fetches
+    /// any that won't load (`ModelLoad.way`).
+    public static func isLastTry(_ attempt: Int) -> Bool { attempt >= retryWaits.count }
     public static let stuck = "The download is stuck. Try another Wi-Fi, then tap Try again."
 
     /// What Home says once trying again hasn't worked: Wi-Fi only if the download is what stopped.

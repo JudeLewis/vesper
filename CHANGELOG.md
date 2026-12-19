@@ -7,8 +7,10 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 ### Mac
 - Other languages: Settings, Language lists 24 languages besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian. Your words come out as you say them, with punctuation and capitals; the extras that only know English, such as the AI tidy-up and numbers as digits, are off for them.
 - Hebrew, with a speech model of its own (ivrit.ai's Hebrew Whisper, about 900 MB), downloaded only when you choose Hebrew. Its words appear once you stop, so Type as I speak is off for it.
+- The speech model is downloaded once: if it fails to load for a moment, Vesper tries again from the files on your Mac rather than deleting them.
 
 ### iPhone
+- The voice model is downloaded once. Before, every so often the app said "Downloading the voice model" again, even with nothing updated: a load that failed for a moment deleted the model's files. Now Vesper loads it from your phone and tries again, and only checks the files if it still can't get ready.
 - Other languages: Settings, Language lists 24 languages besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian. Your words come out as you say them, with punctuation and capitals; the extras that only know English, such as the AI tidy-up and numbers as digits, are off for them.
 - Hebrew, with a speech model of its own (ivrit.ai's Hebrew Whisper, about 900 MB), downloaded only when you choose Hebrew. Its words appear once you stop, so Type as I speak is off for it.
 - Try again: if a dictation doesn't come through (the speech model fails on it, or iOS stops Vesper part way), the Vesper app keeps the recording for a day and its Home page offers Try again, so you don't have to say it all again.

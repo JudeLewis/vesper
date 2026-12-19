@@ -24,3 +24,34 @@ public enum ModelFiles {
         }
     }
 }
+
+/// How a speech model is loaded (SPEC.md 3.2 and 9.1): straight from its files, or through
+/// FluidAudio's download, which deletes any file that fails to load and fetches it again.
+public enum ModelLoad: Equatable, Sendable {
+    /// From the files already on this device. A load that fails leaves them as they are.
+    case fromFiles
+    /// FluidAudio's download, then its load.
+    case download
+
+    /// From the files once they're all there, except on the last try. A load that failed once on
+    /// a busy iPhone made FluidAudio delete good files and download 600 MB again, so the card said
+    /// "Downloading the voice model" every so often (19 Dec 2026). Only if every try fails may the
+    /// files be damaged, so only then are they checked and fetched again.
+    public static func way(downloaded: Bool, lastTry: Bool) -> ModelLoad {
+        downloaded && !lastTry ? .fromFiles : .download
+    }
+
+    /// The Mac's tries before it says loading failed: the second checks the files (`way`).
+    public static let macTries = 2
+    /// How long the Mac waits before trying again.
+    public static let macRetryWait: Duration = .seconds(5)
+
+    /// Whether the Mac's try `attempt` (from 0) is the last, the one that checks the files.
+    public static func isLastMacTry(_ attempt: Int) -> Bool { attempt + 1 >= macTries }
+
+    /// Whether the Mac tries again after try `attempt` failed: not after the last, nor after a load
+    /// let go of on purpose (another language chosen).
+    public static func macTriesAgain(after attempt: Int, cancelled: Bool) -> Bool {
+        !cancelled && !isLastMacTry(attempt)
+    }
+}

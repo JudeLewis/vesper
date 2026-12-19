@@ -113,6 +113,7 @@ A recording stops by itself after 15 minutes and is written out as usual.
 - The model loads when Vesper opens. The menu shows "Tuning in. A few minutes the first time." until it's ready (no percentage: 7.5 says why).
 - If you dictate before it's ready, the pill says "Tuning in" and the text appears once it is.
 - If loading fails (no internet on the first run), the menu says so and offers "Try loading the speech model again".
+- Once the model is downloaded it's loaded from the Mac's own files. A load that fails is tried once more after 5 seconds, and only that try checks the files and downloads any that won't load, so one bad moment never downloads the model again (19 Dec 2026).
 
 ### 3.3 The microphone
 
@@ -497,6 +498,8 @@ While it gets ready, a card on Home (17 Dec 2026) says which of the two it's doi
 - When the keyboard opened the app, both add "When it says Ready, tap ◀ at the top left." The screen stays awake by itself until then, and while the app's own mic is listening or writing (1 Dec 2026).
 
 A download that stops is tried again by itself, carrying on from where it stopped, after 5, 15 and 30 seconds (the card says "The download paused. Trying again…"). Only then does it ask for help: "The download is stuck. Try another Wi-Fi, then tap Try again.", or, if the download is all there and getting ready is what failed, "Vesper couldn’t get ready. Tap Try again." (On 17 Dec 2026 one stopped at 91% and the app only said it had.) Pieces left by a stopped download are deleted once the model is all there.
+
+**Downloaded once** (19 Dec 2026): once the model is on the phone, it's loaded from the phone's own files, and a load that fails leaves them as they are and is tried again as above. Only the last try checks the files and downloads again any that won't load (the trace says "checking the model's files"); only then, if that fails too, is Bark 3.0 Clean used if it's still there. Before, a load that failed once on a busy iPhone deleted good files, so every so often the card said "Downloading the voice model" again.
 
 **Ready straight away** (17 Dec 2026): getting the model ready for the iPhone's chip (the Neural Engine) takes minutes after every install. So if it isn't ready 3 seconds after the app opens (it takes under half a second once it has been got ready), then as soon as the download is there the same model is loaded on the iPhone's main processor meanwhile, with one practice reading, which takes a few seconds, and Vesper says Ready and writes with that. Once the Neural Engine's copy is ready, it's used from the next dictation and the other let go. Dictionary words are listened for (4.2) only once the Neural Engine's copy is ready, as getting that small model ready too would hold it up. On a Mac mini the main processor got ready in 3.2 seconds and then wrote 7.5 seconds of speech in 0.13 seconds, using about 12 MB more memory; the phone's trace (9.6) says "read in … on the main processor" for each dictation written that way, to check it's quick enough on a phone. If the Neural Engine's copy fails, the main processor's carries on and the Neural Engine is tried again the next time the app opens.
 

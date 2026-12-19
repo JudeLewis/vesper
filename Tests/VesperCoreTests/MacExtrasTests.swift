@@ -97,6 +97,30 @@ struct PasteAgainTests {
     }
 }
 
+@Suite("3.2 Getting ready: the model downloaded once")
+struct ModelLoadTests {
+    /// A downloaded model is loaded from its files, so a load that fails never deletes them and
+    /// downloads 600 MB again (19 Dec 2026). Only the last try checks them and fetches any that
+    /// won't load; a model not all there is always downloaded.
+    @Test func aDownloadedModelIsLoadedFromItsFiles() {
+        #expect(ModelLoad.way(downloaded: true, lastTry: false) == .fromFiles)
+        #expect(ModelLoad.way(downloaded: true, lastTry: true) == .download)
+        #expect(ModelLoad.way(downloaded: false, lastTry: false) == .download)
+        #expect(ModelLoad.way(downloaded: false, lastTry: true) == .download)
+    }
+
+    /// The Mac tries once more after a short wait, and only that try checks the files. Not after a
+    /// load let go of on purpose, for another language.
+    @Test func theMacTriesOnceMore() {
+        #expect(!ModelLoad.isLastMacTry(0))
+        #expect(ModelLoad.isLastMacTry(1))
+        #expect(ModelLoad.macTriesAgain(after: 0, cancelled: false))
+        #expect(!ModelLoad.macTriesAgain(after: 0, cancelled: true))
+        #expect(!ModelLoad.macTriesAgain(after: 1, cancelled: false))
+        #expect(ModelLoad.macRetryWait <= .seconds(10))
+    }
+}
+
 @Suite("3.3 The microphone")
 struct MicChoiceTests {
     let builtIn = Microphone(uid: "built-in", name: "MacBook Air Microphone", isBuiltIn: true)
