@@ -375,10 +375,16 @@ final class PhoneVesper {
             await useStandIn(model, number)
         }
         Task {
+            // Only the last try may delete and fetch again files that won't load (SPEC.md 9.1).
+            let lastTry = AppGettingReady.isLastTry(attempt)
+            let downloaded = await Task.detached { model.isDownloaded }.value
             do {
                 do {
-                    try await transcriber.prepare(model)
-                } catch where model == .ultra && SpeechModel.tidy.isDownloaded && number == loadNumber {
+                    if lastTry, downloaded { trace("checking the model's files") }
+                    try await transcriber.prepare(model, lastTry: lastTry)
+                } catch where model == .ultra && (lastTry || !downloaded) && SpeechModel.tidy.isDownloaded
+                    && number == loadNumber {
+                    // Ultra that's there but won't load is tried again first, from its files.
                     try await transcriber.prepare(.tidy)
                     guard number == loadNumber else { return }
                     usingOldModel = true
@@ -474,7 +480,8 @@ final class PhoneVesper {
         neuralEngineReady = true
         listenForWords()
         // Ultra replaced Bark 3.0 Clean on the iPhone: its 400 MB would only sit there.
-        if model == .ultra, SpeechModel.ultra.isDownloaded { SpeechModel.tidy.removeDownload() }
+        // Not while it's the one in use, with Ultra's files there but not loading.
+        if model == .ultra, !usingOldModel, SpeechModel.ultra.isDownloaded { SpeechModel.tidy.removeDownload() }
         #if KEYBOARD_MIC
         defaults.set(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String, forKey: "modelReadyIn")
         shareModel()

@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let pill = Pill()
     private var flow = DictationFlow()
     private var loading: Loading = .loading { didSet { updateIcon() } }
+    /// Counts loads, so a try that's been overtaken by a newer load does nothing.
+    private var loadNumber = 0
     private var recorder: Recorder?
     private var levelTimer: Timer?
     private var limitTask: Task<Void, Never>?
@@ -1194,17 +1196,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Speech model
 
-    private func loadModel() {
+    private func loadModel() { loadModel(attempt: 0) }
+
+    /// A load that fails is tried once more (`ModelLoad`): only that try may delete and fetch again
+    /// files that won't load, so one bad moment never downloads the model again.
+    private func loadModel(attempt: Int) {
+        loadNumber += 1
+        let number = loadNumber
         loading = .loading
         let model = Settings.model
         Task {
             do {
-                try await transcriber.prepare(model)
+                try await transcriber.prepare(model, lastTry: ModelLoad.isLastMacTry(attempt))
                 log.notice("Speech model ready: \(model.rawValue, privacy: .public)")
-                if Settings.model == model { loading = .ready }
+                if Settings.model == model, number == loadNumber { loading = .ready }
             } catch {
                 log.error("Speech model failed to load: \(error.localizedDescription)")
-                if Settings.model == model { loading = .failed }
+                guard Settings.model == model, number == loadNumber else { return }
+                if ModelLoad.macTriesAgain(after: attempt, cancelled: error is CancellationError) {
+                    log.notice("Trying the speech model again")
+                    try? await Task.sleep(for: ModelLoad.macRetryWait)
+                    if Settings.model == model, number == loadNumber { loadModel(attempt: attempt + 1) }
+                    return
+                }
+                loading = .failed
             }
         }
     }

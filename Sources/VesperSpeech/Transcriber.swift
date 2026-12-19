@@ -13,7 +13,8 @@ public actor Transcriber {
 
     public init(folder: URL? = nil) { self.folder = folder }
 
-    private var loaded: (model: SpeechModel, task: Task<AsrManager, Error>)?
+    /// `checksFiles`: through FluidAudio's download, which checks the files (`ModelLoad`).
+    private var loaded: (model: SpeechModel, checksFiles: Bool, task: Task<AsrManager, Error>)?
     /// Whether `loaded` has finished: it's used from then on, and the stand-in let go.
     private var ready: SpeechModel?
     /// The model on the main processor, used while the Neural Engine's copy gets ready, which
@@ -32,8 +33,12 @@ public actor Transcriber {
     /// load is forgotten so the next call tries afresh. It reports no progress: FluidAudio
     /// counts each model file from 0 to 1 in turn, downloading and then loading, so its
     /// number jumps back and stands still while the model gets ready for the chip.
-    public func prepare(_ model: SpeechModel) async throws {
-        _ = try await manager(for: model)
+    ///
+    /// A downloaded model is loaded from its files. `lastTry` lets FluidAudio's download check them
+    /// first and fetch any that won't load: only once every other try has failed, as it deletes a
+    /// file that fails to load, good or not (`ModelLoad`, 19 Dec 2026).
+    public func prepare(_ model: SpeechModel, lastTry: Bool = false) async throws {
+        _ = try await manager(for: model, lastTry: lastTry)
     }
 
     /// Loads `model` on the main processor to use until `prepare` has finished. Only once it's
@@ -187,14 +192,23 @@ public actor Transcriber {
         return try await manager(for: model)
     }
 
-    private func manager(for model: SpeechModel) async throws -> AsrManager {
+    private func manager(for model: SpeechModel, lastTry: Bool = false) async throws -> AsrManager {
+        // A load from the files already under way (a dictation can start one) is waited for, and the
+        // files are checked only if it fails too. A failed load is forgotten, so this one starts afresh.
+        if lastTry, let running = loaded, running.model == model, !running.checksFiles {
+            do { return try await manager(for: model) } catch let error as CancellationError { throw error } catch {}
+        }
         if loaded?.model != model {
             ready = nil
             if standIn?.model != model { standIn = nil }
+            let checksFiles = folder == nil && ModelLoad.way(downloaded: model.isDownloaded, lastTry: lastTry) == .download
             // Loading from a folder is one long step, so it's kept off this actor.
             let task = Task.detached { [folder] in
                 let models = if let folder {
                     try AsrModels.loadLocal(from: model.folder(in: folder), version: model.version)
+                } else if !checksFiles {
+                    try AsrModels.loadLocal(
+                        from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version)
                 } else {
                     try await AsrModels.downloadAndLoad(version: model.version)
                 }
@@ -202,7 +216,7 @@ public actor Transcriber {
                 try await manager.loadModels(models)
                 return manager
             }
-            loaded = (model, task)
+            loaded = (model, checksFiles, task)
         }
         guard let task = loaded?.task else { throw CancellationError() }
         do {

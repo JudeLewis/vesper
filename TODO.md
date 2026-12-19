@@ -4,6 +4,7 @@ Live work only. Finished items move to archive/.
 
 ## Now
 
+- [ ] iPhone 1.2.1 (decided 19 Dec 2026): only the "Downloading the voice model" fix (SPEC.md 9.1, "Downloaded once") on top of 1.2, sent to Apple once 1.2 is out. Built 19 Dec 2026. Left: try it on a real iPhone, and read the trace for "checking the model's files" or "model didn't get ready" to confirm the cause.
 - [ ] Open-source release as Vesper (decided 30 Nov 2026: MIT, the maker's story on the front page, not the Mac App Store). Part 1 was done on 30 Nov 2026 (archive/2026-11-30-vesper.md) and the first download, 0.1, on 1 Dec 2026 (archive/2026-12-01-first-release.md). The README clip was added the same day. Part 2 (FluidAudio's showcase list, awesome lists, AlternativeTo, OpenAlternative, r/macapps, Show HN; Homebrew later) waits until the README and the download have had a final check.
 - [ ] iPhone: five ideas from the Wispr Flow study (docs/rivals.md), all picked on 7 Dec 2026, in this order:
   - [ ] A faster finish (archive/2026-12-07-iphone-smoother.md): check the times on a real iPhone.

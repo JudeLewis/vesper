@@ -92,6 +92,13 @@ struct AppGettingReadyTests {
         #expect(leftovers == ["Decoder.partial", "Decoder.partial.etag"])
     }
 
+    /// A downloaded model is loaded from its files, so a load that fails never deletes them and
+    /// downloads 600 MB again (19 Dec 2026). Only the try after the last wait checks them.
+    @Test func onlyTheLastTryChecksTheFiles() {
+        let tries = 0...AppGettingReady.retryWaits.count
+        #expect(tries.filter(AppGettingReady.isLastTry) == [AppGettingReady.retryWaits.count])
+    }
+
     /// A new copy shows the card on its very first open, so it mustn't say it's only after an update.
     @Test func theCardCoversTheFirstOpen() {
         #expect(AppGettingReady.explanation.contains("the first time"))
