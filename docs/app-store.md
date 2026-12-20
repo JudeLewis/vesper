@@ -80,6 +80,11 @@ Ready sooner, and a keyboard that's easier to type on.
 - Whisper, and Vesper notices: it makes your words louder by itself.
 - Send feedback, at the bottom of Settings.
 
+## What's New in 1.2.1
+
+The voice model downloads once.
+- Before, the app sometimes said "Downloading the voice model" again, even with nothing updated. Now Vesper loads the model from your phone, tries again if it isn't ready at first, and only downloads it again if its files really are damaged.
+
 ## TestFlight
 
 - **Beta app description:** the promotional text above, then "Please report problems at github.com/JudeLewis/vesper/issues."
