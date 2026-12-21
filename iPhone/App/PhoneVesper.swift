@@ -27,7 +27,17 @@ final class PhoneVesper {
     /// What getting ready is doing: downloading, counted from the files, or getting ready for the chip.
     private(set) var readyStage: AppGettingReady.Stage = .gettingReady
     /// Set while a download that stopped waits to be tried again.
-    @ObservationIgnored private var downloadRetrying = false
+    private(set) var downloadRetrying = false
+    /// The getting-ready card (SPEC.md 9.1): its bar, steps and time left, each second; nil for a
+    /// wait too short for a card.
+    private(set) var waitCard: ReadyWait.Card?
+    /// Whether this wait has had a download in it, for the card's steps.
+    @ObservationIgnored private var waitDownloads = false
+    @ObservationIgnored private var downloadSpeed = DownloadSpeed()
+    /// When tuning in began: the download done, or the wait begun with nothing to download.
+    @ObservationIgnored private var tuningSince: Date?
+    /// Whether this wait needed another try, so its time isn't kept as the time tuning in takes.
+    @ObservationIgnored private var waitRetried = false
     /// Whether the Neural Engine's copy is ready, not only the main processor's (SPEC.md 9.1).
     @ObservationIgnored private var neuralEngineReady = false
     private(set) var modelProblem: String?
@@ -397,6 +407,13 @@ final class PhoneVesper {
         if attempt == 0 {
             preparingSince = .now
             readyStage = .gettingReady
+            waitCard = nil
+            waitDownloads = false
+            downloadSpeed = DownloadSpeed()
+            tuningSince = nil
+            waitRetried = false
+        } else {
+            waitRetried = true
         }
         modelProblem = nil
         downloadRetrying = false
@@ -454,6 +471,7 @@ final class PhoneVesper {
                 }
                 preparing = nil
                 modelProblem = AppGettingReady.problem(downloaded: downloaded)
+                waitCard = nil
                 trace("model failed")
             }
             publish()
@@ -489,6 +507,7 @@ final class PhoneVesper {
                 }
                 preparing = nil
                 modelProblem = AppGettingReady.problem(downloaded: downloaded)
+                waitCard = nil
                 trace("Hebrew model failed: \(error.localizedDescription)")
             }
             publish()
@@ -500,6 +519,7 @@ final class PhoneVesper {
             while number == loadNumber, preparing != nil {
                 let done = hebrew.isDownloaded ? nil : hebrew.downloaded
                 readyStage = AppGettingReady.stage(downloaded: done, of: HebrewModel.size, retrying: downloadRetrying)
+                updateWait(downloaded: done, total: HebrewModel.size)
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -512,8 +532,55 @@ final class PhoneVesper {
                 let done = await Task.detached { model.downloaded }.value
                 guard number == loadNumber else { return }
                 readyStage = AppGettingReady.stage(downloaded: done, of: model.downloadSize, retrying: downloadRetrying)
+                updateWait(downloaded: done, total: model.downloadSize)
                 try? await Task.sleep(for: .seconds(1))
             }
+        }
+    }
+
+    /// The card's bar, steps and time left, from the bytes on the phone (nil once every file is
+    /// there) and how long tuning in took last time. No card for the first second: a normal open
+    /// takes half a second.
+    private func updateWait(downloaded: Int64?, total: Int64) {
+        let now = Date.now
+        // Once tuning in, it stays tuning in, even if the last try fetches a file again.
+        let downloaded = tuningSince == nil ? downloaded : nil
+        if let downloaded {
+            waitDownloads = true
+            downloadSpeed.add(downloaded, at: now.timeIntervalSinceReferenceDate)
+        } else if tuningSince == nil {
+            tuningSince = now
+        }
+        guard let since = preparingSince, now.timeIntervalSince(since) >= ReadyWait.cardAfter else { return }
+        let card = ReadyWait.card(
+            downloads: waitDownloads, downloaded: downloaded, total: total, bytesPerSecond: downloadSpeed.bytesPerSecond,
+            tuningIn: tuningSince.map { now.timeIntervalSince($0) } ?? 0,
+            expected: ReadyWait.expected(last: defaults.object(forKey: tuningKey) as? Double))
+        waitCard = ReadyWait.onward(card, after: waitCard)
+    }
+
+    /// How long tuning in took last time, kept apart for Hebrew's own model, which has no stand-in.
+    private var tuningKey: String { language.isHebrew ? "tuningSecondsHebrew" : "tuningSeconds" }
+
+    /// Once it's ready: remembers how long tuning in took, for next time's time left, and after a
+    /// wait of some seconds says Ready for a moment, with a sound and a tap, so nobody has to watch.
+    private func finishWait() {
+        let now = Date.now
+        if let tuningSince, !waitRetried, now.timeIntervalSince(tuningSince) >= ReadyWait.cardAfter {
+            defaults.set(now.timeIntervalSince(tuningSince), forKey: tuningKey)
+        }
+        tuningSince = nil
+        guard let card = waitCard, let since = preparingSince, now.timeIntervalSince(since) >= ReadyWait.soundAfter else {
+            waitCard = nil
+            return
+        }
+        waitCard = ReadyWait.readyCard(downloads: card.steps.count == 3)
+        if makesSounds { Sounds.play(.ready) }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        let shown = waitCard
+        Task {
+            try? await Task.sleep(for: ReadyWait.readyFor)
+            if waitCard == shown { waitCard = nil }
         }
     }
 
@@ -540,6 +607,7 @@ final class PhoneVesper {
 
     private func modelReady() {
         if let since = preparingSince { trace("model took \(Int(Date.now.timeIntervalSince(since))) seconds") }
+        if preparing != nil { finishWait() } else { waitCard = nil }
         preparing = nil
         preparingSince = nil
         modelProblem = nil

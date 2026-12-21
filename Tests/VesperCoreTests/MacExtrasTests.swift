@@ -101,12 +101,13 @@ struct PasteAgainTests {
 struct ModelLoadTests {
     /// A downloaded model is loaded from its files, so a load that fails never deletes them and
     /// downloads 600 MB again (19 Dec 2026). Only the last try checks them and fetches any that
-    /// won't load; a model not all there is always downloaded.
+    /// won't load; a model not all there has only its missing files downloaded.
     @Test func aDownloadedModelIsLoadedFromItsFiles() {
         #expect(ModelLoad.way(downloaded: true, lastTry: false) == .fromFiles)
-        #expect(ModelLoad.way(downloaded: true, lastTry: true) == .download)
-        #expect(ModelLoad.way(downloaded: false, lastTry: false) == .download)
-        #expect(ModelLoad.way(downloaded: false, lastTry: true) == .download)
+        #expect(ModelLoad.way(downloaded: true, lastTry: true) == .repair)
+        // Not all there: only the missing files are downloaded, and none deleted (21 Dec 2026).
+        #expect(ModelLoad.way(downloaded: false, lastTry: false) == .fetch)
+        #expect(ModelLoad.way(downloaded: false, lastTry: true) == .fetch)
     }
 
     /// The Mac tries once more after a short wait, and only that try checks the files. Not after a

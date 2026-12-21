@@ -39,7 +39,7 @@ struct AppGettingReadyTests {
     @Test func gettingReadyNeitherClaimsADownloadNorShowsANumber() {
         let stage = AppGettingReady.stage(downloaded: nil, of: 632_314_500)
         #expect(stage == .gettingReady)
-        for line in [HomePage.status(problem: false, gettingReady: true), AppGettingReady.title(stage), AppGettingReady.line(stage)] {
+        for line in [HomePage.status(problem: false, gettingReady: true), AppGettingReady.title(stage), ReadyWait.why(.tuneIn, retrying: false)] {
             #expect(!line.localizedCaseInsensitiveContains("download"))
             #expect(!line.contains("%"))
         }
@@ -56,8 +56,8 @@ struct AppGettingReadyTests {
         #expect(AppGettingReady.stage(downloaded: 5, of: 0) == .downloading(percent: 0, retrying: false))
         let downloading = AppGettingReady.stage(downloaded: 10, of: 100)
         #expect(AppGettingReady.title(downloading) == "Downloading the voice model")
-        #expect(AppGettingReady.line(downloading).contains("Wi-Fi"))
-        #expect(AppGettingReady.line(.downloading(percent: 91, retrying: true)).contains("Trying again"))
+        #expect(ReadyWait.why(.download, retrying: false).contains("Wi-Fi"))
+        #expect(ReadyWait.why(.download, retrying: true).contains("Trying again"))
         #expect(HomePage.status(problem: false, gettingReady: true, downloading: true) == "Downloading")
         #expect(HomePage.status(problem: true, gettingReady: true, downloading: true) == "Needs a hand")
         #expect(HomePage.status(problem: false, gettingReady: false, downloading: true) == "Ready")
@@ -101,13 +101,115 @@ struct AppGettingReadyTests {
 
     /// A new copy shows the card on its very first open, so it mustn't say it's only after an update.
     @Test func theCardCoversTheFirstOpen() {
-        #expect(AppGettingReady.explanation.contains("the first time"))
+        #expect(ReadyWait.why(.tuneIn, retrying: false).contains("the first time"))
     }
 
     /// The card and the keyboard say to wait until it says Ready; with the keyboard's session
     /// on, the line must still say the mic is ready.
     @Test func withTheKeyboardOnItStillSaysReady() {
         for ready in MicReady.allCases { #expect(ready.homeLine.hasPrefix("Mic ready")) }
+    }
+}
+
+@Suite("9.1 The Vesper app: waiting for the voice model")
+struct ReadyWaitTests {
+    /// One bar for the whole wait: the download, then tuning in, and full only once it's ready.
+    /// It never goes back, and never sits at 99% (21 Dec 2026: the old card did, for minutes).
+    @Test func theBarKeepsGoingAndNeverGoesBack() {
+        let total: Int64 = 632_314_500
+        var last = -1.0
+        // Downloading, then tuning in for a minute, taking longer than expected.
+        for bytes in stride(from: Int64(0), through: total, by: Int(total / 20)) {
+            let card = ReadyWait.card(downloads: true, downloaded: bytes, total: total, bytesPerSecond: 5_000_000, tuningIn: 0, expected: 20)
+            #expect(card.fraction >= last)
+            #expect(card.fraction <= ReadyWait.downloadShare)
+            last = card.fraction
+        }
+        for second in stride(from: 0.0, through: 60, by: 1) {
+            let card = ReadyWait.card(downloads: true, downloaded: nil, total: total, bytesPerSecond: nil, tuningIn: second, expected: 20)
+            #expect(card.fraction >= last, "never back, at \(second) seconds")
+            #expect(card.fraction < 1, "never full before it's ready")
+            last = card.fraction
+        }
+        // Still moving well past the time expected.
+        #expect(ReadyWait.tuneInFraction(60, expected: 20) > ReadyWait.tuneInFraction(50, expected: 20))
+        #expect(ReadyWait.tuneInFraction(20, expected: 20) == 0.9)
+        #expect(ReadyWait.readyCard(downloads: true).fraction == 1)
+        // Never behind what was shown before.
+        let ahead = ReadyWait.card(downloads: true, downloaded: nil, total: total, bytesPerSecond: nil, tuningIn: 30, expected: 20)
+        let behind = ReadyWait.card(downloads: true, downloaded: 100, total: total, bytesPerSecond: nil, tuningIn: 0, expected: 20)
+        #expect(ReadyWait.onward(behind, after: ahead).fraction == ahead.fraction)
+        #expect(ReadyWait.onward(ahead, after: behind).fraction == ahead.fraction)
+        #expect(ReadyWait.readyCard(downloads: true).timeLeft == "Ready")
+        // Without a download, tuning in has the whole bar.
+        #expect(ReadyWait.fraction(step: .tuneIn, downloads: false, downloaded: 0, tuningIn: 10, expected: 20) == 0.45)
+    }
+
+    /// The time left errs long, so it's done early: rounded up, and tuning in expected to take half
+    /// as long again as last time.
+    @Test func theTimeLeftErrsLong() {
+        #expect(ReadyWait.expected(last: nil) == 20)
+        #expect(ReadyWait.expected(last: 12) == 18)
+        #expect(ReadyWait.expected(last: 2) == 10, "never under 10 seconds")
+        #expect(ReadyWait.timeLeft(nil, step: .download, tuningIn: 0, expected: 20) == "Working out how long\u{2026}")
+        #expect(ReadyWait.timeLeft(45, step: .download, tuningIn: 0, expected: 20) == "Less than a minute left")
+        #expect(ReadyWait.timeLeft(61, step: .download, tuningIn: 0, expected: 20) == "About 2 minutes left")
+        #expect(ReadyWait.timeLeft(60, step: .download, tuningIn: 0, expected: 20) == "About a minute left")
+        // 300 MB left at 2 MB a second, then 20 seconds tuning in: 170 seconds, so 3 minutes.
+        let card = ReadyWait.card(downloads: true, downloaded: 332_314_500, total: 632_314_500, bytesPerSecond: 2_000_000, tuningIn: 0, expected: 20)
+        #expect(card.timeLeft == "About 3 minutes left")
+        // Tuning in: almost ready near the end, and honest once it's taking much longer.
+        #expect(ReadyWait.timeLeft(ReadyWait.secondsLeft(step: .tuneIn, remaining: 0, bytesPerSecond: nil, tuningIn: 10, expected: 20), step: .tuneIn, tuningIn: 10, expected: 20) == "Almost ready")
+        #expect(ReadyWait.timeLeft(-5, step: .tuneIn, tuningIn: 25, expected: 20) == "Almost ready")
+        #expect(ReadyWait.timeLeft(-25, step: .tuneIn, tuningIn: 45, expected: 20) == "Taking longer than usual")
+        // Not "Almost ready" for minutes when a long wait is expected.
+        #expect(ReadyWait.timeLeft(-20, step: .tuneIn, tuningIn: 200, expected: 180) == "Taking longer than usual")
+        #expect(ReadyWait.timeLeft(0, step: .ready, tuningIn: 0, expected: 20) == "Ready")
+    }
+
+    /// The speed is smoothed, and isn't trusted until it has looked a few times.
+    @Test func theSpeedIsSmoothed() {
+        var speed = DownloadSpeed()
+        speed.add(0, at: 0)
+        speed.add(2_000_000, at: 1)
+        speed.add(4_000_000, at: 2)
+        #expect(speed.bytesPerSecond == nil, "too soon to tell")
+        speed.add(6_000_000, at: 3)
+        #expect(speed.bytesPerSecond == 2_000_000)
+        // One slow second moves it only a little.
+        speed.add(6_000_000, at: 4)
+        let slowed = try? #require(speed.bytesPerSecond)
+        #expect((slowed ?? 0) > 1_500_000)
+        // Going back (a file put right) counts as nothing, not less than nothing.
+        speed.add(1_000_000, at: 5)
+        #expect((speed.bytesPerSecond ?? -1) >= 0)
+        // The seconds before the first bytes, while the file list is fetched, don't count.
+        var late = DownloadSpeed()
+        late.add(0, at: 0)
+        late.add(0, at: 1)
+        late.add(5_000_000, at: 2)
+        late.add(10_000_000, at: 3)
+        late.add(15_000_000, at: 4)
+        #expect(late.bytesPerSecond == 5_000_000)
+    }
+
+    /// The steps are ticked off, with no download step when there's nothing to download, and each
+    /// step says why it's waiting.
+    @Test func theStepsSayWhereItIsAndWhy() {
+        #expect(ReadyWait.steps(downloads: true, step: .download).map(\.mark) == [.now, .toCome, .toCome])
+        #expect(ReadyWait.steps(downloads: true, step: .tuneIn).map(\.mark) == [.done, .now, .toCome])
+        #expect(ReadyWait.steps(downloads: true, step: .ready).map(\.mark) == [.done, .done, .done])
+        #expect(ReadyWait.steps(downloads: false, step: .tuneIn).map(\.name) == ["Tune in", "Ready"])
+        #expect(ReadyWait.why(.download, retrying: false).contains("600 MB"))
+        #expect(ReadyWait.why(.download, retrying: false, megabytes: 900).contains("900 MB"))
+        #expect(ReadyWait.why(.download, retrying: true).contains("Trying again"))
+        #expect(ReadyWait.why(.tuneIn, retrying: false).contains("the first time and after updates"))
+        for step in [ReadyWait.Step.download, .tuneIn, .ready] {
+            #expect(!ReadyWait.why(step, retrying: false).contains("\u{2014}"))
+        }
+        // No card for a normal open, and no sound for a short wait.
+        #expect(ReadyWait.cardAfter >= 1)
+        #expect(ReadyWait.soundAfter > ReadyWait.cardAfter)
     }
 }
 

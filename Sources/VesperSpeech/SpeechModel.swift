@@ -36,6 +36,25 @@ public enum SpeechModel: String, CaseIterable, Sendable {
         keepsFillers ? Tidy.withoutFillers(text, in: language) : text
     }
 
+    /// Where FluidAudio publishes this model.
+    var repo: Repo {
+        switch self {
+        case .tidy: .bark3Clean
+        case .exact: .bark3
+        case .ultra: .parakeetUltra
+        }
+    }
+
+    /// Downloads the files that aren't here yet, into `parent` (FluidAudio's own Models folder unless
+    /// told otherwise), and nothing else: unlike FluidAudio's `downloadAndLoad`, it doesn't get each
+    /// part ready for the chip as it goes, which held the card at 99% for minutes, nor delete a file
+    /// that won't load (SPEC.md 9.1, 21 Dec 2026). FluidAudio does start the folder afresh if a new
+    /// version of it pins the model to another revision.
+    public func fetch(into parent: URL? = nil) async throws {
+        let parent = parent ?? AsrModels.defaultCacheDirectory(for: version).deletingLastPathComponent()
+        try await ModelHub.download(repo, to: parent)
+    }
+
     /// Takes this model off this device again, to give back the space.
     public func removeDownload() {
         try? FileManager.default.removeItem(at: AsrModels.defaultCacheDirectory(for: version))

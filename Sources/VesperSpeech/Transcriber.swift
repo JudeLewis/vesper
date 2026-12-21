@@ -43,9 +43,10 @@ public actor Transcriber {
     /// counts each model file from 0 to 1 in turn, downloading and then loading, so its
     /// number jumps back and stands still while the model gets ready for the chip.
     ///
-    /// A downloaded model is loaded from its files. `lastTry` lets FluidAudio's download check them
-    /// first and fetch any that won't load: only once every other try has failed, as it deletes a
-    /// file that fails to load, good or not (`ModelLoad`, 19 Dec 2026).
+    /// A downloaded model is loaded from its files; one that isn't has its missing files downloaded
+    /// first. `lastTry` lets FluidAudio's download check them and fetch any that won't load: only
+    /// once every other try has failed, as it deletes a file that fails to load, good or not
+    /// (`ModelLoad`, 19 Dec 2026).
     public func prepare(_ model: SpeechModel, lastTry: Bool = false) async throws {
         _ = try await manager(for: model, lastTry: lastTry)
     }
@@ -210,16 +211,24 @@ public actor Transcriber {
         if loaded?.model != model {
             ready = nil
             if standIn?.model != model { standIn = nil }
-            let checksFiles = folder == nil && ModelLoad.way(downloaded: model.isDownloaded, lastTry: lastTry) == .download
+            let way = ModelLoad.way(downloaded: model.isDownloaded, lastTry: lastTry)
+            let checksFiles = folder == nil && way == .repair
             // Loading from a folder is one long step, so it's kept off this actor.
             let task = Task.detached { [folder] in
-                let models = if let folder {
-                    try AsrModels.loadLocal(from: model.folder(in: folder), version: model.version)
-                } else if !checksFiles {
-                    try AsrModels.loadLocal(
-                        from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version)
+                let models: AsrModels
+                if let folder {
+                    models = try AsrModels.loadLocal(from: model.folder(in: folder), version: model.version)
+                } else if checksFiles {
+                    models = try await AsrModels.downloadAndLoad(version: model.version)
                 } else {
-                    try await AsrModels.downloadAndLoad(version: model.version)
+                    if way == .fetch { try await model.fetch() }
+                    do {
+                        models = try AsrModels.loadLocal(
+                            from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version)
+                    } catch where way == .fetch && lastTry {
+                        // Fetched on the last try and still won't load: a file may be damaged.
+                        models = try await AsrModels.downloadAndLoad(version: model.version)
+                    }
                 }
                 let manager = AsrManager(config: .default)
                 try await manager.loadModels(models)

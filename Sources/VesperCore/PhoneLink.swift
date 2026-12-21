@@ -233,14 +233,9 @@ public enum KeyboardState: Equatable, Sendable {
     case writing(preparing: Int?)
 }
 
-/// The Vesper app's words while the speech model gets ready (SPEC.md 9.1). The card is seen on
-/// the very first open as well as after an update, and after an update nothing downloads, so
-/// it says neither "only after an update" nor "downloading". No number either: the speech
-/// library counts each model file from 0 to 1 in turn, so its own jumps back.
+/// The Vesper app while the speech model gets ready (SPEC.md 9.1): the card's title, retries and
+/// problems. The card's bar, steps and other words are `ReadyWait`'s.
 public enum AppGettingReady {
-    public static let explanation =
-        "A few minutes the first time and after updates. Keep this screen open."
-
     /// What the card on Home says (17 Dec 2026): a download, counted from the files on the phone
     /// (not the speech library's own number, which jumps back), or getting ready for the chip.
     public enum Stage: Equatable, Sendable {
@@ -260,15 +255,6 @@ public enum AppGettingReady {
         switch stage {
         case .downloading: "Downloading the voice model"
         case .gettingReady: "Tuning in"
-        }
-    }
-
-    /// `megabytes`: Ultra's 600, or Hebrew's own model's 900 (SPEC.md 4.14).
-    public static func line(_ stage: Stage, megabytes: Int = 600) -> String {
-        switch stage {
-        case .downloading(_, retrying: true): "The download paused. Trying again\u{2026}"
-        case .downloading: "Once, about \(megabytes) MB. Wi-Fi is best. Keep this screen open."
-        case .gettingReady: explanation
         }
     }
 

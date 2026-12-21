@@ -38,6 +38,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | see what Vesper reads before the cursor | `.build/debug/Vesper --before` (click into a text box within 2 seconds; prints the app, the text and whether it's mid-sentence) |
 | measure the iPhone keyboard | `./scripts/keyboard-bench.sh` (pretend typists on 2,000 real sentences, and 5,427 real swipes; downloads 330 MB to a temporary folder) |
 | try the faster finish on a recording | `.build/debug/Vesper --ahead file.wav [--exact or --ultra]` (plays it at its own speed, reading along as the iPhone does, then times the wait at the end both ways) |
+| download a speech model as the iPhone does | `.build/debug/Vesper --fetch folder [--ultra or --exact] [file.wav]` (only the files, into a folder of its own, then loads it and writes the recording; delete the folder after) |
 | try spoken edits on any text | `.build/debug/Vesper --edit "Hi Sam, lunch on Monday? No, start again. Hi Sam, lunch on Friday?"` or `--edit-file lines.txt` (what Vesper would ask, and the text after a yes) |
 | try the on-device AI | `.build/debug/Vesper --rewrite "make this friendlier" "Send me the report."` or `--fix "Monday, no wait, I mean Tuesday."` |
 | install and run | `./scripts/install.sh` (build, wrap as Vesper.app, sign, put in /Applications and open; or on another Mac named in scripts/install-target) |
@@ -109,7 +110,8 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   CursorMoves.swift        iPhone keyboard: where the cursor goes as held space moves
   Feedback.swift           Send feedback, Mac and iPhone: the form's link, and the Mac's details for it
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
-  ModelFiles.swift         iPhone: how much of the speech model has downloaded, and what a stopped download leaves
+  ModelFiles.swift         How much of the speech model has downloaded, what a stopped download leaves, and how it's loaded (ModelLoad)
+  ReadyWait.swift          iPhone: the card while the voice model downloads and tunes in: its bar, steps and time left
   Unsent.swift             iPhone: Try again, a dictation that didn't come through kept for a day
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, WhisperKit, the microphone or Apple Intelligence
   Transcriber.swift        Loading the Parakeet model and transcribing

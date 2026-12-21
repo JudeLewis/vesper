@@ -47,7 +47,8 @@ public enum Listening {
     }
 
     /// Each is a sound file of that name.
-    public enum Sound: String, CaseIterable, Sendable { case start, stop }
+    /// `ready`: once the voice model is ready after a wait of some seconds (SPEC.md 9.1).
+    public enum Sound: String, CaseIterable, Sendable { case start, stop, ready }
 
     /// The sound for a change. `was` is nil when the keyboard has only just come up, so whatever
     /// it finds isn't news. Nothing for a recording thrown away.

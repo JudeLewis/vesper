@@ -25,20 +25,23 @@ public enum ModelFiles {
     }
 }
 
-/// How a speech model is loaded (SPEC.md 3.2 and 9.1): straight from its files, or through
-/// FluidAudio's download, which deletes any file that fails to load and fetches it again.
+/// How a speech model is loaded (SPEC.md 3.2 and 9.1).
 public enum ModelLoad: Equatable, Sendable {
     /// From the files already on this device. A load that fails leaves them as they are.
     case fromFiles
-    /// FluidAudio's download, then its load.
-    case download
+    /// The files that aren't here yet are downloaded, and nothing else, then it's loaded from them.
+    case fetch
+    /// FluidAudio's `downloadAndLoad`, which deletes any file that fails to load and fetches it again.
+    case repair
 
     /// From the files once they're all there, except on the last try. A load that failed once on
     /// a busy iPhone made FluidAudio delete good files and download 600 MB again, so the card said
     /// "Downloading the voice model" every so often (19 Dec 2026). Only if every try fails may the
-    /// files be damaged, so only then are they checked and fetched again.
+    /// files be damaged, so only then are they checked and fetched again. A model not all there is
+    /// fetched: FluidAudio's own download got each part ready for the chip as it went, which held
+    /// the card at 99% for minutes, and deleted any part that failed (21 Dec 2026).
     public static func way(downloaded: Bool, lastTry: Bool) -> ModelLoad {
-        downloaded && !lastTry ? .fromFiles : .download
+        downloaded ? (lastTry ? .repair : .fromFiles) : .fetch
     }
 
     /// The Mac's tries before it says loading failed: the second checks the files (`way`).

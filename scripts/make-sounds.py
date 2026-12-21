@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Makes the iPhone's sounds as listening starts and stops: two soft notes, going up or down.
-Writes iPhone/Shared/start.wav and stop.wav. Run from anywhere: ./scripts/make-sounds.py"""
+"""Makes the iPhone's sounds as listening starts and stops: two soft notes, going up or down; and
+three going up once the voice model is ready after a wait.
+Writes iPhone/Shared/start.wav, stop.wav and ready.wav. Run from anywhere: ./scripts/make-sounds.py"""
 import math, pathlib, struct, wave
 
 RATE = 44_100
@@ -18,7 +19,7 @@ def note(pitch, start, samples, loud):
 
 
 def sound(name, pitches):
-    samples = [0.0] * int(0.4 * RATE)
+    samples = [0.0] * int((0.25 + 0.075 * len(pitches)) * RATE)
     for index, pitch in enumerate(pitches):
         note(pitch, index * 0.075, samples, 0.22)
     # To nothing by the end, so it doesn't click.
@@ -34,3 +35,4 @@ def sound(name, pitches):
 
 sound("start", [587.33, 880.0])  # D, then A
 sound("stop", [880.0, 587.33])
+sound("ready", [587.33, 739.99, 880.0])  # D, F sharp, A: done

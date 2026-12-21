@@ -122,8 +122,8 @@ struct HomeView: View {
                 link(card.button) { firstRun.carryOn() }
             }
         }
-        if let since = vesper.preparingSince, vesper.preparing != nil {
-            GettingReady(since: since, stage: vesper.readyStage, megabytes: vesper.downloadMegabytes, fromKeyboard: vesper.openedFromKeyboard)
+        if let card = vesper.waitCard, vesper.preparing != nil || card.step == .ready {
+            GettingReady(card: card, retrying: vesper.downloadRetrying, megabytes: vesper.downloadMegabytes, fromKeyboard: vesper.openedFromKeyboard)
         } else if vesper.openedFromKeyboard, vesper.sessionOn {
             Card {
                 Label("You\u{2019}re live. Tap \u{25C0} at the top left to jump back.", systemImage: "arrow.uturn.backward.circle.fill")
@@ -396,39 +396,41 @@ private struct RecentCard: View {
     }
 }
 
-/// The card shown while the speech model downloads, or gets ready for this iPhone, which takes
-/// minutes the first time and after every update (SPEC.md 9.1).
+/// The card shown while the speech model downloads and tunes in (SPEC.md 9.1, 21 Dec 2026): one bar
+/// for the whole wait that never stands still, the steps ticked off, the time left, and why.
 private struct GettingReady: View {
-    let since: Date
-    let stage: AppGettingReady.Stage
+    let card: ReadyWait.Card
+    let retrying: Bool
     let megabytes: Int
     let fromKeyboard: Bool
 
     var body: some View {
         Card {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    ProgressView()
-                    Text(AppGettingReady.title(stage)).font(.headline)
-                    Spacer()
-                    if case .downloading(let percent, _) = stage {
-                        Text("\(percent)%")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(Look.soft)
+                    if card.step == .ready {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Look.on)
                     } else {
-                        TimelineView(.periodic(from: since, by: 1)) { context in
-                            let seconds = max(0, Int(context.date.timeIntervalSince(since)))
-                            Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(Look.soft)
-                        }
+                        ProgressView()
+                    }
+                    Text(title).font(.headline)
+                    Spacer()
+                }
+                Bar(fraction: card.fraction)
+                Text(card.timeLeft)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(Look.on)
+                    .contentTransition(.numericText())
+                HStack(spacing: 14) {
+                    ForEach(Array(card.steps.enumerated()), id: \.offset) { _, step in
+                        Label(step.name, systemImage: symbol(step.mark))
+                            .font(.footnote.weight(step.mark == .now ? .semibold : .regular))
+                            .foregroundStyle(step.mark == .toCome ? Look.soft : step.mark == .done ? Look.on : Look.ink)
                     }
                 }
-                if case .downloading(let percent, _) = stage {
-                    ProgressView(value: Double(percent), total: 100).tint(Look.on)
-                }
-                Text(AppGettingReady.line(stage, megabytes: megabytes))
+                Text(ReadyWait.why(card.step, retrying: retrying, megabytes: megabytes))
                     .font(.subheadline)
+                    .foregroundStyle(Look.soft)
                 if fromKeyboard {
                     Text("When it says Ready, tap \u{25C0} at the top left.")
                         .font(.subheadline.weight(.semibold))
@@ -437,5 +439,42 @@ private struct GettingReady: View {
             }
             .row()
         }
+        .animation(.easeInOut(duration: 0.3), value: card.step)
+    }
+
+    private var title: String {
+        switch card.step {
+        case .download: AppGettingReady.title(.downloading(percent: 0, retrying: retrying))
+        case .tuneIn: AppGettingReady.title(.gettingReady)
+        case .ready: "Ready"
+        }
+    }
+
+    private func symbol(_ mark: ReadyWait.Mark) -> String {
+        switch mark {
+        case .done: "checkmark.circle.fill"
+        case .now: "circle.dotted"
+        case .toCome: "circle"
+        }
+    }
+}
+
+/// The card's bar. It glides to each new place over the second until the next, so it never stands still.
+private struct Bar: View {
+    let fraction: Double
+
+    var body: some View {
+        GeometryReader { space in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Look.line)
+                Capsule().fill(Look.sun)
+                    .frame(width: max(8, space.size.width * min(1, max(0, fraction))))
+            }
+        }
+        .frame(height: 8)
+        .animation(.linear(duration: 1), value: fraction)
+        .accessibilityElement()
+        .accessibilityLabel("Getting ready")
+        .accessibilityValue("\(Int(fraction * 100)) percent")
     }
 }

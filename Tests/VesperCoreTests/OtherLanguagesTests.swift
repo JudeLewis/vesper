@@ -100,9 +100,8 @@ struct OtherLanguagesTests {
     }
 
     @Test func theCardSaysHowBigTheDownloadIs() {
-        let stage = AppGettingReady.Stage.downloading(percent: 10, retrying: false)
-        #expect(AppGettingReady.line(stage).contains("600 MB"))
-        #expect(AppGettingReady.line(stage, megabytes: 900).contains("900 MB"))
+        #expect(ReadyWait.why(.download, retrying: false).contains("600 MB"))
+        #expect(ReadyWait.why(.download, retrying: false, megabytes: 900).contains("900 MB"))
     }
 
     @Test func englishIsNamedWithUKOrUS() {

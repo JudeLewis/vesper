@@ -189,6 +189,35 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
     dispatchMain()
 }
 
+// Test mode for downloading a speech model as the iPhone does (SPEC.md 9.1): only the files, then
+// loaded from them. Into a folder of its own, so the Mac's copy isn't touched.
+//   Vesper --fetch folder [--exact | --ultra] [recording.wav]
+if let index = CommandLine.arguments.firstIndex(of: "--fetch"), index + 1 < CommandLine.arguments.count {
+    let folder = URL(fileURLWithPath: CommandLine.arguments[index + 1], isDirectory: true)
+    let model = CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy
+    let recording = CommandLine.arguments.first { $0.hasSuffix(".wav") }
+    Task {
+        do {
+            let began = Date.now
+            try await model.fetch(into: folder)
+            print(String(format: "Downloaded in %.0f s: %@", Date.now.timeIntervalSince(began), model.isCopied(to: folder) ? "all there" : "NOT all there"))
+            let transcriber = Transcriber(folder: folder)
+            let loading = Date.now
+            try await transcriber.prepare(model)
+            print(String(format: "Loaded in %.1f s", Date.now.timeIntervalSince(loading)))
+            if let recording {
+                let samples = try Transcriber.samples(fromFile: URL(fileURLWithPath: recording))
+                print("Heard: " + (try await transcriber.transcribe(samples, sampleRate: 16_000, model: model)))
+            }
+            exit(0)
+        } catch {
+            print("Failed: \(error.localizedDescription)")
+            exit(1)
+        }
+    }
+    dispatchMain()
+}
+
 // Test mode for a faster finish (SPEC.md 4.11): plays a recording at the speed it was made, reading and
 // tidying along as the iPhone does, then says how long the end took beside doing it all at the end.
 //   Vesper --ahead recording.wav [--exact | --ultra] [--language fr]
