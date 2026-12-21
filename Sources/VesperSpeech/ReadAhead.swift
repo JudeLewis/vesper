@@ -29,21 +29,25 @@ public final class ReadAhead {
     private var reading: Task<String?, Never>?
     private var tidying: Task<Void, Never>?
 
-    /// `fix` and `tidy` say which of the AI's two steps are on.
+    /// `fix` and `tidy` say which of the AI's two steps are on, and `language` which language it's
+    /// asked about (SPEC.md 4.14): with more than one spoken, the steps are off here and each part
+    /// is asked about at the end, in `write`.
     public init(
-        fix: Bool, tidy: Bool, british: Bool, before: String?, triggers: [String], protected: [String], write: @escaping Write
+        fix: Bool, tidy: Bool, british: Bool, before: String?, triggers: [String], protected: [String],
+        language: DictationLanguage = .english, write: @escaping Write
     ) {
         self.write = write
         ahead = TidyAhead(
             fix: { text, _ in
                 guard fix else { return nil }
-                return try await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers)
+                return try await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers, language: language)
             },
             tidy: { text, first in
                 guard tidy else { return nil }
-                let answer = try await OnDeviceAI.tidy(text, keeping: protected, british: british, before: first ? before : nil)
+                let answer = try await OnDeviceAI.tidy(
+                    text, keeping: protected, british: british, before: first ? before : nil, language: language)
                 // The next question's session, ready before it's needed: a new one is 0.25 seconds slower.
-                OnDeviceAI.warmUpTidy(british: british)
+                OnDeviceAI.warmUpTidy(british: british, language: language)
                 return answer
             },
             trouble: { error in

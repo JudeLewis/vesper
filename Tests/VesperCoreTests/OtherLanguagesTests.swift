@@ -128,14 +128,15 @@ struct OtherLanguagesTests {
     }
 
     @Test func feedbackSaysTheLanguage() {
-        let lines = { (language: DictationLanguage) in
+        let lines = { (languages: SpokenLanguages) in
             Feedback.details(
                 app: "0.4", system: "macOS", version: "27.2", model: "Mac16,10", ai: .on, speech: "Ultra (ultra)", aiTidy: false,
-                british: true, language: language
+                british: true, languages: languages
             ).map { "\($0.0): \($0.1)" }
         }
         #expect(!lines(.english).contains { $0.hasPrefix("Language") })
-        #expect(lines(german).last == "Language: German")
+        #expect(lines(SpokenLanguages([german])).last == "Languages: German")
+        #expect(lines(SpokenLanguages([german, .english])).last == "Languages: English, German")
     }
 
     @Test func theEnglishRulesWouldHarmThese() {

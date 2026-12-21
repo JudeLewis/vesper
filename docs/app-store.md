@@ -85,6 +85,17 @@ Ready sooner, and a keyboard that's easier to type on.
 The voice model downloads once.
 - Before, the app sometimes said "Downloading the voice model" again, even with nothing updated. Now Vesper loads the model from your phone, tries again if it isn't ready at first, and only downloads it again if its files really are damaged.
 
+## What's New in 1.3
+
+Speak in your own languages, and a calmer wait.
+- Tick the languages you speak in Settings, Languages. Vesper hears which one you're using, sentence by sentence, even several in one go.
+- Apple Intelligence tidies French, German, Spanish, Italian, Portuguese, Dutch, Swedish and Danish too.
+- Hebrew, with a voice model of its own.
+- Emails laid out and tones in every language.
+- Say "delete all that, start again" while dictating, and Vesper asks before changing anything.
+- Try again: a dictation that didn't come through is kept for a day.
+- The voice model's wait shows the time left, keeps moving, and chimes when it's ready.
+
 ## TestFlight
 
 - **Beta app description:** the promotional text above, then "Please report problems at github.com/JudeLewis/vesper/issues."

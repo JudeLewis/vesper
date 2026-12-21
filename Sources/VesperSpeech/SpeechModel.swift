@@ -36,6 +36,15 @@ public enum SpeechModel: String, CaseIterable, Sendable {
         keepsFillers ? Tidy.withoutFillers(text, in: language) : text
     }
 
+    /// The same for the languages you speak: only the English sentences (SPEC.md 4.14).
+    public func withoutFillers(_ text: String, among languages: SpokenLanguages) -> String {
+        keepsFillers ? Tidy.withoutFillers(text, among: languages) : text
+    }
+
+    /// The model used for the languages you speak: Ultra for anything but English alone, as the
+    /// Bark models hear only English (Hebrew alone uses its own model, not Parakeet).
+    public func used(for languages: SpokenLanguages) -> SpeechModel { languages.needsUltra ? .ultra : self }
+
     /// Where FluidAudio publishes this model.
     var repo: Repo {
         switch self {

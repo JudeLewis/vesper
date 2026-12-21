@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Bindable var vesper: PhoneVesper
     let firstRun: FirstRunModel
     @Environment(\.openURL) private var openURL
+    @State private var showsLanguages = false
 
     var body: some View {
         SkyPage(sky: 104) {
@@ -16,11 +17,14 @@ struct SettingsView: View {
             VStack(spacing: 12) {
                 Heading("How it writes")
                 Card {
-                    englishChoice("Tidy speech", "Cuts the ums and ers", $vesper.tidy)
+                    // Anything but English alone uses Ultra, which Tidy speech picks for English (SPEC.md 4.14).
+                    limited("Tidy speech", "Cuts the ums and ers", $vesper.tidy, why: englishAlone ? nil : DictationLanguage.englishAloneOnly)
                     aiChoice("AI tidy-up", "Punctuation and small slips, fixed by Apple Intelligence", $vesper.aiTidy)
                     aiChoice("Fix \u{201C}no wait, I mean\u{201D}", "Keeps only what you meant, with Apple Intelligence", $vesper.fixCorrections)
-                    englishChoice("Spoken edits, like \u{201C}delete that, start again\u{201D}", "Asks first, above the keys", $vesper.spokenEdits)
-                    englishChoice("Listen for your dictionary words", "Gets your names right more often. A 98 MB download", $vesper.listensForWords)
+                    limited("Spoken edits, like \u{201C}delete that, start again\u{201D}", "Asks first, above the keys", $vesper.spokenEdits,
+                            why: vesper.languages.hasEnglish ? nil : DictationLanguage.englishOnly)
+                    limited("Listen for your dictionary words", "Gets your names right more often. A 98 MB download", $vesper.listensForWords,
+                            why: englishAlone ? nil : DictationLanguage.englishAloneOnly)
                     choice("Keep recordings for testing", "For 7 days, then it turns itself off. On this iPhone only", $vesper.keepRecordings)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -39,29 +43,25 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, -6)
                     .row()
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Language")
-                            if !vesper.language.isEnglish {
-                                Text(DictationLanguage.othersLine)
+                    // The languages you speak (SPEC.md 4.14), ticked in a sheet of their own.
+                    Button { showsLanguages = true } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Languages")
+                                Text(vesper.hebrewPercent.map { "Downloading the Hebrew model: \($0)%" } ?? LanguagesSheet.line)
                                     .font(.footnote)
                                     .foregroundStyle(Look.soft)
                             }
+                            Spacer()
+                            Text(vesper.languages.title(british: vesper.british))
+                                .foregroundStyle(Look.soft)
+                                .multilineTextAlignment(.trailing)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Look.soft)
                         }
-                        Spacer()
-                        Picker("Language", selection: languageChoice) {
-                            Text(DictationLanguage.english.title(british: true)).tag(DictationLanguage.ukEnglish)
-                            Text(DictationLanguage.english.title(british: false)).tag(DictationLanguage.usEnglish)
-                            Section(DictationLanguage.othersLine) {
-                                ForEach(DictationLanguage.others) { Text($0.name).tag($0.id) }
-                            }
-                        }
-                        .labelsHidden()
-                        .tint(Look.soft)
-                        .padding(.trailing, -12)
+                        .contentShape(Rectangle())
+                        .row()
                     }
-                    .padding(.vertical, -6)
-                    .row()
+                    .buttonStyle(.plain)
                 }
                 if let note = AppleIntelligence.settingsNote(for: vesper.aiState) {
                     Text(note)
@@ -75,7 +75,7 @@ struct SettingsView: View {
                     choice("Autocorrect", nil, $vesper.autocorrect)
                     choice("Feel the keys", "A light tap as you press each key", $vesper.keyTaps)
                     limited("Type as I speak", "Words appear as you talk. Turns AI tidy-up off", $vesper.typeAsISpeak,
-                            why: vesper.language.typesAsYouSpeak ? nil : DictationLanguage.notInHebrew)
+                            why: vesper.languages.typesAsYouSpeak ? nil : DictationLanguage.notInHebrew)
                     choice("Sounds", "A soft chime as it starts and stops", $vesper.sounds)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -120,6 +120,7 @@ struct SettingsView: View {
             }
             .padding(.top, 22)
         }
+        .sheet(isPresented: $showsLanguages) { LanguagesSheet(vesper: vesper) }
     }
 
     /// Vesper's feedback form in Safari, with nothing filled in (SPEC.md 10.3).
@@ -139,30 +140,16 @@ struct SettingsView: View {
     }
 
     /// A switch that needs Apple Intelligence: off, greyed out and saying why when it can't
-    /// be used (SPEC.md 9.1), or in another language than English (4.14). The choice itself is kept for when it can.
+    /// be used (SPEC.md 9.1), or knows none of the languages ticked (4.14). The choice itself is kept for when it can.
     private func aiChoice(_ name: String, _ detail: String, _ isOn: Binding<Bool>) -> some View {
-        limited(name, detail, isOn, why: vesper.language.isEnglish ? AppleIntelligence.settingsLine(for: vesper.aiState) : DictationLanguage.englishOnly)
+        limited(name, detail, isOn, why: vesper.languages.anyTidiedByAI ? AppleIntelligence.settingsLine(for: vesper.aiState) : DictationLanguage.notKnownToAI)
     }
 
-    /// A switch that only works in English: off, greyed out and saying so in another language (SPEC.md 4.14).
-    private func englishChoice(_ name: String, _ detail: String, _ isOn: Binding<Bool>) -> some View {
-        limited(name, detail, isOn, why: vesper.language.isEnglish ? nil : DictationLanguage.englishOnly)
-    }
+    private var englishAlone: Bool { vesper.languages.only?.isEnglish == true }
 
     private func limited(_ name: String, _ detail: String, _ isOn: Binding<Bool>, why: String?) -> some View {
         choice(name, why ?? detail, Binding(get: { why == nil && isOn.wrappedValue }, set: { isOn.wrappedValue = $0 }))
             .disabled(why != nil)
-    }
-
-    /// One list for the language and, in English, UK or US (SPEC.md 4.1 and 4.14).
-    private var languageChoice: Binding<String> {
-        Binding(
-            get: { DictationLanguage.choice(vesper.language, british: vesper.british) },
-            set: { choice in
-                let (language, british) = DictationLanguage.chosen(choice)
-                if let british { vesper.british = british }
-                vesper.language = language
-            })
     }
 
     private func link(_ name: String, action: @escaping () -> Void) -> some View {

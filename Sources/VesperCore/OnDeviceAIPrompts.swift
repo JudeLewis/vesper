@@ -90,14 +90,32 @@ public enum SelfCorrection {
         Output: I actually really enjoyed the film, sorry it took me so long to say.
         """
 
+    /// The same for another language Apple's model knows (SPEC.md 4.14), with its own examples.
+    public static func instructions(for language: DictationLanguage) -> String {
+        guard !language.isEnglish, let words = LanguageWords.of(language), !words.fixExamples.isEmpty else { return instructions }
+        let name = language.inEnglish
+        return """
+            You clean up dictated text in \(name). If the speaker corrects themselves, remove the mistake and the \
+            correction words, keeping only what they finally meant. A word like sorry used for politeness is not a \
+            correction. Otherwise return the text unchanged. Never translate. Reply with only the text.
+            Examples:
+            \(words.fixExamples.map { "Input: \($0.said)\nOutput: \($0.fixed)" }.joined(separator: "\n"))
+            """
+    }
+
     /// Words people use to correct themselves. The model is only asked when
     /// one of these is in the text, so most dictations aren't slowed down.
     static let cues = ["no wait", "wait no", "i mean", "sorry", "actually", "scratch that",
                        "or rather", "rather", "correction", "let me rephrase", "no no", "no,"]
 
-    public static func mightCorrect(_ text: String) -> Bool {
+    /// The correction words of a language: English's, or another's (`LanguageWords.cues`).
+    static func cues(in language: DictationLanguage) -> [String] {
+        language.isEnglish ? cues : LanguageWords.of(language)?.cues ?? []
+    }
+
+    public static func mightCorrect(_ text: String, in language: DictationLanguage = .english) -> Bool {
         let plain = " " + text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'") + " "
-        return cues.contains { cue in
+        return cues(in: language).contains { cue in
             cue.hasSuffix(",") ? plain.contains(" " + cue) : plain.range(of: "(?<![\\p{L}])" + cue + "(?![\\p{L}])", options: .regularExpression) != nil
         }
     }
@@ -121,7 +139,10 @@ public enum SelfCorrection {
     /// - its emoji were all said, in order, none swapped for another; any it left out go back
     ///   (`Emoji.putBack`), unless they went with the mistake.
     /// Anything else is ignored, so what was said is kept.
-    public static func accept(original: String, fixed reply: String, keeping phrases: [String] = []) -> String? {
+    public static func accept(
+        original: String, fixed reply: String, keeping phrases: [String] = [], language: DictationLanguage = .english
+    ) -> String? {
+        let other = language.isEnglish ? nil : LanguageWords.of(language)
         var fixed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         if fixed.lowercased().hasPrefix("output:") { fixed = String(fixed.dropFirst(7)).trimmingCharacters(in: .whitespaces) }
         guard !fixed.isEmpty, fixed.count <= original.count else { return nil }
@@ -130,13 +151,18 @@ public enum SelfCorrection {
         guard isInOrder(kept, within: said), kept.last == said.last else { return nil }
         // Any of the corrections can be the one it made, as a later "rather" or "sorry" may be an
         // ordinary word ("no wait, Tuesday, I'd rather go early").
-        let found = splits(original)
-        guard found.isEmpty || found.contains(where: { fits(kept, mistake: $0.mistake, meant: $0.meant) }) else { return nil }
+        let found = splits(original, in: language)
+        let leadIn = other?.leadIn ?? Self.leadIn
+        guard found.isEmpty || found.contains(where: { fits(kept, mistake: $0.mistake, meant: $0.meant, leadIn: leadIn) }) else { return nil }
         // A correction takes out the mistake too. Only correction words gone ("The flat is
         // actually bigger" to "The flat is bigger") means it was emphasis, not a correction.
         let gone = AITidy.differences(said, kept).removed
-        guard !gone.allSatisfy(correctionWords.contains) else { return nil }
-        guard negations(kept) >= negations(said) else { return nil }
+        guard !gone.allSatisfy((other?.correctionWords ?? correctionWords).contains) else { return nil }
+        if let other {
+            guard negations(in: fixed, of: other) >= negations(in: original, of: other) else { return nil }
+        } else {
+            guard negations(kept) >= negations(said) else { return nil }
+        }
         let plainSaid = said.joined(separator: " "), plainKept = kept.joined(separator: " ")
         for phrase in commandPhrases + phrases {
             let plainPhrase = words(phrase).joined(separator: " ")
@@ -164,8 +190,8 @@ public enum SelfCorrection {
 
     /// Whether a fix keeps what was said after the correction words (`meant`), bar words leading into
     /// it, and takes out some of what came before them (`mistake`), but not much more than `meant`.
-    static func fits(_ kept: [String], mistake: [String], meant: [String]) -> Bool {
-        let leadIn = meant.prefix { Self.leadIn.contains($0) }.count
+    static func fits(_ kept: [String], mistake: [String], meant: [String], leadIn words: Set<String> = leadIn) -> Bool {
+        let leadIn = meant.prefix { words.contains($0) }.count
         guard (0...leadIn).contains(where: { kept.suffix(meant.count - $0).elementsEqual(meant.dropFirst($0)) }) else { return false }
         guard !mistake.isEmpty else { return true }
         let keptOfIt = zip(mistake, kept).prefix { $0 == $1 }.count
@@ -174,9 +200,9 @@ public enum SelfCorrection {
 
     /// For each run of correction words ("no wait", "no, scratch that", the rest of `cues`), the
     /// words said before it, which end with the mistake, and the words after it, what was meant.
-    static func splits(_ text: String) -> [(mistake: [String], meant: [String])] {
+    static func splits(_ text: String, in language: DictationLanguage = .english) -> [(mistake: [String], meant: [String])] {
         let plain = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
-        let found = cueRanges(in: plain)
+        let found = cueRanges(in: plain, cues: cues(in: language))
         func joined(_ gap: Substring) -> Bool { gap.allSatisfy { $0.isWhitespace || $0.isPunctuation } }
         return found.compactMap { cue in
             // Only the last of a run: "no," in "no, scratch that" isn't one of its own.
@@ -200,7 +226,7 @@ public enum SelfCorrection {
     }
 
     /// Where each of the correction words is, in lower case text.
-    private static func cueRanges(in plain: String) -> [Range<String.Index>] {
+    private static func cueRanges(in plain: String, cues: [String] = cues) -> [Range<String.Index>] {
         var found: [Range<String.Index>] = []
         for cue in cues {
             let pattern = "(?<![\\p{L}])" + NSRegularExpression.escapedPattern(for: cue) + (cue.hasSuffix(",") ? "" : "(?![\\p{L}])")
@@ -223,6 +249,22 @@ public enum SelfCorrection {
             index = whole.index(after: found)
         }
         return true
+    }
+
+    /// The negations in `text`, leaving out those that start a correction ("no, espera"): in Spanish,
+    /// Italian and Portuguese the word for "no" is the one for "not" too, so the fix seemed to take one away.
+    static func negations(in text: String, of other: LanguageWords) -> Int {
+        var plain = text.lowercased()
+        // "no," as a whole word, with its comma.
+        for cue in other.cues where cue.hasSuffix(",") {
+            plain = plain.replacingOccurrences(
+                of: "(?<![\\p{L}])" + NSRegularExpression.escapedPattern(for: cue), with: " ", options: .regularExpression)
+        }
+        plain = " " + words(plain).joined(separator: " ") + " "
+        for cue in other.cues.map({ words($0).joined(separator: " ") }).filter({ $0.contains(" ") }).sorted(by: { $0.count > $1.count }) {
+            plain = plain.replacingOccurrences(of: " " + cue + " ", with: " ")
+        }
+        return words(plain).filter(other.negations.contains).count
     }
 
     private static func negations(_ words: [String]) -> Int {

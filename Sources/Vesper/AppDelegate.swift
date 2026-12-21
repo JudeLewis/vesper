@@ -372,10 +372,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         playSound("Tink")
         pill.show(.listening)
         listenForWhispers()
-        // Waking the model for the tidy-up wakes it for spoken edits too.
-        // Not in another language, which never asks it (SPEC.md 4.14).
-        if Settings.aiTidy || (Settings.spokenEdits && !Settings.typeAsISpeak), !commandMode, Settings.language.isEnglish {
-            OnDeviceAI.warmUpTidy(british: Settings.british)
+        // Waking the model for the tidy-up wakes it for spoken edits too. Not when none of the
+        // languages you speak is one it knows (SPEC.md 4.14); English first if it's ticked.
+        let languages = Settings.languages
+        if Settings.aiTidy || (Settings.spokenEdits && !Settings.typeAsISpeak), !commandMode, languages.anyTidiedByAI {
+            OnDeviceAI.warmUpTidy(british: Settings.british, language: languages.list.first(where: \.isTidiedByAI) ?? .english)
         }
         // After the Tink, so it isn't turned down too.
         Task { [weak self] in
@@ -472,32 +473,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Type as I speak (SPEC.md 2.9): not for Command Mode, and only once the
     /// model is ready and Vesper may press keys; otherwise it's pasted at the end.
     private func startTypingLive() {
-        // Not in Hebrew, whose model writes once you stop (SPEC.md 4.14).
-        guard Settings.typeAsISpeak, Settings.language.typesAsYouSpeak, !commandMode, loading == .ready, AXIsProcessTrusted(), let recorder else { return }
+        // Not in Hebrew alone, whose model writes once you stop (SPEC.md 4.14).
+        guard Settings.typeAsISpeak, Settings.languages.typesAsYouSpeak, !commandMode, loading == .ready, AXIsProcessTrusted(), let recorder else { return }
         let style = Settings.appStyles.style(for: dictatingInto)
         let quiet = Settings.ignoreQuieterVoices
         let words = Settings.words()
         let snippets = Settings.snippets
         let british = Settings.british
-        let language = Settings.language
+        let languages = Settings.languages
+        let last = Settings.lastLanguage
         let model = Settings.model
+        let hebrew = hebrew
         // The text before the cursor as it was at the first words typed, and never changed after:
         // if it came later, the start would be retyped, and it could include Vesper's own typing.
         var before: String??
         // Whether it's an email may only be known a moment after listening starts.
-        liveTyper = LiveTyper(recorder: recorder, transcriber: transcriber, model: model, louder: { [weak self] in self?.louder?.after }, app: dictatingInto) {
-            [weak self] heard in
-            let kept = quiet ? QuietVoices.keep(heard) : heard
-            self?.liveLeftOutQuieter = kept.count < heard.count
-            let said = model.withoutFillers(kept.map(\.text).joined(separator: " "), in: language)
+        let shaped = { [weak self] (said: String) -> Dictation in
             self?.liveSaid = said
             if before == nil { before = .some(self?.textBeforeCursor) }
             let before = before ?? nil
             let dictation = Tidy.dictation(
-                said, words: words, snippets: snippets, british: british, language: language,
+                said, words: words, snippets: snippets, british: british, languages: languages, last: last,
                 email: self?.dictatingEmail ?? false, style: style, before: before)
             // A space in front in the middle of a sentence, typed with the words (SPEC.md 4.12).
             return Dictation(text: Tidy.spaceInFront(of: dictation.text, after: before) + dictation.text, pressEnter: dictation.pressEnter)
+        }
+        // Hebrew among other languages: what Ultra wasn't sure of waits for Hebrew's model at the end.
+        let atEnd: (([HeardWord], [Float], Double) async -> Dictation)? = languages.hebrewToo ? { [weak self] heard, samples, rate in
+            let kept = quiet ? QuietVoices.keep(heard) : heard
+            // The note on the pill goes by the last reading (SPEC.md 4.10).
+            self?.liveLeftOutQuieter = kept.count < heard.count
+            let rewritten = await hebrew.rewrite(kept, in: samples, sampleRate: rate)
+            if rewritten.count == 0 { self?.prepareHebrewToo() }
+            return shaped(model.withoutFillers(rewritten.text, among: languages))
+        } : nil
+        liveTyper = LiveTyper(
+            recorder: recorder, transcriber: transcriber, model: model, louder: { [weak self] in self?.louder?.after }, app: dictatingInto,
+            shapeAtEnd: atEnd
+        ) { [weak self] heard in
+            let kept = quiet ? QuietVoices.keep(heard) : heard
+            self?.liveLeftOutQuieter = kept.count < heard.count
+            let shown = languages.hebrewToo ? LanguageMix.sure(kept) : kept
+            return shaped(model.withoutFillers(shown.map(\.text).joined(separator: " "), among: languages))
         }
         liveLeftOutQuieter = false
         liveSaid = ""
@@ -851,8 +868,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             for (index, name) in names.enumerated() {
                 // A dictation goes first: wait until Vesper is free again.
                 while flow.phase != .idle { try? await Task.sleep(for: .milliseconds(500)) }
-                // Hebrew chosen meanwhile: Parakeet has been put away for its model (SPEC.md 4.14).
-                if Settings.language.isHebrew { break }
+                // Hebrew alone chosen meanwhile: Parakeet has been put away for its model (SPEC.md 4.14).
+                if Settings.languages.hebrewOnly { break }
                 if index % 10 == 0 { pill.flash("Learning names from Contacts: \(index) of \(names.count)", seconds: 10) }
                 guard let samples = await Task.detached(operation: { Self.spoken(name, british: british) }).value,
                       let heard = try? await transcriber.transcribe(samples, sampleRate: 16_000, model: model) else { continue }
@@ -888,9 +905,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func transcribe(_ samples: [Float], sampleRate: Double, command: Bool = false, louder: Louder?) {
         pill.show(.working(loading == .ready ? (command ? "Thinking" : "Writing") : "Tuning in"))
         let model = Settings.model
-        let language = Settings.language
-        // Leaving out quieter voices needs Parakeet's timing of each word: not in Hebrew.
-        let quiet = Settings.ignoreQuieterVoices && !command && !language.isHebrew
+        let languages = Settings.languages
+        // Leaving out quieter voices needs Parakeet's timing of each word: not in Hebrew alone.
+        let quiet = Settings.ignoreQuieterVoices && !command && !languages.hebrewOnly
         Task {
             do {
                 // Off the main thread: a long recording is millions of samples.
@@ -901,32 +918,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 let raw: String
                 var leftOut = false
-                if language.isHebrew {
+                if languages.hebrewOnly {
                     raw = try await hebrew.transcribe(audio, sampleRate: sampleRate)
-                } else if quiet {
+                } else if quiet || (languages.hebrewToo && !command) {
                     // Other people's voices left out (SPEC.md 4.10).
                     let heard = try await transcriber.heard(audio, sampleRate: sampleRate, model: model)
-                    let kept = QuietVoices.keep(heard.words)
-                    raw = model.withoutFillers(kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " "), in: language)
+                    let kept = quiet ? QuietVoices.keep(heard.words) : heard.words
+                    var said = kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " ")
                     leftOut = kept.count < heard.words.count
                     if leftOut { log.notice("Left out \(heard.words.count - kept.count) quieter words") }
+                    // Hebrew among other languages: what Ultra wasn't sure of, heard again by Hebrew's model (SPEC.md 4.14).
+                    if languages.hebrewToo, !command {
+                        let rewritten = await hebrew.rewrite(kept, in: audio, sampleRate: sampleRate)
+                        if rewritten.count > 0 {
+                            said = rewritten.text
+                            log.notice("Heard \(rewritten.count) part\(rewritten.count == 1 ? "" : "s", privacy: .public) again with Hebrew's model")
+                        } else {
+                            // Not ready: one that stopped downloading is tried again.
+                            prepareHebrewToo()
+                        }
+                    }
+                    raw = model.withoutFillers(said, among: languages)
                 } else {
-                    raw = model.withoutFillers(try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model), in: language)
+                    raw = model.withoutFillers(try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model), among: languages)
                 }
                 unsent = nil
-                if language.isHebrew ? Settings.language.isHebrew : isCurrent(model) {
+                if languages.hebrewOnly ? Settings.languages.hebrewOnly : isCurrent(model) {
                     loading = .ready
                     listenForWords()
                 }
                 if Settings.keepRecordings, !command {
                     let heard = raw, folder = Settings.recordingsFolder
-                    let name = language.isHebrew ? "hebrew" : model.rawValue
+                    let name = languages.hebrewOnly ? "hebrew" : model.rawValue
                     Task.detached { Self.keep(samples, sampleRate: sampleRate, model: name, heard: heard, in: folder) }
                 }
                 if command {
                     await runCommand(raw)
                 } else {
-                    await deliver(raw, language: language, seconds: Double(samples.count) / max(1, sampleRate), leftOutQuieter: leftOut)
+                    await deliver(raw, languages: languages, seconds: Double(samples.count) / max(1, sampleRate), leftOutQuieter: leftOut)
                 }
             } catch {
                 log.error("Transcription failed: \(error.localizedDescription)")
@@ -1023,14 +1052,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Said on the pill whenever words were left out, so it's never a mystery (SPEC.md 4.10).
     static let leftOutNote = "Left out a quieter voice (Settings, Ignore quieter voices)."
 
-    /// `language`: as it was when the recording was read, so the text steps match the model used.
-    private func deliver(_ raw: String, language: DictationLanguage, seconds: Double, leftOutQuieter: Bool) async {
+    /// `languages`: as they were when the recording was read, so the text steps match the model used.
+    private func deliver(_ raw: String, languages: SpokenLanguages, seconds: Double, leftOutQuieter: Bool) async {
         let style = Settings.appStyles.style(for: dictatingInto)
         let words = Settings.words()
         let snippets = Settings.snippets
         // "As said" apps get no AI at all (SPEC.md 4.7).
         // Without the keyboard watch, nothing could answer the question.
-        let editsOn = Settings.spokenEdits && style.usesAI && keys.isRunning
+        // Its cues are English, so not unless English is ticked (SPEC.md 4.14).
+        let editsOn = Settings.spokenEdits && style.usesAI && keys.isRunning && languages.hasEnglish
         let fixOn = Settings.fixCorrections && style.usesAI
         let tidyOn = Settings.aiTidy && style.usesAI
         let british = Settings.british
@@ -1043,27 +1073,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let whole = DictationNote()
         // Set if the answer to one was no.
         let refused = DictationNote()
-        // In another language neither closure is asked (SPEC.md 4.14).
+        let last = Settings.lastLanguage
+        // Each part in its own language (SPEC.md 4.14): Apple's model is asked only about those it knows.
         let dictation = await Tidy.dictation(
-            raw, words: words, snippets: snippets, british: british, language: language, email: email, style: style, before: before,
-            fix: { [self] finished in
-                // "Delete all that, let's start again" (SPEC.md 4.13).
+            raw, words: words, snippets: snippets, british: british, languages: languages, last: last, email: email, style: style,
+            before: before,
+            edit: { [self] finished in
+                // "Delete all that, let's start again" (SPEC.md 4.13), over the whole dictation.
                 let edits = editsOn ? await askAboutEdits(in: finished) : (text: finished, refused: false)
-                let edited = edits.text == finished ? nil : edits.text
-                if edited != nil { await whole.set(finished) }
                 if edits.refused { await refused.set("") }
+                guard edits.text != finished else { return nil }
+                await whole.set(finished)
+                return edits.text
+            },
+            fix: { text, language in
                 // "Monday, no wait, I mean Tuesday": the on-device AI may only take words out (SPEC.md 4.8).
                 // Not after a no, which means every word is kept.
-                guard fixOn, !edits.refused, let fixed = try? await OnDeviceAI.fixSelfCorrection(in: edits.text, keeping: triggers) else { return edited }
+                guard fixOn, await refused.text == nil,
+                      let fixed = try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers, language: language) else { return nil }
                 log.notice("Fixed a self-correction")
                 return fixed
             },
             // Punctuation, capitals and small slips; a reply that does more is ignored (SPEC.md 4.11).
-            tidy: { text in
-                guard tidyOn else { return nil }
+            tidy: { text, language, first in
+                guard tidyOn, OnDeviceAI.knows(language) else { return nil }
                 let started = Date.now
                 do {
-                    let review = try await OnDeviceAI.tidyReviewed(text, keeping: protected, british: british, before: before)?.review
+                    let review = try await OnDeviceAI.tidyReviewed(
+                        text, keeping: protected, british: british, before: first ? before : nil, language: language)?.review
                     let tidied = review?.text.flatMap { $0 == text ? nil : $0 }
                     let seconds = String(format: "%.1f", Date.now.timeIntervalSince(started))
                     log.notice("AI tidy-up \(review?.note(for: text) ?? "not asked", privacy: .public) after \(seconds, privacy: .public) s")
@@ -1077,6 +1114,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             })
         let text = dictation.text
+        if languages.list.count > 1, let main = LanguageMix.main(of: LanguageMix.parts(of: raw, among: languages, last: last)) {
+            Settings.lastLanguage = main
+        }
         flow.finished()
         updateIcon()
 
@@ -1085,7 +1125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Nothing said is ever lost: the dictation as it was goes in Recent, under the one pasted.
             var recent = Settings.recent
             recent.add(Tidy.dictation(
-                finished: said, words: words, snippets: snippets, british: british, language: language, email: email, style: style, before: before).text)
+                finished: said, words: words, snippets: snippets, british: british, languages: languages, last: last, email: email,
+                style: style, before: before).text)
             Settings.recent = recent
             if text.isEmpty {
                 pill.flash("Deleted. It's still in Recent, in the menu.", seconds: 3)
@@ -1221,14 +1262,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         loadNumber += 1
         let number = loadNumber
         loading = .loading
-        // Only one model at a time, as each takes up to 1 GB.
-        if Settings.language.isHebrew {
+        // One model at a time, as each takes up to 1 GB, unless Hebrew is ticked with other languages.
+        if Settings.languages.hebrewOnly {
             Task {
                 await transcriber.unload()
                 do {
                     try await hebrew.prepare()
                     log.notice("Speech model ready: hebrew")
-                    if Settings.language.isHebrew {
+                    if Settings.languages.hebrewOnly {
                         loading = .ready
                         // Lets go of the small model that listens for dictionary words: English only.
                         listenForWords()
@@ -1237,18 +1278,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     // Let go of for another language, or for Hebrew chosen again, which loads afresh.
                 } catch {
                     log.error("Hebrew model failed to load: \(error.localizedDescription)")
-                    if Settings.language.isHebrew { loading = .failed }
+                    if Settings.languages.hebrewOnly { loading = .failed }
                 }
             }
             return
         }
         let model = Settings.model
+        let hebrewToo = Settings.languages.hebrewToo
         Task {
-            await hebrew.unload()
+            if !hebrewToo { await hebrew.unload() }
             do {
                 try await transcriber.prepare(model, lastTry: ModelLoad.isLastMacTry(attempt))
                 log.notice("Speech model ready: \(model.rawValue, privacy: .public)")
                 if isCurrent(model), number == loadNumber { loading = .ready }
+                if hebrewToo { prepareHebrewToo() }
             } catch {
                 log.error("Speech model failed to load: \(error.localizedDescription)")
                 guard isCurrent(model), number == loadNumber else { return }
@@ -1263,15 +1306,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Whether `model` is still the one wanted: not once Hebrew, which has its own, is chosen.
-    private func isCurrent(_ model: SpeechModel) -> Bool { !Settings.language.isHebrew && Settings.model == model }
+    /// Hebrew's model is being got ready beside Parakeet's.
+    private var preparingHebrew = false
+
+    /// Hebrew among other languages (SPEC.md 4.14): Hebrew's model as well as Parakeet, downloaded
+    /// the first time, for the sentences Parakeet couldn't make out. Dictation works meanwhile;
+    /// until it's ready, those sentences stay as Parakeet wrote them.
+    /// One that stopped (a download cut off, say) is tried again after the next dictation.
+    private func prepareHebrewToo() {
+        guard Settings.languages.hebrewToo, !preparingHebrew else { return }
+        preparingHebrew = true
+        Task {
+            defer { preparingHebrew = false }
+            guard await !hebrew.isReady() else { return }
+            do {
+                try await hebrew.prepare()
+                log.notice("Hebrew model ready, beside Parakeet")
+            } catch is CancellationError {
+            } catch {
+                log.error("Hebrew model failed to load: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Whether `model` is still the one wanted: not once Hebrew alone, which has its own, is chosen.
+    private func isCurrent(_ model: SpeechModel) -> Bool { !Settings.languages.hebrewOnly && Settings.model == model }
 
     /// Tells the speech model which of the word list's words to listen for (SPEC.md 4.2). Not until
     /// it's ready: the small model that listens for them would hold it up.
     private func listenForWords() {
         guard loading == .ready else { return }
-        // Only in English (SPEC.md 4.14): untried in other languages, and it harmed ordinary English words when unchecked.
-        let list = Settings.listensForWords && Settings.language.isEnglish ? Settings.words() : []
+        // Only in English alone (SPEC.md 4.14): untried in other languages, and it harmed ordinary English words when unchecked.
+        let list = Settings.listensForWords && Settings.languages.only?.isEnglish == true ? Settings.words() : []
         guard list != listenedFor else { return }
         listenedFor = list
         let wanted = ListenFor.words(in: list, isWord: Self.isWord)
@@ -1309,8 +1375,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case (.recording, _) where flow.paused: "Paused. Tap Fn to carry on, double-tap to finish."
         case (.recording, _): "Listening. Double-tap Fn to finish, Esc to cancel."
         case (.transcribing, _): "Writing…"
-        case (.idle, .loading) where Settings.language.isHebrew && !hebrew.isDownloaded:
+        case (.idle, .loading) where Settings.languages.hebrewOnly && !hebrew.isDownloaded:
             "Downloading the Hebrew model: \(Int(Double(hebrew.downloaded) / Double(HebrewModel.size) * 100))%"
+        case (.idle, .ready) where Settings.languages.hebrewToo && !hebrew.isDownloaded:
+            "Ready. Downloading the Hebrew model: \(Int(Double(hebrew.downloaded) / Double(HebrewModel.size) * 100))%"
         case (.idle, .loading): "Tuning in. A few minutes the first time."
         case (.idle, .failed): "The download stopped. Check your connection and try again."
         case (.idle, .ready): Settings.holdToTalk ? "Ready. Double-tap or hold Fn to talk." : "Ready. Double-tap Fn to talk."
@@ -1401,8 +1469,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(item("Dictionary…", #selector(openWords)))
         let contacts = item(learningNames ? "Learning names from Contacts…" : "Learn names from Contacts…", #selector(learnNamesFromContacts))
-        // It listens with Parakeet, which Hebrew puts away for its own model (SPEC.md 4.14).
-        if Settings.language.isHebrew { englishOnly(contacts, line: DictationLanguage.notInHebrewModel) }
+        // It listens with Parakeet, which Hebrew alone puts away for its own model (SPEC.md 4.14).
+        if Settings.languages.hebrewOnly { englishOnly(contacts, line: DictationLanguage.notInHebrewModel) }
         menu.addItem(contacts)
         menu.addItem(.separator())
 
@@ -1421,8 +1489,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 styles.addItem(entry)
             }
             let styleItem = NSMenuItem(title: "Tone in \(front.localizedName ?? "this app"): \(chosen.name)", action: nil, keyEquivalent: "")
-            // Tones are written by English rules and Apple's model (SPEC.md 4.14).
-            if !Settings.language.isEnglish { styleItem.subtitle = DictationLanguage.englishOnly }
             styleItem.submenu = styles
             menu.addItem(styleItem)
         }
@@ -1470,10 +1536,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for (model, title, line) in Self.speechChoices {
             let entry = item(title, #selector(chooseSpeechModel(_:)), on: Settings.model == model, line: line)
             entry.representedObject = model.rawValue
-            // Another language always uses Ultra, and Hebrew its own model (SPEC.md 4.14).
-            if Settings.language.isHebrew {
+            // Anything but English alone uses Ultra, and Hebrew alone its own model (SPEC.md 4.14).
+            if Settings.languages.hebrewOnly {
                 englishOnly(entry, line: "Hebrew has its own model")
-            } else if Settings.language.needsUltra, model != .ultra {
+            } else if Settings.languages.needsUltra, model != .ultra {
                 englishOnly(entry)
             }
             submenu.addItem(entry)
@@ -1483,25 +1549,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return menuItem
     }
 
-    /// The language dictated in (SPEC.md 4.14): UK or US English (4.1), then the others by their own names.
+    /// The languages you speak (SPEC.md 4.14): UK or US English (4.1), then the others by their own
+    /// names, each ticked or not. Vesper finds which of them each sentence is in.
     private func languageMenu() -> NSMenuItem {
         let submenu = NSMenu()
-        let language = Settings.language
+        let languages = Settings.languages
         for (british, line) in [(true, "colour, 30 November 2026"), (false, "color, November 30, 2026")] {
             let entry = item(
                 DictationLanguage.english.title(british: british), #selector(chooseLanguage(_:)),
-                on: language.isEnglish && Settings.british == british, line: line)
+                on: languages.hasEnglish && Settings.british == british, line: line)
             entry.representedObject = DictationLanguage.choice(.english, british: british)
             submenu.addItem(entry)
         }
         submenu.addItem(.separator())
         submenu.addItem(.sectionHeader(title: DictationLanguage.othersLine))
         for other in DictationLanguage.others {
-            let entry = item(other.name, #selector(chooseLanguage(_:)), on: language == other, line: other.inEnglish)
+            let entry = item(other.name, #selector(chooseLanguage(_:)), on: languages.contains(other), line: other.inEnglish)
             entry.representedObject = other.id
             submenu.addItem(entry)
         }
-        let menuItem = NSMenuItem(title: "Language: \(language.title(british: Settings.british))", action: nil, keyEquivalent: "")
+        let menuItem = NSMenuItem(title: "Language: \(languages.title(british: Settings.british))", action: nil, keyEquivalent: "")
         menuItem.submenu = submenu
         return menuItem
     }
@@ -1514,10 +1581,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         entry.subtitle = line
     }
 
-    /// A setting that only works in English: as `item`, but greyed out while another language is chosen.
-    private func englishItem(_ title: String, _ action: Selector, on: Bool, line: String) -> NSMenuItem {
+    /// A setting that doesn't work in every language: as `item`, but greyed out with `why` under it
+    /// when `works` is false for the languages ticked (SPEC.md 4.14).
+    private func languageItem(
+        _ title: String, _ action: Selector, on: Bool, line: String, works: Bool, why: String = DictationLanguage.englishOnly
+    ) -> NSMenuItem {
         let entry = item(title, action, on: on, line: line)
-        if !Settings.language.isEnglish { englishOnly(entry) }
+        if !works { englishOnly(entry, line: why) }
         return entry
     }
 
@@ -1539,24 +1609,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Apple's model can be missing for a while, such as after a macOS update (SPEC.md 4.11).
         let waiting = Settings.aiTidy && !OnDeviceAI.isAvailable
         // Each with a line in grey, in the same words as the iPhone's Settings where it has the same switch.
-        submenu.addItem(englishItem("AI tidy-up", #selector(toggleAITidy), on: Settings.aiTidy,
-                             line: waiting ? "Waiting for Apple Intelligence" : "Punctuation and small slips, fixed by Apple Intelligence"))
+        let languages = Settings.languages
+        submenu.addItem(languageItem("AI tidy-up", #selector(toggleAITidy), on: Settings.aiTidy,
+                             line: waiting ? "Waiting for Apple Intelligence" : "Punctuation and small slips, fixed by Apple Intelligence",
+                             works: languages.anyTidiedByAI, why: DictationLanguage.notKnownToAI))
         let typeAsISpeak = item("Type as I speak", #selector(toggleTypeAsISpeak), on: Settings.typeAsISpeak, line: "Words appear as you talk. Turns AI tidy-up off")
-        if !Settings.language.typesAsYouSpeak { englishOnly(typeAsISpeak, line: DictationLanguage.notInHebrew) }
+        if !languages.typesAsYouSpeak { englishOnly(typeAsISpeak, line: DictationLanguage.notInHebrew) }
         submenu.addItem(typeAsISpeak)
-        submenu.addItem(englishItem("Lay out emails", #selector(toggleLayOutEmails), on: Settings.layOutEmails, line: "Greeting, paragraphs and sign-off, each on its own line"))
+        submenu.addItem(item("Lay out emails", #selector(toggleLayOutEmails), on: Settings.layOutEmails, line: "Greeting, paragraphs and sign-off, each on its own line"))
         let quieter = item("Ignore quieter voices", #selector(toggleIgnoreQuieterVoices), on: Settings.ignoreQuieterVoices, line: "Leaves out people talking nearby")
         // It needs Parakeet's timing of each word, which Hebrew's model doesn't give (SPEC.md 4.14).
-        if Settings.language.isHebrew { englishOnly(quieter, line: DictationLanguage.notInHebrewModel) }
+        if languages.hebrewOnly { englishOnly(quieter, line: DictationLanguage.notInHebrewModel) }
         submenu.addItem(quieter)
         submenu.addItem(speechModelMenu())
         submenu.addItem(languageMenu())
-        submenu.addItem(englishItem("Listen for your dictionary words", #selector(toggleListensForWords), on: Settings.listensForWords,
-                             line: "Gets your names right more often. A 98 MB download"))
-        submenu.addItem(englishItem("Fix \u{201C}no wait, I mean\u{201D}", #selector(toggleFixCorrections), on: Settings.fixCorrections,
-                             line: "Keeps only what you meant, with Apple Intelligence"))
-        submenu.addItem(englishItem("Spoken edits", #selector(toggleSpokenEdits), on: Settings.spokenEdits,
-                             line: "Say \u{201C}delete that, start again\u{201D}. Vesper asks first"))
+        submenu.addItem(languageItem("Listen for your dictionary words", #selector(toggleListensForWords), on: Settings.listensForWords,
+                             line: "Gets your names right more often. A 98 MB download", works: languages.only?.isEnglish == true,
+                             why: DictationLanguage.englishAloneOnly))
+        submenu.addItem(languageItem("Fix \u{201C}no wait, I mean\u{201D}", #selector(toggleFixCorrections), on: Settings.fixCorrections,
+                             line: "Keeps only what you meant, with Apple Intelligence", works: languages.anyTidiedByAI,
+                             why: DictationLanguage.notKnownToAI))
+        submenu.addItem(languageItem("Spoken edits", #selector(toggleSpokenEdits), on: Settings.spokenEdits,
+                             line: "Say \u{201C}delete that, start again\u{201D}. Vesper asks first", works: languages.hasEnglish))
         submenu.addItem(whisperMenu())
         submenu.addItem(item("Keep recordings for testing", #selector(toggleKeepRecordings), on: Settings.keepRecordings, line: "For 7 days, on this Mac only"))
         submenu.addItem(.separator())
@@ -1609,7 +1683,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             system: "macOS", version: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)",
             model: Feedback.model(machine), ai: OnDeviceAI.state,
             speech: "\(Self.speechChoices.first { $0.0 == Settings.model }?.1 ?? "?") (\(Settings.model.rawValue))",
-            aiTidy: Settings.aiTidy && Settings.language.isEnglish, british: Settings.british, language: Settings.language)
+            aiTidy: Settings.aiTidy && Settings.languages.anyTidiedByAI, british: Settings.british, languages: Settings.languages)
         guard let link = Feedback.link(details) else { return pill.flash("Send feedback isn't ready in this version", seconds: 4) }
         if !NSWorkspace.shared.open(link) { pill.flash("Couldn't open your web browser", seconds: 4) }
     }
@@ -1727,18 +1801,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func chooseLanguage(_ sender: NSMenuItem) {
         guard let choice = sender.representedObject as? String else { return }
-        let (language, british) = DictationLanguage.chosen(choice)
-        let model = Settings.chosenModel.used(for: language)
+        let (languages, british) = Settings.languages.choosing(choice, british: Settings.british)
+        let model = Settings.chosenModel.used(for: languages)
         // The same check as choosing the model itself (SPEC.md 3.1), and for Hebrew's own model.
-        let download = language.isHebrew ? !hebrew.isDownloaded : model != Settings.model && !model.isDownloaded
-        if download, let free = Self.freeSpace(), free < 11_000_000_000 {
+        let download = (languages.contains(.hebrew) && !hebrew.isDownloaded) || (model != Settings.model && !model.isDownloaded)
+        if download, languages != Settings.languages, let free = Self.freeSpace(), free < 11_000_000_000 {
             pill.flash("Not enough free space to download it. Free up a few GB first.", seconds: 5)
             return
         }
-        if let british { Settings.british = british }
-        let (before, wasHebrew) = (Settings.model, Settings.language.isHebrew)
-        Settings.language = language
-        if Settings.model != before || language.isHebrew != wasHebrew { loadModel() } else { listenForWords() }
+        Settings.british = british
+        let before = (Settings.model, Settings.languages.hebrewOnly, Settings.languages.hebrewToo)
+        Settings.languages = languages
+        if (Settings.model, languages.hebrewOnly, languages.hebrewToo) != before { loadModel() } else { listenForWords() }
     }
 
     @objc private func toggleSounds() { Settings.sounds.toggle() }

@@ -26,6 +26,18 @@ public struct DictationLanguage: Hashable, Sendable, Identifiable {
     public var typesAsYouSpeak: Bool { !isHebrew }
 
     public static let english = DictationLanguage(id: "en", name: "English", inEnglish: "English")
+    public static let hebrew = DictationLanguage(id: "he", name: "עברית", inEnglish: "Hebrew")
+
+    /// Apple's on-device model tidies it (SPEC.md 4.11): English and the eight others macOS 27
+    /// and iOS 27 list among its languages (checked 21 Dec 2026). The rest come out as said.
+    public var isTidiedByAI: Bool { Self.tidiedByAI.contains(id) }
+    static let tidiedByAI: Set<String> = ["en", "fr", "de", "es", "it", "pt", "nl", "sv", "da"]
+
+    /// The language with this two-letter code, if Vesper offers it.
+    public init?(code: String) {
+        guard let found = Self.all.first(where: { $0.id == code }) else { return nil }
+        self = found
+    }
 
     /// The other languages Parakeet Ultra hears (FluidAudio's ParakeetUltra.md: 25 with English),
     /// and Hebrew, in the order of their names in English, as most people looking for one will know it.
@@ -40,7 +52,7 @@ public struct DictationLanguage: Hashable, Sendable, Identifiable {
         DictationLanguage(id: "fr", name: "Français", inEnglish: "French"),
         DictationLanguage(id: "de", name: "Deutsch", inEnglish: "German"),
         DictationLanguage(id: "el", name: "Ελληνικά", inEnglish: "Greek"),
-        DictationLanguage(id: "he", name: "עברית", inEnglish: "Hebrew"),
+        hebrew,
         DictationLanguage(id: "hu", name: "Magyar", inEnglish: "Hungarian"),
         DictationLanguage(id: "it", name: "Italiano", inEnglish: "Italian"),
         DictationLanguage(id: "lv", name: "Latviešu", inEnglish: "Latvian"),
@@ -87,8 +99,15 @@ public struct DictationLanguage: Hashable, Sendable, Identifiable {
     /// how loud each word was.
     public static let notInHebrewModel = "Not in Hebrew"
 
-    /// Over the other languages in Settings' Language list.
-    public static let othersLine = "Words as you say them, without the English extras"
+    /// Over the other languages in Settings' Language list (SPEC.md 4.14).
+    public static let othersLine = "Tick each language you speak. Vesper hears which one it is"
+
+    /// Said beside the AI tidy-up and the "no wait" fix when none of the languages ticked is one
+    /// Apple's model knows.
+    public static let notKnownToAI = "Apple Intelligence doesn't know these languages yet"
+
+    /// Said beside listening for dictionary words when more than English is ticked.
+    public static let englishAloneOnly = "Only with English alone"
 
     /// The two English choices in Settings' Language list. Every other choice is its language's code.
     public static let ukEnglish = "en-GB", usEnglish = "en-US"

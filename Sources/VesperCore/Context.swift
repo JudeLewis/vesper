@@ -59,24 +59,54 @@ public enum EmailLayout {
         return result
     }
 
+    /// The same, knowing the greetings and sign-offs of the other languages in the dictation too
+    /// ("Bonjour Sophie", "Cordialement", SPEC.md 4.14).
+    public static func apply(_ text: String, languages: [DictationLanguage]) -> String {
+        let known = languages.compactMap(LanguageWords.of)
+        guard !known.isEmpty else { return apply(text) }
+        func longestFirst(_ phrases: [String]) -> [String] { phrases.enumerated().sorted { ($0.element.count, -$0.offset) > ($1.element.count, -$1.offset) }.map(\.element) }
+        let opening = longestFirst(greetings + known.flatMap(\.greetings))
+        let closing = longestFirst(signOffs + known.flatMap(\.signOffs))
+        let alone = known.reduce(signOffsAlone) { $0.union($1.signOffsAlone) }
+        let who = known.reduce(groups) { $0.union($1.groups) }
+        var result = text
+        if let laidOut = signOff(result, phrases: closing, alone: alone) { result = laidOut }
+        if let laidOut = greeting(result, openers: opening, groups: who) { result = laidOut }
+        return result
+    }
+
+    /// A letter with no capitals or small letters, as in Hebrew.
+    static func isCaseless(_ character: Character) -> Bool {
+        character.isLetter && !character.isUppercase && !character.isLowercase
+    }
+
     /// The greeting at the very start, up to three capitalised names, then a
     /// comma and a blank line. "Hi, how are you?" counts too.
-    static func greeting(_ text: String) -> String? {
+    static func greeting(_ text: String, openers: [String] = greetings, groups: Set<String> = groups) -> String? {
         let lower = text.lowercased()
-        guard let opener = greetings.first(where: { lower.hasPrefix($0) && isBoundary(text, at: $0.count) }) else { return nil }
-        var index = text.index(text.startIndex, offsetBy: opener.count)
-        var names = 0
+        guard let opener = openers.first(where: { lower.hasPrefix($0) && isBoundary(text, at: $0.count) }) else { return nil }
+        let afterOpener = text.index(text.startIndex, offsetBy: opener.count)
+        var index = afterOpener
+        var names = 0, caseless = 0
         // Names: capitalised words straight after ("Hi Sam", "Dear Mr Smith"), or "everyone", "all".
         while names < 3 {
             let rest = text[index...].drop { $0 == " " }
             let word = rest.prefix { !$0.isWhitespace && !",.!?".contains($0) }
-            guard let first = word.first, first.isUppercase || groups.contains(word.lowercased()),
+            guard let first = word.first, first.isUppercase || groups.contains(word.lowercased()) || isCaseless(first),
                   !notNames.contains(String(word)) else { break }
+            if isCaseless(first), !groups.contains(word.lowercased()) { caseless += 1 }
             index = word.endIndex
             names += 1
         }
-        let afterNames = text[index...]
-        let punctuation = afterNames.first.map { ",.!".contains($0) } ?? false
+        var afterNames = text[index...]
+        var punctuation = afterNames.first.map { ",.!".contains($0) } ?? false
+        // Without capitals (Hebrew), words are names only up to a comma: "שלום דני, מה נשמע".
+        if caseless > 0, !punctuation {
+            index = afterOpener
+            names = 0
+            afterNames = text[index...]
+            punctuation = afterNames.first.map { ",.!".contains($0) } ?? false
+        }
         guard punctuation || names > 0 else { return nil }
         let head = text[..<index]
         var body = afterNames.dropFirst(punctuation ? 1 : 0).drop { $0 == " " || $0.isNewline }
@@ -90,7 +120,7 @@ public enum EmailLayout {
 
     /// The sign-off at the very end: a phrase, then a name ("Thanks, Alex."),
     /// or a formal one alone ("Kind regards.").
-    static func signOff(_ text: String) -> String? {
+    static func signOff(_ text: String, phrases: [String] = signOffs, alone: Set<String> = signOffsAlone) -> String? {
         var trimmed = Substring(text)
         while let last = trimmed.last, last == "." || last == " " { trimmed = trimmed.dropLast() }
         // Only the last sentence (one search back from the end, as this runs on
@@ -98,13 +128,17 @@ public enum EmailLayout {
         let start = trimmed.lastIndex { ".!?\n".contains($0) }.map { trimmed.index(after: $0) } ?? trimmed.startIndex
         let sentence = trimmed[start...].drop { $0 == " " }
         let lower = sentence.lowercased()
-        guard let phrase = signOffs.first(where: { lower.hasPrefix($0) && isBoundary(String(sentence), at: $0.count) }) else { return nil }
+        guard let phrase = phrases.first(where: { lower.hasPrefix($0) && isBoundary(String(sentence), at: $0.count) }) else { return nil }
         let phraseEnd = sentence.index(sentence.startIndex, offsetBy: phrase.count)
         let name = sentence[phraseEnd...].drop { ", ".contains($0) }
         let words = name.split(separator: " ")
+        // Without capitals (Hebrew), a name only after a comma: "תודה, דני".
+        let comma = sentence[phraseEnd...].first == ","
         let isName = !words.isEmpty && words.count <= 3
-            && words.allSatisfy { $0.first?.isUppercase == true && !$0.contains(where: { ",!?".contains($0) }) }
-        guard isName || (name.isEmpty && signOffsAlone.contains(phrase)) else { return nil }
+            && words.allSatisfy { word in
+                (word.first?.isUppercase == true || (comma && word.first.map(isCaseless) == true)) && !word.contains(where: { ",!?".contains($0) })
+            }
+        guard isName || (name.isEmpty && alone.contains(phrase)) else { return nil }
         // Line breaks too: a list ends with one, which would make two blank lines (11 Dec 2026).
         let before = text[..<sentence.startIndex].trimmingCharacters(in: .whitespacesAndNewlines)
         guard !before.isEmpty else { return nil }

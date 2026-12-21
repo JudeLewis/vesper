@@ -15,6 +15,10 @@ final class LiveTyper {
     private let louder: () -> Int?
     /// The words as they should look: other voices left out, tidying, spelling and so on.
     private let shape: ([HeardWord]) -> Dictation
+    /// The finished words, when the end needs more than `shape`: with Hebrew among other languages,
+    /// the parts Hebrew's model writes once you stop (SPEC.md 4.14). Given the words, the whole
+    /// recording and its sample rate.
+    private let shapeAtEnd: (([HeardWord], [Float], Double) async -> Dictation)?
     private var live = LiveTranscript()
     private var loop: Task<Void, Never>?
     /// The app being typed into: if another comes to the front, the cursor has gone.
@@ -34,13 +38,14 @@ final class LiveTyper {
 
     init(
         recorder: Recorder, transcriber: Transcriber, model: SpeechModel, louder: @escaping () -> Int?, app: String?,
-        shape: @escaping ([HeardWord]) -> Dictation
+        shapeAtEnd: (([HeardWord], [Float], Double) async -> Dictation)? = nil, shape: @escaping ([HeardWord]) -> Dictation
     ) {
         self.recorder = recorder
         self.transcriber = transcriber
         self.model = model
         self.louder = louder
         self.app = app
+        self.shapeAtEnd = shapeAtEnd
         self.shape = shape
     }
 
@@ -89,7 +94,13 @@ final class LiveTyper {
             lostTheEnd = true
             log.error("Type as I speak couldn't read the last words")
         }
-        let dictation = shape(live.words)
+        let dictation = if let shapeAtEnd, !lostTheEnd {
+            // With the same Whisper boost as Ultra's readings.
+            await shapeAtEnd(live.words, await boosted(everything).audio, recorder.sampleRate)
+        } else {
+            shape(live.words)
+        }
+        guard !stopped else { return dictation }
         await show(Tidy.forInsertion(dictation.text, pressEnter: dictation.pressEnter), final: true)
         putClipboardBack()
         return dictation
@@ -101,21 +112,23 @@ final class LiveTyper {
         await show(shape(live.words).text, final: false)
     }
 
+    /// `samples` with the Whisper boost if it's on (SPEC.md 3.4), and how much louder they were made.
+    private func boosted(_ samples: [Float]) async -> (audio: [Float], gain: Float) {
+        guard let after = louder() else { return (samples, 1) }
+        return await Task.detached { () -> ([Float], Float) in
+            let gain = Loudness.gain(for: samples, maxGain: Loudness.whisperGain, after: after)
+            return (gain == 1 ? samples : samples.map { min(1, max(-1, $0 * gain)) }, gain)
+        }.value
+    }
+
     /// The words in `samples`, which start at the start of the recording.
     private func read(_ samples: [Float]) async -> [HeardWord]? {
         let rate = recorder.sampleRate
         // Each reading gets its own Whisper boost, so loudness is put back to as heard,
         // or other people's voices couldn't be told from yours (SPEC.md 4.10).
-        let (audio, gain) = if let after = louder() {
-            await Task.detached { () -> ([Float], Float) in
-                let gain = Loudness.gain(for: samples, maxGain: Loudness.whisperGain, after: after)
-                return (gain == 1 ? samples : samples.map { min(1, max(-1, $0 * gain)) }, gain)
-            }.value
-        } else {
-            (samples, Float(1))
-        }
+        let (audio, gain) = await boosted(samples)
         guard let words = try? await transcriber.words(audio, sampleRate: rate, model: model) else { return nil }
-        return words.map { HeardWord($0.text, start: $0.start, end: $0.end, loudness: $0.loudness.map { $0 / gain }) }
+        return words.map { HeardWord($0.text, start: $0.start, end: $0.end, loudness: $0.loudness.map { $0 / gain }, confidence: $0.confidence) }
     }
 
     /// Changes what's been typed into `target`.

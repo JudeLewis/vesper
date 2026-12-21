@@ -11,6 +11,8 @@ public actor HebrewTranscriber {
     /// The model's own folder.
     public nonisolated let folder: URL
     private var loaded: Task<Loaded, Error>?
+    /// The model once it has loaded: set when `loaded` finishes, gone when it's let go of.
+    private var ready: Loaded?
     /// One let go of, left to wind down before the next starts, so two never write the same file.
     private var stopping: Task<Loaded, Error>?
 
@@ -30,10 +32,8 @@ public actor HebrewTranscriber {
         _ = try await model()
     }
 
-    public func isReady() async -> Bool {
-        guard let loaded else { return false }
-        return (try? await loaded.value) != nil
-    }
+    /// Whether it has loaded. Never waits for a download or a load under way.
+    public func isReady() -> Bool { ready != nil }
 
     /// Lets go of the loaded model (about 1 GB), as when another language is chosen.
     public func unload() {
@@ -41,6 +41,7 @@ public actor HebrewTranscriber {
         loaded.cancel()
         stopping = loaded
         self.loaded = nil
+        ready = nil
     }
 
     /// Takes the model off this device, to give back the space.
@@ -54,6 +55,14 @@ public actor HebrewTranscriber {
         let model = try await model()
         let audio = sampleRate == 16_000 ? samples : try AudioConverter().resample(samples, from: sampleRate)
         return try await model.transcribe(audio)
+    }
+
+    /// The same, but only with the model already loaded: nil, never a download or a load, if it isn't
+    /// (or was let go of meanwhile, as after an iPhone memory warning).
+    public func transcribeIfReady(_ samples: [Float], sampleRate: Double) async throws -> String? {
+        guard let ready else { return nil }
+        let audio = sampleRate == 16_000 ? samples : try AudioConverter().resample(samples, from: sampleRate)
+        return try await ready.transcribe(audio)
     }
 
     private func model() async throws -> Loaded {
@@ -75,7 +84,10 @@ public actor HebrewTranscriber {
             loaded = task
         }
         do {
-            return try await task.value
+            let model = try await task.value
+            // Only if it's still this one: it may have been let go of meanwhile.
+            if loaded == task { ready = model }
+            return model
         } catch {
             // Only if it's still this one: a newer one may have started meanwhile.
             if loaded == task { loaded = nil }
@@ -160,5 +172,30 @@ private final class Loaded: @unchecked Sendable {
         return try await pipe.transcribe(audioArray: audio, decodeOptions: options)
             .map { $0.text.trimmingCharacters(in: .whitespaces) }
             .joined(separator: " ")
+    }
+}
+
+extension HebrewTranscriber {
+    /// Hebrew among other languages (SPEC.md 4.14): the text of Ultra's `words`, with each run of
+    /// sentences it wasn't sure of (`LanguageMix.unsure`), and each stretch of speech it wrote nothing
+    /// for (`LanguageMix.withUnheard`), heard again by this model from that part of the recording.
+    /// A part it can't hear keeps Ultra's words. `count` is how many were heard again.
+    /// Unless `loading`, only once the model is ready: a dictation never waits for it to download or load.
+    public func rewrite(_ words: [HeardWord], in samples: [Float], sampleRate: Double, loading: Bool = false) async -> (text: String, count: Int) {
+        let words = LanguageMix.withUnheard(words, in: samples, sampleRate: sampleRate)
+        let runs = LanguageMix.unsure(words)
+        let asHeard = words.filter { !$0.text.isEmpty }.map(\.text).joined(separator: " ")
+        guard !runs.isEmpty else { return (asHeard, 0) }
+        if loading { try? await prepare() }
+        guard isReady() else { return (asHeard, 0) }
+        let length = Double(samples.count) / sampleRate
+        var heard: [String] = []
+        for run in runs {
+            let span = LanguageMix.span(of: run, in: words, length: length)
+            let from = min(samples.count, Int(span.lowerBound * sampleRate)), to = min(samples.count, Int(span.upperBound * sampleRate))
+            // Let go of part way: the rest keep Ultra's words.
+            heard.append(((try? await transcribeIfReady(Array(samples[from..<max(from, to)]), sampleRate: sampleRate)) ?? nil) ?? "")
+        }
+        return (LanguageMix.text(of: words, replacing: runs, with: heard), runs.count)
     }
 }

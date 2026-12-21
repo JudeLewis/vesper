@@ -98,9 +98,16 @@ public actor Transcriber {
         let (text, timings, audio, isBetter) = try await result(samples, sampleRate: sampleRate, model: model)
         let words = buildWordTimings(from: timings).map { word in
             HeardWord(word.word, start: word.startTime, end: word.endTime,
-                      loudness: Self.loudness(of: audio, from: word.startTime, to: word.endTime))
+                      loudness: Self.loudness(of: audio, from: word.startTime, to: word.endTime),
+                      confidence: Self.confidence(of: timings, from: word.startTime, to: word.endTime))
         }
         return (text, isBetter ? HeardWord.rewritten(words, as: text) : words)
+    }
+
+    /// How sure the model was of a word: the least sure of its pieces, as one unsure piece is
+    /// enough to make it a guess (SPEC.md 4.14).
+    static func confidence(of timings: [TokenTiming], from start: Double, to end: Double) -> Float? {
+        timings.filter { $0.startTime >= start - 0.001 && $0.endTime <= end + 0.001 }.map(\.confidence).min()
     }
 
     /// `isBetter` if a word from the dictionary was heard (below), so the text isn't as timed.

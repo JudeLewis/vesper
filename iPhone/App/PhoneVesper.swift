@@ -69,19 +69,34 @@ final class PhoneVesper {
     private(set) var figures: [Stats.Figure] = []
     var tidy: Bool { didSet { defaults.set(tidy, forKey: "tidy"); loadModel() } }
     var british: Bool { didSet { defaults.set(british, forKey: "british"); tellKeyboard() } }
-    /// The language dictated in (SPEC.md 4.14). Any but English uses Ultra, whatever Tidy speech says,
-    /// and only the steps that work in any language.
-    var language: DictationLanguage {
+    /// The languages you speak (SPEC.md 4.14): Vesper finds which of them each sentence is in.
+    /// Anything but English alone uses Ultra, whatever Tidy speech says, and Hebrew alone its own model.
+    var languages: SpokenLanguages {
         didSet {
-            guard language != oldValue else { return }
-            defaults.set(language.id, forKey: "language")
-            trace("language: \(language.id)")
-            // Again after a problem too: Ultra may have failed in the other language, where English can use the model from before.
-            if model(for: oldValue) != model || oldValue.isHebrew != language.isHebrew || modelProblem != nil { loadModel() }
+            guard languages != oldValue else { return }
+            defaults.set(languages.saved, forKey: "languages")
+            trace("languages: \(languages.saved)")
+            // Again after a problem too: Ultra may have failed in another language, where English can use the model from before.
+            if model(for: oldValue) != model || oldValue.hebrewOnly != languages.hebrewOnly || modelProblem != nil {
+                loadModel()
+            } else if languages.hebrewToo != oldValue.hebrewToo {
+                if languages.hebrewToo { prepareHebrewToo() } else { Task { await hebrew.unload() } }
+                listenForWords()
+            } else {
+                listenForWords()
+            }
             tellKeyboard()
             publish()
         }
     }
+    /// The main language of the last dictation in more than one, for a short one next (SPEC.md 4.14).
+    private var lastLanguage: DictationLanguage? {
+        get { defaults.string(forKey: "lastLanguage").flatMap(DictationLanguage.init(code:)) }
+        set { defaults.set(newValue?.id, forKey: "lastLanguage") }
+    }
+    /// How much of Hebrew's model has downloaded, 0 to 100, while it downloads beside Parakeet's.
+    private(set) var hebrewPercent: Int?
+    @ObservationIgnored private var preparingHebrew = false
     /// As listening starts and stops (SPEC.md 9.2).
     var sounds: Bool { didSet { defaults.set(sounds, forKey: "sounds"); publish() } }
     /// How long the microphone stays ready after the last dictation (SPEC.md 9.3). A change
@@ -192,16 +207,16 @@ final class PhoneVesper {
     @ObservationIgnored private var heartbeat: Timer?
     @ObservationIgnored private var longestRecording: Timer?
 
-    private var model: SpeechModel { model(for: language) }
-    private func model(for language: DictationLanguage) -> SpeechModel {
-        (tidy ? (usingOldModel ? SpeechModel.tidy : .ultra) : .exact).used(for: language)
+    private var model: SpeechModel { model(for: languages) }
+    private func model(for languages: SpokenLanguages) -> SpeechModel {
+        (tidy ? (usingOldModel ? SpeechModel.tidy : .ultra) : .exact).used(for: languages)
     }
     /// Ultra couldn't be downloaded after an update, so the model from before it is used for now.
     @ObservationIgnored private var usingOldModel = false
-    /// Hebrew's own model (SPEC.md 4.14), downloaded only once Hebrew is chosen. Never the keyboard's.
+    /// Hebrew's own model (SPEC.md 4.14), downloaded only once Hebrew is ticked. Never the keyboard's.
     @ObservationIgnored private let hebrew = HebrewTranscriber(models: URL.applicationSupportDirectory)
     /// The size of the download, for the getting-ready card.
-    var downloadMegabytes: Int { language.isHebrew ? Int(HebrewModel.size / 1_000_000 / 100 * 100) : 600 }
+    var downloadMegabytes: Int { languages.hebrewOnly ? Int(HebrewModel.size / 1_000_000 / 100 * 100) : 600 }
 
     /// Vesper had been opened before this version, or before the first run was finished.
     @ObservationIgnored let usedBefore: Bool
@@ -240,7 +255,8 @@ final class PhoneVesper {
         mode = WritingMode(aiTidy: defaults.bool(forKey: "aiTidy"), typeAsISpeak: defaults.bool(forKey: "typeAsISpeak"))
         tidy = defaults.bool(forKey: "tidy")
         british = defaults.bool(forKey: "british")
-        language = DictationLanguage(saved: defaults.string(forKey: "language"))
+        // One language chosen before 1.3 is ticked on its own.
+        languages = SpokenLanguages(saved: defaults.string(forKey: "languages") ?? defaults.string(forKey: "language"))
         autocorrect = defaults.bool(forKey: "autocorrect")
         keyTaps = defaults.bool(forKey: "keyTaps")
         sounds = defaults.bool(forKey: "sounds")
@@ -290,6 +306,14 @@ final class PhoneVesper {
         }
         center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.micChanged() }
+        }
+        // Hebrew's model beside Parakeet's is the first to go (SPEC.md 4.14), and comes back after the next dictation.
+        center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.languages.hebrewToo else { return }
+                self.trace("memory warning: letting go of Hebrew's model")
+                Task { await self.hebrew.unload() }
+            }
         }
         // Apple Intelligence may have been turned on or off in Settings meanwhile.
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -343,7 +367,7 @@ final class PhoneVesper {
         store?.save(KeyboardEarSettings(
             on: earOn, model: earModel?.rawValue, readyIn: defaults.string(forKey: "modelReadyIn"), words: WordList.parse(defaults.string(forKey: "words") ?? ""),
             snippets: Snippets.decode(defaults.data(forKey: "snippets")), british: british, aiTidy: aiTidy,
-            fixCorrections: fixCorrections, whisper: whisperMode == .always, whisperMode: whisperMode, language: language.id))
+            fixCorrections: fixCorrections, whisper: whisperMode == .always, whisperMode: whisperMode, languages: languages.saved))
         #endif
     }
 
@@ -418,8 +442,9 @@ final class PhoneVesper {
         modelProblem = nil
         downloadRetrying = false
         neuralEngineReady = false
-        if language.isHebrew { return loadHebrew(attempt: attempt, number: number) }
-        Task { await hebrew.unload() }
+        if languages.hebrewOnly { return loadHebrew(attempt: attempt, number: number) }
+        // Hebrew's model stays beside Parakeet's with Hebrew ticked among others.
+        if !languages.hebrewToo { Task { await hebrew.unload() } }
         watchDownload(model, number)
         publish()
         // On the main processor meanwhile, if the Neural Engine's copy isn't there in a moment.
@@ -435,7 +460,7 @@ final class PhoneVesper {
                 do {
                     if lastTry, downloaded { trace("checking the model's files") }
                     try await transcriber.prepare(model, lastTry: lastTry)
-                } catch where model == .ultra && language.isEnglish && (lastTry || !downloaded)
+                } catch where model == .ultra && languages.only?.isEnglish == true && (lastTry || !downloaded)
                     && SpeechModel.tidy.isDownloaded && number == loadNumber {
                     // Ultra that's there but won't load is tried again first, from its files.
                     // Not in another language: the model from before hears only English (SPEC.md 4.14).
@@ -560,7 +585,7 @@ final class PhoneVesper {
     }
 
     /// How long tuning in took last time, kept apart for Hebrew's own model, which has no stand-in.
-    private var tuningKey: String { language.isHebrew ? "tuningSecondsHebrew" : "tuningSeconds" }
+    private var tuningKey: String { languages.hebrewOnly ? "tuningSecondsHebrew" : "tuningSeconds" }
 
     /// Once it's ready: remembers how long tuning in took, for next time's time left, and after a
     /// wait of some seconds says Ready for a moment, with a sound and a tap, so nobody has to watch.
@@ -629,6 +654,7 @@ final class PhoneVesper {
         guard !neuralEngineReady else { return }
         neuralEngineReady = true
         listenForWords()
+        prepareHebrewToo()
         // Ultra replaced Bark 3.0 Clean on the iPhone: its 400 MB would only sit there.
         // Not while it's the one in use, with Ultra's files there but not loading.
         if model == .ultra, !usingOldModel, SpeechModel.ultra.isDownloaded { SpeechModel.tidy.removeDownload() }
@@ -645,8 +671,8 @@ final class PhoneVesper {
     /// words would hold it up.
     private func listenForWords() {
         guard preparing == nil, modelProblem == nil, neuralEngineReady else { return }
-        // Only in English (SPEC.md 4.14), as on the Mac.
-        let dictionary = listensForWords && language.isEnglish ? words.rows.compactMap(\.entry) : []
+        // Only in English alone (SPEC.md 4.14), as on the Mac.
+        let dictionary = listensForWords && languages.only?.isEnglish == true ? words.rows.compactMap(\.entry) : []
         guard dictionary != listenedFor else { return }
         listenedFor = dictionary
         let checker = UITextChecker()
@@ -872,11 +898,13 @@ final class PhoneVesper {
         self.selection = command ? selection : nil
         self.before = command ? nil : before
         stopLive()
-        // Not in another language, which never asks it (SPEC.md 4.14).
-        if aiTidy || (spokenEdits && !typeAsISpeak), !command, language.isEnglish { OnDeviceAI.warmUpTidy(british: british) }
+        // Not unless it's asked about one of the languages ticked (SPEC.md 4.14).
+        if let asked = languages.list.first(where: \.isTidiedByAI), aiTidy || (spokenEdits && !typeAsISpeak && languages.hasEnglish), !command {
+            OnDeviceAI.warmUpTidy(british: british, language: asked)
+        }
         // Only for the keyboard: the app's own Talk button has nowhere to type.
-        // Not in Hebrew, whose model writes once you stop (SPEC.md 4.14).
-        let live = typeAsISpeak && language.typesAsYouSpeak && !command && id != 0
+        // Not in Hebrew alone, whose model writes once you stop (SPEC.md 4.14).
+        let live = typeAsISpeak && languages.typesAsYouSpeak && !command && id != 0
         if live { startLive(id: id) }
         stopAhead()
         heardWords = nil
@@ -974,7 +1002,9 @@ final class PhoneVesper {
                 let rate = self.mic.sampleRate
                 guard rate > 0, samples.count > Int(rate) else { continue }
                 guard let words = await self.readLive(samples, sampleRate: rate), !Task.isCancelled, self.recording == id else { continue }
-                if self.live.heard(words, now: Double(samples.count) / rate) {
+                // With Hebrew among others, not the sentences Hebrew's model writes once you stop (SPEC.md 4.14).
+                let shown = self.languages.hebrewToo ? LanguageMix.sure(words) : words
+                if self.live.heard(shown, now: Double(samples.count) / rate) {
                     self.liveText = LiveText(id: id, text: self.shapeLive().text)
                     self.publish()
                 }
@@ -993,15 +1023,16 @@ final class PhoneVesper {
     /// The AI's part of this dictation, with its settings as they are now. It reads along only if
     /// the AI has something to do.
     private func startAhead() {
-        let (rate, model, language) = (mic.sampleRate, model, language)
+        let (rate, model, languages) = (mic.sampleRate, model, languages)
         let reader = newAhead()
         ahead = (reader, model)
-        // Apple's model is asked only in English (SPEC.md 4.14), so nothing to read ahead for.
-        let asks = aiAvailable && language.isEnglish && (aiTidy || fixCorrections)
-        // The app's own Talk button doesn't show the words, nor does Hebrew, whose model writes once
-        // you stop (SPEC.md 4.14): reading along with it would only make the end wait.
+        // Apple's model is asked ahead only in one language it knows (SPEC.md 4.14); with more, each
+        // part is asked about at the end.
+        let asks = aiAvailable && Self.askedAhead(languages) != nil && (aiTidy || fixCorrections)
+        // The app's own Talk button doesn't show the words, nor does Hebrew alone, whose model writes
+        // once you stop (SPEC.md 4.14): reading along with it would only make the end wait.
         let id = recording
-        guard asks || (id != 0 && language.typesAsYouSpeak) else { return }
+        guard asks || (id != 0 && languages.typesAsYouSpeak) else { return }
         let show: @MainActor (String) -> Void = { [weak self] raw in
             guard let self, self.flow.phase == .recording, self.recording == id else { return }
             self.heardWords = Listening.lastWords(of: self.written(raw).text)
@@ -1013,28 +1044,48 @@ final class PhoneVesper {
             // Not unless the model is there: the dictation would wait for it twice. Nor with one that's
             // since been changed, which would load it again in place of the new one.
             read: { [weak self] samples in
-                guard let self, self.preparing == nil, self.modelProblem == nil, self.model == model, self.language == language else { return nil }
-                return try? await self.read(samples, sampleRate: rate, model: model, language: language)
+                guard let self, self.preparing == nil, self.modelProblem == nil, self.model == model, self.languages == languages else { return nil }
+                return try? await self.read(samples, sampleRate: rate, model: model, languages: languages, final: false)
             },
             show: id == 0 ? nil : show)
+    }
+
+    /// The one language Apple's model is asked about while you talk: the only one ticked, if it knows it.
+    private static func askedAhead(_ languages: SpokenLanguages) -> DictationLanguage? {
+        languages.only.flatMap { $0.isTidiedByAI ? $0 : nil }
     }
 
     /// `alone`: with no text before the cursor, for Try again, which isn't typed into anything.
     private func newAhead(alone: Bool = false) -> ReadAhead {
         let words = self.words.rows.compactMap(\.entry)
         let snippets = self.words.snippets
-        let (british, language, before, model) = (british, language, alone ? nil : before, model)
-        // Apple's model is asked only in English (SPEC.md 4.14).
-        let (fix, tidy) = (fixCorrections && language.isEnglish, aiTidy && language.isEnglish)
+        let (british, languages, last, before, model) = (british, languages, lastLanguage, alone ? nil : before, model)
+        let ahead = Self.askedAhead(languages)
+        let (fixOn, tidyOn) = (fixCorrections, aiTidy)
+        let (fix, tidy) = (fixOn && ahead != nil, tidyOn && ahead != nil)
+        let triggers = snippets.map(\.trigger)
+        let protected = tidyOn ? AITidy.protected(snippets: snippets, words: words, british: british) : []
         return ReadAhead(
-            fix: fix, tidy: tidy, british: british, before: before, triggers: snippets.map(\.trigger),
-            protected: tidy ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
+            fix: fix, tidy: tidy, british: british, before: before, triggers: triggers, protected: protected,
+            language: ahead ?? .english,
             write: { [weak self] raw, fix, tidy in
                 // The tone can be changed while you talk.
                 let style = await self?.recordingTone.style ?? .normal
+                // In one language Apple's model knows, the pieces it was asked about as you talked;
+                // otherwise each part in its own language, now (SPEC.md 4.14).
                 return await Tidy.dictation(
-                    model.withoutFillers(raw, in: language), words: words, snippets: snippets, british: british, language: language,
-                    style: style, before: before, fix: fix, tidy: tidy)
+                    model.withoutFillers(raw, among: languages), words: words, snippets: snippets, british: british,
+                    languages: languages, last: last, style: style, before: before,
+                    edit: { _ in nil },
+                    fix: { text, language in
+                        if ahead != nil { return await fix(text) }
+                        return fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers, language: language) : nil
+                    },
+                    tidy: { text, language, first in
+                        if ahead != nil { return await tidy(text) }
+                        return tidyOn ? try? await OnDeviceAI.tidy(
+                            text, keeping: protected, british: british, before: first ? before : nil, language: language) : nil
+                    })
             })
     }
 
@@ -1045,10 +1096,32 @@ final class PhoneVesper {
 
     /// A recording as text, with the Whisper boost if it's on (SPEC.md 3.4). Off the main thread:
     /// a long recording is millions of samples.
-    private func read(_ samples: [Float], sampleRate: Double, model: SpeechModel, language: DictationLanguage) async throws -> String {
-        // Hebrew has its own model (SPEC.md 4.14).
-        if language.isHebrew { return try await hebrew.transcribe(await louder(samples), sampleRate: sampleRate) }
-        return try await transcriber.transcribe(await louder(samples), sampleRate: sampleRate, model: model)
+    /// With Hebrew among others (SPEC.md 4.14), the sentences Ultra couldn't make out are heard again
+    /// by Hebrew's model once you stop (`final`); while you talk, they're left out.
+    private func read(
+        _ samples: [Float], sampleRate: Double, model: SpeechModel, languages: SpokenLanguages, final: Bool = true
+    ) async throws -> String {
+        // Hebrew alone has its own model (SPEC.md 4.14).
+        if languages.hebrewOnly { return try await hebrew.transcribe(await louder(samples), sampleRate: sampleRate) }
+        let audio = await louder(samples)
+        guard languages.hebrewToo else { return try await transcriber.transcribe(audio, sampleRate: sampleRate, model: model) }
+        let heard = try await transcriber.heard(audio, sampleRate: sampleRate, model: model)
+        guard final else { return LanguageMix.sure(heard.words).map(\.text).joined(separator: " ") }
+        return await heardAgain(heard.words, in: audio, sampleRate: sampleRate) ?? heard.text
+    }
+
+    /// The text of `words` with what Hebrew's model heard where Ultra couldn't make it out, or nil
+    /// if it changed nothing. Not until the model is ready: a dictation never waits for it.
+    private func heardAgain(_ words: [HeardWord], in samples: [Float], sampleRate: Double) async -> String? {
+        let began = ContinuousClock.now
+        let rewritten = await hebrew.rewrite(words, in: samples, sampleRate: sampleRate)
+        guard rewritten.count > 0 else {
+            // Let go of after a memory warning, or not downloaded yet.
+            prepareHebrewToo()
+            return nil
+        }
+        trace("heard \(rewritten.count) part\(rewritten.count == 1 ? "" : "s") again in Hebrew in \(seconds(.now - began))")
+        return rewritten.text
     }
 
     /// The recording made louder if Whisper's on (SPEC.md 3.4), judged after the start sound if it
@@ -1071,8 +1144,8 @@ final class PhoneVesper {
     private func written(_ raw: String) -> Dictation {
         let words = self.words.rows.compactMap(\.entry)
         return Tidy.dictation(
-            model.withoutFillers(raw, in: language), words: words, snippets: self.words.snippets, british: british, language: language,
-            style: recordingTone.style, before: before)
+            model.withoutFillers(raw, among: languages), words: words, snippets: self.words.snippets, british: british,
+            languages: languages, last: lastLanguage, style: recordingTone.style, before: before)
     }
 
     /// Call after `flow` has moved to transcribing.
@@ -1092,8 +1165,8 @@ final class PhoneVesper {
         let model = model
         let words = self.words.rows.compactMap(\.entry)
         let british = british
-        let language = language
-        let modelName = language.isHebrew ? "hebrew" : model.rawValue
+        let languages = languages
+        let modelName = languages.hebrewOnly ? "hebrew" : model.rawValue
         let command = command
         let selection = selection
         let typedLive = liveLoop != nil
@@ -1120,22 +1193,31 @@ final class PhoneVesper {
                 // Once more if it fails: otherwise the last words would be lost.
                 var final = await readLive(samples + silence, sampleRate: sampleRate)
                 if final == nil { final = await readLive(samples + silence, sampleRate: sampleRate) }
+                // With Hebrew among others, what Hebrew's model hears where Ultra couldn't make it out
+                // (SPEC.md 4.14), or, if it isn't ready, every word as Ultra wrote it.
+                var hebrewToo: String?
                 if let final {
-                    live.finished(final)
+                    live.finished(languages.hebrewToo ? LanguageMix.sure(final) : final)
+                    if languages.hebrewToo {
+                        hebrewToo = await heardAgain(final, in: await louder(samples + silence), sampleRate: sampleRate)
+                            ?? final.map(\.text).joined(separator: " ")
+                    }
                     await readWorked()
                     if keepRecordings, !command, let folder = recordingsFolder {
-                        let heard = live.text
+                        let heard = hebrewToo ?? live.text
                         Task.detached { KeptRecordings.save(samples, sampleRate: sampleRate, model: modelName, heard: heard, in: folder) }
                     }
                 } else {
                     trace("couldn't read the last words")
                 }
-                let dictation = shapeLive()
+                let said = hebrewToo ?? live.text
+                let dictation = hebrewToo.map(written) ?? shapeLive()
+                noteLanguage(of: said)
                 // Whether any words went to the keyboard to type, so it knows part may be there already.
                 let shown = !(liveText?.text.isEmpty ?? true)
                 liveText = nil
                 let problem = final == nil ? (dictation.text.isEmpty ? "Couldn't make that out. Try again?" : "Missed the last few words. Say them again?") : nil
-                finish(PhoneResult(id: id, text: dictation.text, problem: problem, pressEnter: dictation.pressEnter, typedLive: shown), said: model.withoutFillers(live.text, in: language), seconds: final == nil ? 0 : spoken)
+                finish(PhoneResult(id: id, text: dictation.text, problem: problem, pressEnter: dictation.pressEnter, typedLive: shown), said: model.withoutFillers(said, among: languages), seconds: final == nil ? 0 : spoken)
                 await settleUnsent(saving, worked: final != nil)
                 UIApplication.shared.endBackgroundTask(background)
                 return
@@ -1143,7 +1225,7 @@ final class PhoneVesper {
             do {
                 let began = ContinuousClock.now
                 await ahead.lastReading()
-                raw = try await read(samples, sampleRate: sampleRate, model: model, language: language)
+                raw = try await read(samples, sampleRate: sampleRate, model: model, languages: languages)
                 let mainProcessor = await transcriber.usedStandIn ? " on the main processor" : ""
                 trace("read in \(seconds(ContinuousClock.now - began))\(mainProcessor)")
                 if keepRecordings, !command, let folder = recordingsFolder {
@@ -1158,24 +1240,27 @@ final class PhoneVesper {
                 return
             }
             if command {
-                let instruction = Tidy.finish(model.withoutFillers(raw, in: language), words: words, british: british)
+                // Command Mode's instructions are English (SPEC.md 2.7).
+                let instruction = Tidy.finish(model.withoutFillers(raw, in: .english), words: words, british: british)
                 finish(await answer(instruction, about: selection, id: id, words: words, british: british))
-            } else if language.isEnglish, let change = await spokenEdit(in: raw, model: model, words: words, british: british) {
-                // Spoken edits only in English (SPEC.md 4.14): their cues and Apple's prompt are English.
+            } else if let change = await spokenEdit(in: raw, model: model, words: words, british: british, languages: languages) {
                 // "Delete all that, let's start again" (SPEC.md 4.13): written both ways, as the
-                // answer comes from the keyboard (or Home) once the app has finished.
-                let (yes, no) = await writeBothWays(raw, change: change, model: model, words: words, british: british)
+                // answer comes from the keyboard (or Home) once the app has finished. With English
+                // among others, over the whole dictation (4.14).
+                let (yes, no) = await writeBothWays(raw, change: change, model: model, words: words, british: british, languages: languages)
+                noteLanguage(of: raw)
                 // Nothing to ask if the change made no difference in the end.
                 let edit = PhoneEdit.asking(change.question, yes: yes, no: no)
                 if edit != nil { trace("asking about a spoken edit") }
-                finish(PhoneResult(id: id, text: no.text, pressEnter: no.pressEnter, edit: edit), said: model.withoutFillers(raw, in: language), seconds: spoken)
+                finish(PhoneResult(id: id, text: no.text, pressEnter: no.pressEnter, edit: edit), said: model.withoutFillers(raw, among: languages), seconds: spoken)
                 await settleUnsent(saving, worked: true)
             } else {
                 // Punctuation, capitals, small slips (SPEC.md 4.11) and "no wait, I mean" (4.8), as on the Mac.
                 let began = ContinuousClock.now
                 let (dictation, report) = await ahead.finish(raw)
                 traceAI(report, took: ContinuousClock.now - began)
-                finish(PhoneResult(id: id, text: dictation.text, pressEnter: dictation.pressEnter), said: model.withoutFillers(raw, in: language), seconds: spoken)
+                noteLanguage(of: raw)
+                finish(PhoneResult(id: id, text: dictation.text, pressEnter: dictation.pressEnter), said: model.withoutFillers(raw, among: languages), seconds: spoken)
                 await settleUnsent(saving, worked: true)
             }
             UIApplication.shared.endBackgroundTask(background)
@@ -1211,7 +1296,7 @@ final class PhoneVesper {
         let folder = unsentFolder
         retrying = true
         // With today's settings, as a new dictation would be.
-        let (model, language) = (model, language)
+        let (model, languages) = (model, languages)
         trace("trying a kept dictation again")
         Task {
             defer { retrying = false }
@@ -1220,7 +1305,7 @@ final class PhoneVesper {
                 if unsentAt == shown { unsentAt = nil }
                 return
             }
-            guard let raw = try? await read(samples, sampleRate: sampleRate, model: model, language: language),
+            guard let raw = try? await read(samples, sampleRate: sampleRate, model: model, languages: languages),
                   !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 note = Unsent.stillNothing
                 trace("couldn't write the kept dictation")
@@ -1235,7 +1320,7 @@ final class PhoneVesper {
             recent.add(dictation.text)
             defaults.set(recent.items, forKey: "recent")
             store?.saveLast(dictation.text)
-            store?.count(model.withoutFillers(raw, in: language), seconds: Double(samples.count) / max(1, sampleRate), at: .now)
+            store?.count(model.withoutFillers(raw, among: languages), seconds: Double(samples.count) / max(1, sampleRate), at: .now)
             readStats()
             lastText = dictation.text
             note = "Copied"
@@ -1331,25 +1416,91 @@ final class PhoneVesper {
     /// A spoken edit to ask about, or nil. As on the Mac, not in the "As said" and Code tones,
     /// which get no AI; without Apple Intelligence only the clear ones are spotted. One a
     /// dictation on the iPhone, as each question means writing it twice more.
-    private func spokenEdit(in raw: String, model: SpeechModel, words: [WordEntry], british: Bool) async -> SpokenEdit.Proposal? {
-        guard spokenEdits, recordingTone.style.usesAI else { return nil }
-        let asked = SpokenEdit.askedAbout(model.withoutFillers(raw, in: .english), words: words, british: british)
+    /// Its cues are English, so not unless English is ticked (SPEC.md 4.14). With others too, it's
+    /// asked about the whole dictation, as on the Mac.
+    private func spokenEdit(
+        in raw: String, model: SpeechModel, words: [WordEntry], british: Bool, languages: SpokenLanguages
+    ) async -> SpokenEdit.Proposal? {
+        guard spokenEdits, recordingTone.style.usesAI, languages.hasEnglish else { return nil }
+        let asked = languages.only?.isEnglish == true
+            ? SpokenEdit.askedAbout(model.withoutFillers(raw, in: .english), words: words, british: british)
+            : SpokenEdit.askedAbout(model.withoutFillers(raw, among: languages), words: words, british: british, languages: languages, last: lastLanguage)
         return try? await OnDeviceAI.spokenEdit(in: asked)
     }
 
     /// The dictation with the change (then the "no wait" fix and the AI tidy-up) and without it.
     private func writeBothWays(
-        _ raw: String, change: SpokenEdit.Proposal, model: SpeechModel, words: [WordEntry], british: Bool
+        _ raw: String, change: SpokenEdit.Proposal, model: SpeechModel, words: [WordEntry], british: Bool, languages: SpokenLanguages
     ) async -> (yes: Dictation, no: Dictation) {
         let snippets = self.words.snippets
         let triggers = snippets.map(\.trigger)
-        let (fixOn, tidyOn, before) = (fixCorrections, aiTidy, before)
+        let (fixOn, tidyOn, before, last, style) = (fixCorrections, aiTidy, before, lastLanguage, recordingTone.style)
         let protected = AITidy.protected(snippets: snippets, words: words, british: british)
-        return await SpokenEdit.bothWays(
-            model.withoutFillers(raw, in: .english), change: change, words: words, snippets: snippets, british: british,
-            style: recordingTone.style, before: before,
-            fix: { text in fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers) : nil },
-            tidy: { text in tidyOn ? try? await OnDeviceAI.tidy(text, keeping: protected, british: british, before: before) : nil })
+        guard languages.only?.isEnglish != true else {
+            return await SpokenEdit.bothWays(
+                model.withoutFillers(raw, in: .english), change: change, words: words, snippets: snippets, british: british,
+                style: style, before: before,
+                fix: { text in fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers) : nil },
+                tidy: { text in tidyOn ? try? await OnDeviceAI.tidy(text, keeping: protected, british: british, before: before) : nil })
+        }
+        // As SpokenEdit.bothWays, over each part in its own language: after a no, every word is kept.
+        let said = model.withoutFillers(raw, among: languages)
+        let tidy: @Sendable (String, DictationLanguage, Bool) async -> String? = { text, language, first in
+            tidyOn ? try? await OnDeviceAI.tidy(text, keeping: protected, british: british, before: first ? before : nil, language: language) : nil
+        }
+        let yes = await Tidy.dictation(
+            said, words: words, snippets: snippets, british: british, languages: languages, last: last, style: style, before: before,
+            edit: { _ in change.text },
+            fix: { text, language in fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers, language: language) : nil },
+            tidy: tidy)
+        let no = await Tidy.dictation(
+            said, words: words, snippets: snippets, british: british, languages: languages, last: last, style: style, before: before,
+            edit: { _ in nil }, fix: { _, _ in nil },
+            tidy: { text, language, first in
+                guard let tidied = await tidy(text, language, first), SpokenEdit.keepsEveryWord(of: text, in: tidied) else { return nil }
+                return tidied
+            })
+        return (yes, no)
+    }
+
+    /// The main language of a dictation in more than one, for a short one next (SPEC.md 4.14).
+    private func noteLanguage(of raw: String) {
+        guard languages.list.count > 1,
+              let main = LanguageMix.main(of: LanguageMix.parts(of: raw, among: languages, last: lastLanguage)) else { return }
+        lastLanguage = main
+    }
+
+    /// Hebrew among other languages (SPEC.md 4.14): Hebrew's model beside Parakeet's, downloaded the
+    /// first time, for the sentences Parakeet can't make out. Dictation works meanwhile; until it's
+    /// ready, those stay as Parakeet wrote them. Both take about 320 MB together (measured on a Mac),
+    /// and Hebrew's is let go if iOS runs short of memory, then got ready again after the next dictation.
+    private func prepareHebrewToo() {
+        guard languages.hebrewToo, !preparingHebrew, neuralEngineReady else { return }
+        preparingHebrew = true
+        Task {
+            guard await !hebrew.isReady() else {
+                preparingHebrew = false
+                return
+            }
+            let watch = Task {
+                while !Task.isCancelled, !hebrew.isDownloaded {
+                    hebrewPercent = Int(Double(hebrew.downloaded) / Double(HebrewModel.size) * 100)
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
+            let began = ContinuousClock.now
+            do {
+                try await hebrew.prepare()
+                trace("Hebrew model ready beside Parakeet, in \(seconds(.now - began))")
+            } catch {
+                trace("Hebrew model didn't get ready beside Parakeet: \(error.localizedDescription)")
+            }
+            watch.cancel()
+            hebrewPercent = nil
+            preparingHebrew = false
+            // Unticked meanwhile.
+            if !languages.hebrewToo { await hebrew.unload() }
+        }
     }
 
     /// Yes or No on Home, after Talk: the choice is shown and copied.

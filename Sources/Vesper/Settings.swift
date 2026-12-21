@@ -48,22 +48,31 @@ enum Settings {
     /// The speech model used: the one chosen, or Ultra in any language but English (SPEC.md 4.14).
     /// Setting it saves the choice, which comes back with English.
     static var model: SpeechModel {
-        get { chosenModel.used(for: language) }
+        get { chosenModel.used(for: languages) }
         set { defaults.set(newValue.rawValue, forKey: "model") }
     }
 
     static var chosenModel: SpeechModel { SpeechModel(rawValue: defaults.string(forKey: "model") ?? "") ?? .ultra }
 
-    /// The language dictated in (SPEC.md 4.14): English unless another is chosen. The test modes
-    /// take --language and its code (--language fr) to try one without changing the menu.
-    static var language: DictationLanguage {
+    /// The languages you speak (SPEC.md 4.14): English alone unless others are ticked, saved by
+    /// their codes ("en,fr"). A copy from before 21 Dec 2026 starts with the one language it had
+    /// chosen. The test modes take --language and codes (--language en,fr,he) to try some
+    /// without changing the menu.
+    static var languages: SpokenLanguages {
         get {
             if let index = CommandLine.arguments.firstIndex(of: "--language"), index + 1 < CommandLine.arguments.count {
-                return DictationLanguage(saved: CommandLine.arguments[index + 1])
+                return SpokenLanguages(saved: CommandLine.arguments[index + 1])
             }
-            return DictationLanguage(saved: defaults.string(forKey: "language"))
+            if let saved = defaults.string(forKey: "languages") { return SpokenLanguages(saved: saved) }
+            return SpokenLanguages([DictationLanguage(saved: defaults.string(forKey: "language"))])
         }
-        set { defaults.set(newValue.id, forKey: "language") }
+        set { defaults.set(newValue.saved, forKey: "languages") }
+    }
+
+    /// The language most of the last dictation was in, for one too short to tell (SPEC.md 4.14).
+    static var lastLanguage: DictationLanguage? {
+        get { defaults.string(forKey: "lastLanguage").flatMap(DictationLanguage.init(code:)) }
+        set { defaults.set(newValue?.id, forKey: "lastLanguage") }
     }
 
     /// UK English when true, US English when false (SPEC.md 4.1). The test modes take

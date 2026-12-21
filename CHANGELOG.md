@@ -5,14 +5,16 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 ## Unreleased
 
 ### Mac
-- Other languages: Settings, Language lists 24 languages besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian. Your words come out as you say them, with punctuation and capitals; the extras that only know English, such as the AI tidy-up and numbers as digits, are off for them.
-- Hebrew, with a speech model of its own (ivrit.ai's Hebrew Whisper, about 900 MB), downloaded only when you choose Hebrew. Its words appear once you stop, so Type as I speak is off for it.
+- Other languages: tick the languages you speak in Settings, Language: 24 besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian, and Hebrew. Vesper hears which one you're speaking, sentence by sentence, so you can switch between them, even in one dictation, with nothing to choose first. English sentences get all the English extras.
+- Apple Intelligence tidies French, German, Spanish, Italian, Portuguese, Dutch, Swedish and Danish too, and fixes "no wait, I mean" in them ("lundi, non attends, mardi" writes "mardi"). Emails are laid out, and tones work, in every language.
+- Hebrew, with a speech model of its own (ivrit.ai's Hebrew Whisper, about 900 MB), downloaded only when you tick Hebrew. Ticked with other languages, it hears again the sentences the main model couldn't make out; ticked on its own, its words appear once you stop, so Type as I speak is off for it.
 - The speech model is downloaded once: if it fails to load for a moment, Vesper tries again from the files on your Mac rather than deleting them.
 
 ### iPhone
 - A better wait while the voice model downloads or gets ready: one bar for the whole wait that keeps moving rather than sitting at 99%, the time left ("About 3 minutes left"), the steps ticked off as they're done, and a soft sound when it's ready, so you don't have to watch it. The download itself is quicker to finish, as it no longer stops part way to get each piece ready.
-- Other languages: Settings, Language lists 24 languages besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian. Your words come out as you say them, with punctuation and capitals; the extras that only know English, such as the AI tidy-up and numbers as digits, are off for them.
-- Hebrew, with a speech model of its own (ivrit.ai's Hebrew Whisper, about 900 MB), downloaded only when you choose Hebrew. Its words appear once you stop, so Type as I speak is off for it.
+- Other languages: tick the languages you speak in Settings, Language: 24 besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian, and Hebrew. Vesper hears which one you're speaking, sentence by sentence, so you can switch between them, even in one dictation, with nothing to choose first. English sentences get all the English extras.
+- Apple Intelligence tidies French, German, Spanish, Italian, Portuguese, Dutch, Swedish and Danish too, and fixes "no wait, I mean" in them ("lundi, non attends, mardi" writes "mardi"). Emails are laid out, and tones work, in every language.
+- Hebrew, with a speech model of its own (ivrit.ai's Hebrew Whisper, about 900 MB), downloaded only when you tick Hebrew. Ticked with other languages, it hears again the sentences the main model couldn't make out; ticked on its own, its words appear once you stop, so Type as I speak is off for it.
 - Try again: if a dictation doesn't come through (the speech model fails on it, or iOS stops Vesper part way), the Vesper app keeps the recording for a day and its Home page offers Try again, so you don't have to say it all again.
 - Spoken edits, as on the Mac: say "delete all that, let's start again", "take out that last bit" or "change Monday to Tuesday" while dictating, in your own words. Nothing is typed until you answer: the bar above the keys asks what Vesper would change, with No and Yes. On to start with; in Settings.
 

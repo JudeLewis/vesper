@@ -81,10 +81,10 @@ final class KeyboardEarModel {
         home = nil
         waitsForApp = false
         guard let settings, settings.on, !Self.broken else { return set(.off) }
-        // Hebrew's own model is only ever the app's (SPEC.md 4.14), so the app listens.
-        guard !DictationLanguage(saved: settings.language).isHebrew else { return set(.off) }
-        // In another language, only Ultra (SPEC.md 4.14): the app shares it once it's ready.
-        guard let model = settings.model, model == SpeechModel(rawValue: model)?.used(for: DictationLanguage(saved: settings.language)).rawValue else {
+        // Hebrew's own model is only ever the app's (SPEC.md 4.14), so with Hebrew ticked the app listens.
+        guard !SpokenLanguages(saved: settings.languages).contains(.hebrew) else { return set(.off) }
+        // Anything but English alone, only Ultra (SPEC.md 4.14): the app shares it once it's ready.
+        guard let model = settings.model, model == SpeechModel(rawValue: model)?.used(for: SpokenLanguages(saved: settings.languages)).rawValue else {
             waitsForApp = true
             return set(.off)
         }
@@ -182,20 +182,23 @@ final class KeyboardEarModel {
         }
         Task { _ = await load() }
         let british = settings.british
-        let language = DictationLanguage(saved: settings.language)
-        // Apple's model is asked only in English (SPEC.md 4.14).
-        let (fixOn, tidyOn) = (settings.fixCorrections && language.isEnglish, settings.aiTidy && language.isEnglish)
-        if tidyOn { OnDeviceAI.warmUpTidy(british: british) }
+        let languages = SpokenLanguages(saved: settings.languages)
+        // Apple's model only in one language it knows (SPEC.md 4.14): this test keyboard doesn't ask
+        // about each part of a dictation in more than one, as the app does.
+        let asked = languages.only.flatMap { $0.isTidiedByAI ? $0 : nil }
+        let (fixOn, tidyOn) = (settings.fixCorrections && asked != nil, settings.aiTidy && asked != nil)
+        if tidyOn { OnDeviceAI.warmUpTidy(british: british, language: asked ?? .english) }
         let model = SpeechModel(rawValue: settings.model ?? "") ?? .ultra
         let (words, snippets) = (settings.words, settings.snippets)
         let ahead = ReadAhead(
             fix: fixOn, tidy: tidyOn, british: british, before: before, triggers: snippets.map(\.trigger),
             protected: tidyOn ? AITidy.protected(snippets: snippets, words: words, british: british) : [],
+            language: asked ?? .english,
             write: { [weak self] raw, fix, tidy in
                 let style = await self?.tone.style ?? tone.style
                 return await Tidy.dictation(
-                    model.withoutFillers(raw, in: language), words: words, snippets: snippets, british: british, language: language,
-                    style: style, before: before, fix: fix, tidy: tidy)
+                    model.withoutFillers(raw, among: languages), words: words, snippets: snippets, british: british, languages: languages,
+                    style: style, before: before, edit: { _ in nil }, fix: { text, _ in await fix(text) }, tidy: { text, _, _ in await tidy(text) })
             })
         self.ahead = ahead
         ahead.start(
@@ -211,7 +214,7 @@ final class KeyboardEarModel {
             show: { [weak self] raw in
                 guard let self, self.turn == turn, self.phase == .listening else { return }
                 let dictation = Tidy.dictation(
-                    model.withoutFillers(raw, in: language), words: words, snippets: snippets, british: british, language: language,
+                    model.withoutFillers(raw, among: languages), words: words, snippets: snippets, british: british, languages: languages,
                     style: self.tone.style, before: before)
                 self.heardWords(Listening.lastWords(of: dictation.text))
             })
@@ -244,7 +247,7 @@ final class KeyboardEarModel {
                 Shared.store?.saveLast(dictation.text)
                 Shared.store?.addWritten(dictation.text)
                 let model = SpeechModel(rawValue: settings?.model ?? "") ?? .ultra
-                Shared.store?.count(model.withoutFillers(raw, in: DictationLanguage(saved: settings?.language)), seconds: spoken, at: .now)
+                Shared.store?.count(model.withoutFillers(raw, among: SpokenLanguages(saved: settings?.languages)), seconds: spoken, at: .now)
             }
             guard turn == self.turn else { return trace("ear: written after the keyboard closed, so only in Recent") }
             Self.note.worked()

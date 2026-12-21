@@ -3,24 +3,25 @@ import VesperCore
 import VesperSpeech
 
 // Test mode, for checking the model without speaking:
-//   Vesper --transcribe recording.wav [--exact | --ultra] [--whisper] [--email] [--ignore-quieter] [--listen-for "Siobhan,Vesper"] [--language fr]
-//   (--language he uses Hebrew's own model.)
+//   Vesper --transcribe recording.wav [--exact | --ultra] [--whisper] [--email] [--ignore-quieter] [--listen-for "Siobhan,Vesper"] [--language en,fr,he]
+//   (--language takes the languages you speak; he alone uses Hebrew's own model. Which language each
+//   part was found to be in goes to the error stream.)
 // prints the text that would have been pasted (quieter voices left out, as in
 // the app's settings, and laid out as an email with --email), then quits.
-// Another language than English always uses Ultra (SPEC.md 4.14).
+// Anything but English alone uses Ultra (SPEC.md 4.14).
 if let index = CommandLine.arguments.firstIndex(of: "--transcribe"), index + 1 < CommandLine.arguments.count {
     let url = URL(fileURLWithPath: CommandLine.arguments[index + 1])
-    let language = Settings.language
-    let model = (CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy).used(for: language)
+    let languages = Settings.languages
+    let model = (CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy).used(for: languages)
     Task {
         do {
             Settings.registerDefaults()
             var samples = try Transcriber.samples(fromFile: url)
             if CommandLine.arguments.contains("--whisper") { samples = Loudness.boosted(samples, maxGain: Loudness.whisperGain) }
-            if language.isHebrew {
+            if languages.hebrewOnly {
                 // Its own model, downloaded the first time (about 900 MB).
                 let raw = try await HebrewTranscriber(models: Settings.modelsFolder).transcribe(samples, sampleRate: 16_000)
-                print(Tidy.dictation(raw, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, language: language).text)
+                print(Tidy.dictation(raw, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, languages: languages).text)
                 exit(0)
             }
             let transcriber = Transcriber()
@@ -31,13 +32,24 @@ if let index = CommandLine.arguments.firstIndex(of: "--transcribe"), index + 1 <
             let heard = try await transcriber.heard(samples, sampleRate: 16_000, model: model)
             let quiet = Settings.ignoreQuieterVoices || CommandLine.arguments.contains("--ignore-quieter")
             let kept = quiet ? QuietVoices.keep(heard.words) : heard.words
-            let raw = model.withoutFillers(kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " "), in: language)
+            var said = kept.count == heard.words.count ? heard.text : kept.map(\.text).joined(separator: " ")
+            if languages.hebrewToo {
+                // The sentences Ultra wasn't sure of, heard again by Hebrew's model (SPEC.md 4.14).
+                let rewritten = await HebrewTranscriber(models: Settings.modelsFolder).rewrite(kept, in: samples, sampleRate: 16_000, loading: true)
+                said = rewritten.text
+                FileHandle.standardError.write(Data("Heard again by Hebrew's model: \(rewritten.count) part\(rewritten.count == 1 ? "" : "s")\n".utf8))
+            }
+            let raw = model.withoutFillers(said, among: languages)
+            if languages.list.count > 1 {
+                let parts = LanguageMix.parts(of: raw, among: languages).map { "\($0.language.id) (\(LanguageMix.words(in: $0.text)) words)" }
+                FileHandle.standardError.write(Data("Parts: \(parts.joined(separator: ", "))\n".utf8))
+            }
             if kept.count < heard.words.count {
                 let left = heard.words.filter { word in !kept.contains { $0.start == word.start } }.map(\.text)
                 FileHandle.standardError.write(Data("Left out: \(left.joined(separator: " "))\n".utf8))
             }
             let email = CommandLine.arguments.contains("--email")
-            print(Tidy.dictation(raw, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, language: language, email: email).text)
+            print(Tidy.dictation(raw, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, languages: languages, email: email).text)
             exit(0)
         } catch {
             FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
@@ -96,7 +108,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--live"), index + 1 < Comma
             let samples = try Transcriber.samples(fromFile: url)
             let transcriber = Transcriber()
             // English only, as it reads with Bark 3.0 Clean.
-            let shape = { Tidy.dictation($0, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, language: .english) }
+            let shape = { Tidy.dictation($0, words: Settings.words(), snippets: Settings.snippets, british: Settings.british, languages: .english) }
             func heard(until: Double, silence: Double = 0) async throws -> [HeardWord] {
                 let part = Array(samples[0..<min(samples.count, Int(until * 16_000))])
                     + [Float](repeating: 0, count: Int(silence * 16_000))
@@ -140,7 +152,8 @@ if let index = CommandLine.arguments.firstIndex(of: "--live"), index + 1 < Comma
 // speech model had just written it, through what the app does with the menu's settings
 // (no tone or email layout, which depend on the app in front), with timings.
 //   Vesper --tidy "so i was thinking we could go to the park what do you think"
-//   Vesper --tidy-file dictations.txt [--replies]
+//   Vesper --tidy-file dictations.txt [--replies] [--language en,fr]
+// With --language, each part is tidied in its own language, as the app does (SPEC.md 4.14).
 // A line "text before the cursor || dictation" tries it mid-sentence (SPEC.md 4.12). With --replies,
 // what Apple's model wrote is shown when the final check didn't use it as it was.
 if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 == "--tidy-file" }), index + 1 < CommandLine.arguments.count {
@@ -152,6 +165,7 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
         let protected = AITidy.protected(snippets: snippets, words: words, british: british)
         let fixOn = Settings.fixCorrections
         let showReplies = arguments.contains("--replies")
+        let languages = arguments.contains("--language") ? Settings.languages : .english
         let lines = arguments[index] == "--tidy" ? [arguments[index + 1]]
             : ((try? String(contentsOfFile: arguments[index + 1], encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
         for whole in lines where !whole.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -159,26 +173,27 @@ if let index = CommandLine.arguments.firstIndex(where: { $0 == "--tidy" || $0 ==
             let before = parts.count == 2 ? parts[0] : nil
             let line = parts.last ?? whole
             // As in the app: the model is woken when listening starts, a second or more before.
-            OnDeviceAI.warmUpTidy(british: british)
+            OnDeviceAI.warmUpTidy(british: british, language: languages.list.first(where: \.isTidiedByAI) ?? .english)
             try? await Task.sleep(for: .seconds(1))
             let started = Date.now
             let note = Note()
-            // English only: Apple's model is asked only for English (SPEC.md 4.14).
             let dictation = await Tidy.dictation(
-                line, words: words, snippets: snippets, british: british, language: .english, before: before,
-                fix: { fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: $0, keeping: triggers) : nil },
-                tidy: { text in
+                line, words: words, snippets: snippets, british: british, languages: languages, before: before,
+                edit: { _ in nil },
+                fix: { text, language in fixOn ? try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers, language: language) : nil },
+                tidy: { text, language, first in
                     do {
-                        guard let (reply, review) = try await OnDeviceAI.tidyReviewed(text, keeping: protected, british: british, before: before) else {
-                            await note.set("not asked")
+                        guard let (reply, review) = try await OnDeviceAI.tidyReviewed(
+                            text, keeping: protected, british: british, before: first ? before : nil, language: language) else {
+                            await note.add("\(language.id) not asked")
                             return nil
                         }
                         // With --replies, the model's own words when they weren't used as they were.
                         let shown = showReplies && (review.refusal != nil || review.wordsPutBack > 0)
-                        await note.set(review.note(for: text) + (shown ? "; the AI wrote: \(reply)" : ""))
+                        await note.add((languages.list.count > 1 ? "\(language.id) " : "") + review.note(for: text) + (shown ? "; the AI wrote: \(reply)" : ""))
                         return review.text.flatMap { $0 == text ? nil : $0 }
                     } catch {
-                        await note.set(OnDeviceAI.message(for: error))
+                        await note.add(OnDeviceAI.message(for: error))
                         return nil
                     }
                 })
@@ -223,32 +238,41 @@ if let index = CommandLine.arguments.firstIndex(of: "--fetch"), index + 1 < Comm
 //   Vesper --ahead recording.wav [--exact | --ultra] [--language fr]
 if let index = CommandLine.arguments.firstIndex(of: "--ahead"), index + 1 < CommandLine.arguments.count {
     let file = URL(fileURLWithPath: CommandLine.arguments[index + 1])
-    let language = Settings.language
-    if language.isHebrew {
+    let languages = Settings.languages
+    if !languages.typesAsYouSpeak {
         // Hebrew's model writes once you stop and Apple's model isn't asked, so nothing reads ahead (SPEC.md 4.14).
         FileHandle.standardError.write(Data("Hebrew doesn't read ahead. Try --transcribe file.wav --language he instead.\n".utf8))
         exit(1)
     }
-    let model = (CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy).used(for: language)
+    let model = (CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy).used(for: languages)
+    // Read ahead in the one language Apple's model is asked about; with more, each part is asked at the end.
+    let ahead = languages.only.flatMap { $0.isTidiedByAI ? $0 : nil }
     Task { @MainActor in
         Settings.registerDefaults()
         let words = Settings.words(), snippets = Settings.snippets, british = Settings.british
+        let triggers = snippets.map(\.trigger), protected = AITidy.protected(snippets: snippets, words: words, british: british)
         do {
             let samples = try Transcriber.samples(fromFile: file)
             let transcriber = Transcriber()
             try await transcriber.prepare(model)
             @MainActor func reader() -> ReadAhead {
                 ReadAhead(
-                    fix: language.isEnglish, tidy: language.isEnglish, british: british, before: nil, triggers: snippets.map(\.trigger),
-                    protected: AITidy.protected(snippets: snippets, words: words, british: british),
+                    fix: ahead != nil, tidy: ahead != nil, british: british, before: nil, triggers: triggers, protected: protected,
+                    language: ahead ?? .english,
                     write: { raw, fix, tidy in
                         await Tidy.dictation(
-                            model.withoutFillers(raw, in: language), words: words, snippets: snippets, british: british, language: language,
-                            fix: fix, tidy: tidy)
+                            model.withoutFillers(raw, among: languages), words: words, snippets: snippets, british: british, languages: languages,
+                            edit: { _ in nil },
+                            fix: { text, language in
+                                ahead != nil ? await fix(text) : try? await OnDeviceAI.fixSelfCorrection(in: text, keeping: triggers, language: language)
+                            },
+                            tidy: { text, language, _ in
+                                ahead != nil ? await tidy(text) : try? await OnDeviceAI.tidy(text, keeping: protected, british: british, language: language)
+                            })
                     })
             }
             for along in [true, false] {
-                OnDeviceAI.warmUpTidy(british: british)
+                OnDeviceAI.warmUpTidy(british: british, language: languages.list.first(where: \.isTidiedByAI) ?? .english)
                 let reader = reader()
                 let began = ContinuousClock.now
                 if along {
@@ -282,8 +306,11 @@ if let index = CommandLine.arguments.firstIndex(of: "--ahead"), index + 1 < Comm
 
 /// What happened to one line in --tidy, for printing.
 actor Note {
-    var text = "too short or long to ask"
-    func set(_ value: String) { text = value }
+    private var notes: [String] = []
+    var text: String { notes.isEmpty ? "too short or long to ask" : notes.joined(separator: "; ") }
+    func set(_ value: String) { notes = [value] }
+    /// One for each part of a dictation in more than one language.
+    func add(_ value: String) { notes.append(value) }
 }
 
 // Test mode for spoken edits (SPEC.md 4.13): what Vesper would ask about each line of a file,

@@ -11,12 +11,16 @@ public struct HeardWord: Equatable, Sendable {
     public var end: Double
     /// How loud it was said, 0 to about 1 (for leaving out quieter voices, SPEC.md 4.10).
     public var loudness: Float?
+    /// How sure the speech model was of it, 0 to 1: low over a language it doesn't know, such as
+    /// Hebrew (SPEC.md 4.14).
+    public var confidence: Float?
 
-    public init(_ text: String, start: Double, end: Double, loudness: Float? = nil) {
+    public init(_ text: String, start: Double, end: Double, loudness: Float? = nil, confidence: Float? = nil) {
         self.text = text
         self.start = start
         self.end = end
         self.loudness = loudness
+        self.confidence = confidence
     }
 
     var middle: Double { (start + end) / 2 }

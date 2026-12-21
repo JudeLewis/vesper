@@ -14,8 +14,7 @@ struct ToneView: View {
             VStack(spacing: 14) {
                 Card { ForEach(Tone.allCases, id: \.self) { row($0) } }
                 // Tones are written by English rules and Apple's model (SPEC.md 4.14).
-                Text(vesper.language.isEnglish ? "Switch tone from the keyboard too, mid-chat."
-                     : "Tones work only in English. In \(vesper.language.inEnglish), your words come out as you say them.")
+                Text("Switch tone from the keyboard too, mid-chat.")
                     .font(.footnote)
                     .foregroundStyle(Look.soft)
                     .frame(maxWidth: .infinity, alignment: .leading)

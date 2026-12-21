@@ -167,7 +167,7 @@ struct RulesTests {
     }
 
     @Test func everyDictationSaysItsLanguage() {
-        // Its language has a default, for the tests, so the compiler can't check it. Without it a
+        // Its languages have a default, for the tests, so the compiler can't check them. Without them a
         // dictation in another language gets English rules: "color" becomes "colour" in Spanish (SPEC.md 4.14).
         for url in ["Sources/Vesper", "iPhone/App", "iPhone/Keyboard"].flatMap({ Self.files(in: $0, ending: ".swift") }) {
             var rest = Self.read(url)[...]
@@ -180,7 +180,8 @@ struct RulesTests {
                     end = rest.index(after: end)
                 }
                 let call = rest[start.lowerBound..<end]
-                #expect(call.contains("language:"), "\(url.lastPathComponent): \(call.prefix(80))")
+                // The languages ticked, or English named outright where only English can be.
+                #expect(call.contains("languages:") || call.contains("language: .english"), "\(url.lastPathComponent): \(call.prefix(80))")
                 rest = rest[end...]
             }
         }

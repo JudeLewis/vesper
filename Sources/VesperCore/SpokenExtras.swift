@@ -350,23 +350,24 @@ public enum SpokenLists {
 /// "Um", "uh", "erm" and "er" taken out (SPEC.md 3.1), for Parakeet Ultra, which keeps them.
 /// Bark 3.0 Clean drops them itself. "Ah", "hmm" and "err" stay: they're often meant.
 public enum Fillers {
-    static let words: Set<String> = ["um", "umm", "uh", "uhh", "uhm", "erm", "er"]
+    public static let words: Set<String> = ["um", "umm", "uh", "uhh", "uhm", "erm", "er"]
 
-    /// Whether a word the speech model heard is only a filler ("um", "Uh,").
-    public static func isFiller(_ word: String) -> Bool {
+    /// Whether a word the speech model heard is only a filler ("um", "Uh,"). `among`: another
+    /// language's (`LanguageWords.fillers`, SPEC.md 4.14).
+    public static func isFiller(_ word: String, among fillers: Set<String> = words) -> Bool {
         let letters = word.filter(\.isLetter)
-        // "ER" and "UM" in capitals are more likely the letters (A and E).
-        guard letters.count < 2 || letters != letters.uppercased() else { return false }
-        return word.allSatisfy { $0.isLetter || ",.?!".contains($0) } && words.contains(letters.lowercased())
+        // "ER" and "UM" in capitals are more likely the letters (A and E). Hebrew has no capitals.
+        guard letters.count < 2 || letters != letters.uppercased() || letters == letters.lowercased() else { return false }
+        return word.allSatisfy { $0.isLetter || ",.?!".contains($0) } && fillers.contains(letters.lowercased())
     }
 
     /// "So, um, I realised" to "So, I realised"; "Um, so I think" to "So I think". A comma
     /// before the filler stays, as it may be meant ("Hi Sam, um, how are you?").
-    public static func remove(from text: String) -> String {
+    public static func remove(from text: String, among fillers: Set<String> = words) -> String {
         var out: [String] = []
         var capitaliseNext = false
         for token in text.split(separator: " ").map(String.init) {
-            guard isFiller(token) else {
+            guard isFiller(token, among: fillers) else {
                 var word = token
                 // Not "iPhone", which has its own capital.
                 if capitaliseNext, let first = word.first, first.isLowercase, !word.contains(where: \.isUppercase) {

@@ -108,7 +108,21 @@ extension Tidy {
         guard language.isEnglish else { return Dictation(text: anyLanguage(raw, words: words, snippets: snippets, british: british)) }
         // "Scratch that" ending a sentence by its own rule before the AI is asked: asked first, the AI
         // sometimes took out only "No, scratch that." and kept the sentence before (17 Dec 2026).
-        var finished = ScratchThat.apply(finish(raw, words: words, british: british), sentencesOnly: true)
+        let finished = ScratchThat.apply(finish(raw, words: words, british: british), sentencesOnly: true)
+        let (text, pressEnter) = await englishBody(finished, words: words, british: british, fix: fix, tidy: tidy)
+        return Dictation(
+            text: layout(text, words: words, snippets: snippets, british: british, style: style, email: email, before: before),
+            pressEnter: pressEnter)
+    }
+
+    /// The English steps between `finish` (with "scratch that" as a sentence of its own) and the
+    /// layout: the "no wait" fix, the marks, then the AI tidy-up. Also each English part of a
+    /// dictation in more than one language (SPEC.md 4.14).
+    static func englishBody(
+        _ finished: String, words: [WordEntry], british: Bool, fix: @Sendable (String) async -> String?,
+        tidy: @Sendable (String) async -> String?
+    ) async -> (text: String, pressEnter: Bool) {
+        var finished = finished
         if let fixed = await fix(finished) { finished = fixed }
         var (text, pressEnter) = marks(finished, words: words, british: british)
         // The AI gets plain words: "literal comma" has a hidden mark inside "comma" that it might
@@ -118,9 +132,7 @@ extension Tidy {
             // Vesper app" would give "Vesper app app"), as the text has already been through it.
             text = WrittenNumbers.apply(to: DoubledMarks.remove(from: finish(tidied, words: WordList.safeToRepeat(words), british: british)), british: british)
         }
-        return Dictation(
-            text: layout(text, words: words, snippets: snippets, british: british, style: style, email: email, before: before),
-            pressEnter: pressEnter)
+        return (text, pressEnter)
     }
 
     /// The same, for text that has already been through `finish`.
@@ -152,11 +164,13 @@ extension Tidy {
     /// Line breaks, the email layout, the tone, then snippets last so their text is never changed.
     static func layout(
         _ text: String, words: [WordEntry], snippets: [Snippet], british: Bool, style: WritingStyle, email: Bool,
-        before: String? = nil
+        before: String? = nil, languages: [DictationLanguage] = [.english]
     ) -> String {
-        // In the middle of a sentence ("I'll call | and then"), no capital at the start (SPEC.md 4.12).
-        var result = BeforeCursor.continuing(SpokenLists.apply(to: SpokenCommands.lineBreaks(in: text)), after: before, keeping: words)
-        if email { result = EmailLayout.apply(result) }
+        var result = SpokenLists.apply(to: SpokenCommands.lineBreaks(in: text))
+        // In the middle of a sentence ("I'll call | and then"), no capital at the start (SPEC.md 4.12);
+        // never for German, where every noun has one.
+        if languages.first?.id != "de" { result = BeforeCursor.continuing(result, after: before, keeping: words) }
+        if email { result = languages == [.english] ? EmailLayout.apply(result) : EmailLayout.apply(result, languages: languages) }
         result = written(result, in: style, keeping: words)
         return Literal.release(Snippets.apply(matching(snippets, words: words, british: british), to: result, british: british))
     }

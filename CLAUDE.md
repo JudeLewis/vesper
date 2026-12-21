@@ -29,7 +29,7 @@ A CLAUDE.local.md beside this file (not committed) may hold one person's own set
 | build | `swift build` |
 | unit tests | `swift test` |
 | check the speech model end to end | `./scripts/check-speech.sh` (makes speech with `say`, transcribes it, prints OK or NOT OK) |
-| try any recording | `.build/debug/Vesper --transcribe file.wav [--exact] [--whisper] [--ignore-quieter] [--listen-for "Siobhan,Vesper"]` |
+| try any recording | `.build/debug/Vesper --transcribe file.wav [--exact] [--whisper] [--ignore-quieter] [--listen-for "Siobhan,Vesper"] [--language en,fr,he]` (with more than one language, says which each part was found to be in) |
 | is it a whisper? | `.build/debug/Vesper --whispering file.wav` (each half second: speech heard, how much of it hums like a voice, and whether it's a whisper) |
 | try Type as I speak on a recording | `.build/debug/Vesper --live file.wav` (what would be on screen each second, how much was corrected, then the finished text and the all-at-once text) |
 | check the AI tidy-up end to end | `./scripts/check-tidy.sh` (made-up dictations through Apple's model, prints OK or NOT OK; run after a macOS update) |
@@ -60,7 +60,10 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Tidy.swift               Model text to pasted text; the recent list
   BritishSpelling.swift    American to British spelling, from a fixed word list
   English.swift            UK or US English: which a new copy starts on
-  DictationLanguage.swift  The language dictated in: English, or one of 25 others written as heard (Tidy.anyLanguage)
+  DictationLanguage.swift  Each language Vesper hears: English, or one of 25 others, and which Apple's model knows
+  LanguageMix.swift        The languages you speak (SpokenLanguages); each sentence's language; Hebrew spotted among others
+  LanguageWords.swift      Each AI language's own fillers, small words, "no wait" cues, examples, greetings and sign-offs
+  MixedDictation.swift     A dictation in more than one language: English parts the English way, the others their own
   HebrewModel.swift        Hebrew's own speech model: its files, their fingerprints, and how much has downloaded
   WordList.swift           The user's own word list (words.txt), and writing it back
   WordFix.swift            Spotting word list fixes in a corrected dictation
@@ -140,7 +143,7 @@ Sources/Vesper/            The app: wires the logic to the Mac
   Log.swift                The app's log: Fn timings and what Vesper did, never words or typed keys
 iPhone/                    The iPhone app and keyboard
   Vesper.xcodeproj         VesperPhone (the app), VesperKeyboard and VesperIsland (the Dynamic Island); VesperPhoneTest and VesperKeyboardTest are the same with KEYBOARD_MIC (SPEC.md 9.8)
-  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the four pages (ContentView, HomeView, DictionaryView, ToneView, SettingsView) and their look (Look), AIDifferenceSheet (what works without Apple Intelligence), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
+  App/                     PhoneVesper (model, sessions, answering the keyboard), SessionMic, the four pages (ContentView, HomeView, DictionaryView, ToneView, SettingsView) and their look (Look), LanguagesSheet (the languages you speak), AIDifferenceSheet (what works without Apple Intelligence), the first run (FirstRunModel, FirstRunView), Island (tells the Dynamic Island)
   Keyboard/                KeyboardViewController, KeyboardView, KeyTouchArea (the keys, in UIKit), SuggestionBar, EmojiPage and ListeningView; KeyboardEar (the test only); KeyClicks (the click on each key); words.txt, next-words.txt, words-after.txt, twins.txt, pairs.txt and emoji.txt, its lists (made by scripts/make-word-list.py, make-next-words.py, make-words-after.py, make-twins.py, make-pairs.py and make-emoji.py)
   Shared/                  The shared folder, Bell (nudges between app and keyboard), MilkyWayView (the stars, and the dusk colours) and Sounds
   Activity/, Island/       The Dynamic Island and Lock Screen: what's shared by app and widget, and the widget

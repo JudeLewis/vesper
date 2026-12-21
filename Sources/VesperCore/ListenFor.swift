@@ -143,7 +143,8 @@ extension HeardWord {
         var at = 0
         func keep(to end: Int, _ text: (Int) -> String) {
             while at < end {
-                result.append(HeardWord(text(at), start: words[at].start, end: words[at].end, loudness: words[at].loudness))
+                result.append(HeardWord(
+                    text(at), start: words[at].start, end: words[at].end, loudness: words[at].loudness, confidence: words[at].confidence))
                 at += 1
             }
         }
@@ -155,9 +156,12 @@ extension HeardWord {
             let start = gone.isEmpty ? result.last?.end ?? 0 : words[gone.lowerBound].start
             let end = gone.isEmpty ? start : words[gone.upperBound - 1].end
             let loudness = words[gone].compactMap(\.loudness).max() ?? result.last?.loudness
+            let confidence = words[gone].compactMap(\.confidence).min() ?? result.last?.confidence
             let each = (end - start) / Double(max(1, come.count))
             for (place, word) in new[come].enumerated() {
-                result.append(HeardWord(word, start: start + each * Double(place), end: start + each * Double(place + 1), loudness: loudness))
+                result.append(HeardWord(
+                    word, start: start + each * Double(place), end: start + each * Double(place + 1), loudness: loudness,
+                    confidence: confidence))
             }
         }
         keep(to: words.count) { new[$0 + shift] }

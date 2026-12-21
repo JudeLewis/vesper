@@ -66,15 +66,26 @@ public enum OnDeviceAI {
     /// "Monday, no wait, I mean Tuesday" (SPEC.md 4.8): the fixed text, or nil to
     /// keep what was said (no correction word, or the reply did more than take
     /// words out). Throws if the model is off, slow or won't answer.
-    public static func fixSelfCorrection(in finished: String, keeping phrases: [String]) async throws -> String? {
-        guard SelfCorrection.mightCorrect(finished) else { return nil }
+    public static func fixSelfCorrection(
+        in finished: String, keeping phrases: [String], language: DictationLanguage = .english
+    ) async throws -> String? {
+        guard SelfCorrection.mightCorrect(finished, in: language), knows(language) else { return nil }
         guard isAvailable else { throw Problem.unavailable }
         let shown = SelfCorrection.shown(finished)
         let reply = try await respond(
-            instructions: SelfCorrection.instructions, prompt: SelfCorrection.prompt(shown), within: 3)
-        guard let fixed = SelfCorrection.accept(original: shown, fixed: reply, keeping: phrases),
+            instructions: SelfCorrection.instructions(for: language), prompt: SelfCorrection.prompt(shown), within: 3)
+        guard let fixed = SelfCorrection.accept(original: shown, fixed: reply, keeping: phrases, language: language),
               fixed != shown else { return nil }
         return fixed
+    }
+
+    /// Whether Apple's model is asked about a language (SPEC.md 4.14): one Vesper has instructions
+    /// for, and that this Mac or iPhone's model lists among its own.
+    public static func knows(_ language: DictationLanguage) -> Bool {
+        guard language.isTidiedByAI else { return false }
+        if language.isEnglish { return true }
+        guard #available(macOS 26, iOS 26, *) else { return false }
+        return SystemLanguageModel.default.supportsLocale(Locale(identifier: language.id))
     }
 
     /// Spoken edits (SPEC.md 4.13): the change to ask about if something in the dictation is an
@@ -99,8 +110,10 @@ public enum OnDeviceAI {
     /// The AI tidy-up (SPEC.md 4.11): `text` with punctuation, capitals and small slips
     /// fixed, or nil to keep it as it is (too short or long, or the reply did more than
     /// tidy). Throws if the model is off, slow or won't answer.
-    public static func tidy(_ text: String, keeping phrases: [String], british: Bool, before: String? = nil) async throws -> String? {
-        guard let review = try await tidyReviewed(text, keeping: phrases, british: british, before: before)?.review,
+    public static func tidy(
+        _ text: String, keeping phrases: [String], british: Bool, before: String? = nil, language: DictationLanguage = .english
+    ) async throws -> String? {
+        guard let review = try await tidyReviewed(text, keeping: phrases, british: british, before: before, language: language)?.review,
               let tidied = review.text, tidied != text else { return nil }
         return tidied
     }
@@ -108,22 +121,22 @@ public enum OnDeviceAI {
     /// The same, with the model's own reply and what the final check made of it (AITidy.review),
     /// for the log and the test mode. Nil when the text wasn't worth asking about.
     public static func tidyReviewed(
-        _ text: String, keeping phrases: [String], british: Bool, before: String? = nil
+        _ text: String, keeping phrases: [String], british: Bool, before: String? = nil, language: DictationLanguage = .english
     ) async throws -> (reply: String, review: AITidy.Review)? {
-        guard AITidy.worthAsking(text) else { return nil }
+        guard AITidy.worthAsking(text), knows(language) else { return nil }
         guard isAvailable else { throw Problem.unavailable }
         let reply = try await respond(
-            instructions: AITidy.instructions(british: british), prompt: AITidy.prompt(text, before: before),
+            instructions: AITidy.instructions(british: british, language: language), prompt: AITidy.prompt(text, before: before),
             within: AITidy.timeLimit(for: text), exact: true)
-        return (reply, AITidy.review(original: text, tidied: reply, keeping: phrases, before: before))
+        return (reply, AITidy.review(original: text, tidied: reply, keeping: phrases, before: before, language: language))
     }
 
     /// Wakes the model while you're still talking, so the tidy-up afterwards doesn't wait
     /// for it to load: after a pause the first answer took over 2.5 seconds (17 Nov 2026).
     /// The session made here is the one the next tidy-up uses.
-    public static func warmUpTidy(british: Bool) {
-        guard #available(macOS 26, iOS 26, *), SystemLanguageModel.default.isAvailable else { return }
-        let instructions = AITidy.instructions(british: british)
+    public static func warmUpTidy(british: Bool, language: DictationLanguage = .english) {
+        guard #available(macOS 26, iOS 26, *), SystemLanguageModel.default.isAvailable, knows(language) else { return }
+        let instructions = AITidy.instructions(british: british, language: language)
         let session = newSession(instructions: instructions)
         session.prewarm()
         Warm.shared.keep(session, for: instructions)
