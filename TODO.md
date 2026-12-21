@@ -4,7 +4,7 @@ Live work only. Finished items move to archive/.
 
 ## Now
 
-- [ ] iPhone 1.2.1 (decided 19 Dec 2026): only the "Downloading the voice model" fix (SPEC.md 9.1, "Downloaded once") on top of 1.2, sent to Apple once 1.2 is out. Built 19 Dec 2026. Left: try it on a real iPhone, and read the trace for "checking the model's files" or "model didn't get ready" to confirm the cause.
+- [ ] Confirm the "Downloaded once" fix (SPEC.md 9.1; on the App Store in iPhone 1.2.1 since 20 Dec 2026): on a real iPhone, read the trace for "checking the model's files" or "model didn't get ready", to see that a failed load was the cause.
 - [ ] Next version (iPhone 1.3, Mac 0.4), picked on 18 Dec 2026, in this order:
   - [ ] Try again on the iPhone (SPEC.md 9.1): built 18 Dec 2026. Left: try it on a real iPhone.
   - [ ] Spoken edits on the iPhone (SPEC.md 4.13): built 18 Dec 2026. Left: try it on a real iPhone, from the keyboard and from Talk, and see how long writing it both ways takes (the trace's "asking about a spoken edit").
