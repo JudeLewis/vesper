@@ -125,7 +125,7 @@ struct SettingsView: View {
                             copiedTimings = false
                         }
                     }
-                    Text("What Vesper did and when, and how much space is free, to paste into a message about a problem. Never your words.")
+                    Text("What Vesper did and when, and how much space it uses and is free, to paste into a message about a problem. Never your words.")
                         .font(.footnote)
                         .foregroundStyle(Look.soft)
                         .row()

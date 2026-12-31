@@ -115,6 +115,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   Feedback.swift           Send feedback, Mac and iPhone: the form's link, and the Mac's details for it
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
   ModelFiles.swift         How much of the speech model has downloaded, what a stopped download leaves, and how it's loaded (ModelLoad)
+  PreparedCopies.swift     iPhone: the old copies of the speech model iOS leaves behind at each update, and clearing them
   ReadyWait.swift          iPhone: the card while the voice model downloads and tunes in: its bar, steps and time left
   Unsent.swift             iPhone: Try again, a dictation that didn't come through kept for a day
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, WhisperKit, the microphone or Apple Intelligence

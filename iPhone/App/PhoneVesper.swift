@@ -340,6 +340,7 @@ final class PhoneVesper {
                 self.publish()
             }
         }
+        clearOldCopies()
         loadModel()
     }
 
@@ -431,6 +432,23 @@ final class PhoneVesper {
     }
 
     // MARK: The model
+
+    /// The copies of the model prepared for the last version of Vesper, over 1 GB each, which nothing
+    /// else would delete (SPEC.md 9.1). Before any model loads, so none is in use.
+    private func clearOldCopies() {
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        let now = PreparedCopies.madeFor(
+            build: build, system: ProcessInfo.processInfo.operatingSystemVersionString, home: NSHomeDirectory())
+        let size = PreparedCopies.size(in: .cachesDirectory)
+        guard PreparedCopies.areOld(madeFor: defaults.string(forKey: "copiesMadeFor"), now: now, size: size) else { return }
+        let began = ContinuousClock.now
+        let cleared = PreparedCopies.clear(in: .cachesDirectory)
+        // Once a version, even if one wouldn't go: trying again would delete the good copies made next.
+        defaults.set(now, forKey: "copiesMadeFor")
+        guard size > 0 else { return }
+        let space = size.formatted(.byteCount(style: .file))
+        trace(cleared ? "cleared \(space) of old prepared copies in \(seconds(.now - began))" : "couldn't clear \(space) of old prepared copies")
+    }
 
     func loadModel() { loadModel(attempt: 0) }
 
@@ -1599,7 +1617,10 @@ final class PhoneVesper {
     func copyTimings() {
         let info = Bundle.main.infoDictionary
         let version = Feedback.version(info?["CFBundleShortVersionString"] as? String, build: info?["CFBundleVersion"] as? String)
-        let about = "Vesper \(version), iOS \(UIDevice.current.systemVersion), \(freeSpace) free"
+        let used = PreparedCopies.spaceUsed(by: .homeDirectory).formatted(.byteCount(style: .file))
+        let copies = PreparedCopies.size(in: .cachesDirectory).formatted(.byteCount(style: .file))
+        let about = "Vesper \(version), iOS \(UIDevice.current.systemVersion), \(freeSpace) free, "
+            + "\(used) used by Vesper (\(copies) of it prepared copies of the model)"
         UIPasteboard.general.string = store?.timings(about: about) ?? about
     }
 
