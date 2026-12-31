@@ -2,6 +2,7 @@ import CoreML
 import FluidAudio
 import Foundation
 import VesperCore
+import os
 
 /// Turns recorded samples into text with a Parakeet model, on this device.
 ///
@@ -11,16 +12,29 @@ public actor Transcriber {
     /// Where the models are, if not in the usual place. They're never downloaded there.
     private let folder: URL?
 
-    public init(folder: URL? = nil) { self.folder = folder }
+    /// Whether the model is loaded on the main processor first, to use until the Neural Engine's copy is
+    /// ready (the iPhone, SPEC.md 9.1). First, not alongside: Core ML loads one model at a time in an
+    /// app, so while the Neural Engine's copy was being prepared the quick one waited for it too,
+    /// even when it had started first (31 Dec 2026, docs/architecture.md).
+    private let standInFirst: Bool
+
+    public init(folder: URL? = nil, standInFirst: Bool = false) {
+        self.folder = folder
+        self.standInFirst = standInFirst
+    }
 
     /// `checksFiles`: through FluidAudio's download, which checks the files (`ModelLoad`).
     private var loaded: (model: SpeechModel, checksFiles: Bool, task: Task<AsrManager, Error>)?
+    /// How long the last load took, without the download or the stand-in before it, for the iPhone's trace.
+    public private(set) var loadTook: Duration?
     /// Whether `loaded` has finished: it's used from then on, and the stand-in let go.
     private var ready: SpeechModel?
     /// The model on the main processor, used while the Neural Engine's copy gets ready, which
     /// takes minutes after an install (17 Dec 2026). It loads in seconds and, on a Mac mini, wrote
     /// 7.5 seconds of speech in 0.2 seconds.
     private var standIn: (model: SpeechModel, task: Task<AsrManager, Error>)?
+    /// The stand-in once it can be used.
+    private var standInReady: (model: SpeechModel, manager: AsrManager)?
 
     /// Whether the last words written came from the stand-in, for the iPhone's trace only: another
     /// reading in between can change it.
@@ -31,8 +45,13 @@ public actor Transcriber {
         loaded?.task.cancel()
         loaded = nil
         ready = nil
+        dropStandIn()
+    }
+
+    private func dropStandIn() {
         standIn?.task.cancel()
         standIn = nil
+        standInReady = nil
     }
 
     /// Whether `model` is ready on the Neural Engine (or from its folder), not only the stand-in.
@@ -56,12 +75,15 @@ public actor Transcriber {
     public func prepareStandIn(_ model: SpeechModel) async -> Bool {
         guard folder == nil, ready != model, model.isDownloaded else { return false }
         if standIn?.model != model {
+            dropStandIn()
             let task = Task.detached {
-                let configuration = MLModelConfiguration()
-                configuration.computeUnits = .cpuOnly
-                let models = try AsrModels.loadLocal(
-                    from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version,
-                    configuration: configuration, encoderComputeUnits: .cpuOnly)
+                let models = try await Self.onItsOwnThread {
+                    let configuration = MLModelConfiguration()
+                    configuration.computeUnits = .cpuOnly
+                    return try AsrModels.loadLocal(
+                        from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version,
+                        configuration: configuration, encoderComputeUnits: .cpuOnly)
+                }
                 let manager = AsrManager(config: .default)
                 try await manager.loadModels(models)
                 // It gets ready on its first reading (3 seconds on a Mac mini), so that's done now,
@@ -75,12 +97,30 @@ public actor Transcriber {
         }
         guard let task = standIn?.task else { return false }
         do {
-            _ = try await task.value
-            return ready != model
+            let manager = try await task.value
+            // Let go of meanwhile: the Neural Engine's copy came first, or another model was chosen.
+            guard ready != model, standIn?.model == model else { return false }
+            standInReady = (model, manager)
+            return true
         } catch {
             if standIn?.model == model { standIn = nil }
             return false
         }
+    }
+
+    /// Before the Neural Engine's copy starts loading. Not for a model that's since been changed, as that
+    /// would let go of the new one's: then the load stops here, as the new model's would wait for it.
+    /// True if it worked, so the model's files are sound.
+    private func loadStandInFirst(_ model: SpeechModel) async throws -> Bool {
+        guard standInFirst else { return false }
+        guard loaded?.model == model else { throw CancellationError() }
+        let works = await prepareStandIn(model)
+        guard loaded?.model == model else { throw CancellationError() }
+        return works
+    }
+
+    private func took(_ duration: Duration, _ model: SpeechModel) {
+        if loaded?.model == model { loadTook = duration }
     }
 
     /// Samples are mono at `sampleRate`; they are resampled to the 16 kHz the model needs.
@@ -199,14 +239,52 @@ public actor Transcriber {
         try AudioConverter().resampleAudioFile(url)
     }
 
-    /// The Neural Engine's copy once it's ready; until then the stand-in if it has loaded.
+    /// The Neural Engine's copy once it's ready; until then the stand-in, whichever is there first.
+    /// A dictation can finish before either is (SPEC.md 9.1), even before the stand-in has begun
+    /// to load, and the Neural Engine's copy can take minutes, so it looks for both as it waits.
     private func managerNow(for model: SpeechModel) async throws -> AsrManager {
-        if ready != model, let standIn, standIn.model == model, let manager = try? await standIn.task.value, ready != model {
-            usedStandIn = true
-            return manager
+        let load = Loading()
+        if ready != model, standInReady?.model != model {
+            Task {
+                do { load.finished(.success(try await manager(for: model))) } catch { load.finished(.failure(error)) }
+            }
+        }
+        while ready != model {
+            if let standInReady, standInReady.model == model {
+                usedStandIn = true
+                return standInReady.manager
+            }
+            switch load.result {
+            // Another model was chosen meanwhile, so it isn't the one that's ready.
+            case .success(let manager)?:
+                usedStandIn = false
+                return manager
+            // The stand-in may still come, if it's on its way.
+            case .failure(let error)? where standIn?.model != model: throw error
+            case .failure?, nil: break
+            }
+            try await Task.sleep(for: .milliseconds(50))
         }
         usedStandIn = false
         return try await manager(for: model)
+    }
+
+    /// Loading holds its thread for seconds, or minutes, and Swift's own threads are few: on them, the
+    /// stand-in was ready but nothing heard of it until the Neural Engine's copy was too (31 Dec 2026).
+    private static func onItsOwnThread(_ load: @escaping @Sendable () throws -> AsrModels) async throws -> AsrModels {
+        try await withCheckedThrowingContinuation { waiting in
+            DispatchQueue.global(qos: .userInitiated).async { waiting.resume(with: Result { try load() }) }
+        }
+    }
+
+    /// Goes straight to checking the files.
+    private struct ChecksFiles: Error {}
+
+    /// How the load a reading waits for ended, once it has.
+    private final class Loading: Sendable {
+        private let state = OSAllocatedUnfairLock<Result<AsrManager, any Error>?>(initialState: nil)
+        var result: Result<AsrManager, any Error>? { state.withLock { $0 } }
+        func finished(_ result: Result<AsrManager, any Error>) { state.withLock { $0 = result } }
     }
 
     private func manager(for model: SpeechModel, lastTry: Bool = false) async throws -> AsrManager {
@@ -217,25 +295,30 @@ public actor Transcriber {
         }
         if loaded?.model != model {
             ready = nil
-            if standIn?.model != model { standIn = nil }
+            if standIn?.model != model { dropStandIn() }
             let way = ModelLoad.way(downloaded: model.isDownloaded, lastTry: lastTry)
             let checksFiles = folder == nil && way == .repair
             // Loading from a folder is one long step, so it's kept off this actor.
             let task = Task.detached { [folder] in
                 let models: AsrModels
                 if let folder {
-                    models = try AsrModels.loadLocal(from: model.folder(in: folder), version: model.version)
-                } else if checksFiles {
-                    models = try await AsrModels.downloadAndLoad(version: model.version)
+                    models = try await Self.onItsOwnThread { try AsrModels.loadLocal(from: model.folder(in: folder), version: model.version) }
                 } else {
                     if way == .fetch { try await model.fetch() }
+                    // Files the main processor has just read aren't damaged, so they're never checked,
+                    // which would delete them if this load failed.
+                    let sound = try await self.loadStandInFirst(model)
+                    let began = ContinuousClock.now
                     do {
-                        models = try AsrModels.loadLocal(
-                            from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version)
-                    } catch where way == .fetch && lastTry {
-                        // Fetched on the last try and still won't load: a file may be damaged.
+                        if checksFiles, !sound { throw ChecksFiles() }
+                        models = try await Self.onItsOwnThread {
+                            try AsrModels.loadLocal(from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version)
+                        }
+                    } catch where !sound && (checksFiles || (way == .fetch && lastTry)) {
+                        // The last try, or fetched on it and still won't load: a file may be damaged.
                         models = try await AsrModels.downloadAndLoad(version: model.version)
                     }
+                    await self.took(.now - began, model)
                 }
                 let manager = AsrManager(config: .default)
                 try await manager.loadModels(models)
@@ -248,10 +331,7 @@ public actor Transcriber {
             let manager = try await task.value
             if loaded?.model == model {
                 ready = model
-                if standIn?.model == model {
-                    standIn?.task.cancel()
-                    standIn = nil
-                }
+                if standIn?.model == model { dropStandIn() }
             }
             return manager
         } catch {

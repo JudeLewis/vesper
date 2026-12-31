@@ -68,11 +68,24 @@ struct AppGettingReadyTests {
         #expect(AppGettingReady.retryWaits.count == 3)
         #expect(AppGettingReady.retryWaits == AppGettingReady.retryWaits.sorted())
         #expect(AppGettingReady.stuck.contains("Try again"))
-        #expect(AppGettingReady.standInAfter < .seconds(5))
         // Wi-Fi only when it's the download that stopped.
         #expect(AppGettingReady.problem(downloaded: false) == AppGettingReady.stuck)
         #expect(!AppGettingReady.problem(downloaded: true).contains("Wi-Fi"))
         #expect(AppGettingReady.problem(downloaded: true).contains("Try again"))
+    }
+
+    /// With the model's files on the phone you can jump back and talk at once, and the recording waits
+    /// for the model (31 Dec 2026). Not when the words would wait minutes, or might never come.
+    @Test func youCanTalkWhileTheModelGetsReady() {
+        func canTalk(ready: Bool = false, downloaded: Bool = true, standIn: Bool = true, retried: Bool = false, problem: Bool = false) -> Bool {
+            AppGettingReady.canTalk(ready: ready, downloadedAtStart: downloaded, hasStandIn: standIn, retried: retried, problem: problem)
+        }
+        #expect(canTalk())
+        #expect(canTalk(ready: true, downloaded: false, standIn: false, retried: true), "once it's ready, however it got there")
+        #expect(!canTalk(downloaded: false), "it's downloading")
+        #expect(!canTalk(standIn: false), "Hebrew alone has nothing to use meanwhile")
+        #expect(!canTalk(retried: true), "it didn't load the first time")
+        #expect(!canTalk(ready: true, problem: true), "it couldn't get ready")
     }
 
     /// The download is counted from the files, partial ones too, and what a stopped one leaves
@@ -611,6 +624,15 @@ struct LinkStoreTests {
         #expect(lines.first?.hasSuffix(" event 6") == true)
         #expect(lines.last?.hasSuffix(" event \(Trace.limit + 5)") == true)
         #expect(lines.last?.hasPrefix("2027-01-15T") == true)
+    }
+
+    /// Copy timings (31 Dec 2026): both traces under their names, after what the app and phone are.
+    @Test func copyTimingsHasBothTraces() throws {
+        let store = try store()
+        store.trace("app opened", from: "app", at: now)
+        let text = store.timings(about: "Vesper 1.3, iOS 27.2")
+        #expect(text.hasPrefix("Vesper 1.3, iOS 27.2\n\n[app]\n2027-01-15T"))
+        #expect(text.contains(" app opened\n\n[keyboard]\nnothing yet"))
     }
 
     @Test func eachSideHasItsOwnTraceFile() throws {

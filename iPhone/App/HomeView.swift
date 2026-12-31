@@ -51,7 +51,7 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text(HomePage.status(
-                    problem: vesper.micProblem != nil || vesper.modelProblem != nil, gettingReady: vesper.preparing != nil,
+                    problem: vesper.micProblem != nil || vesper.modelProblem != nil, gettingReady: !vesper.canTalk,
                     downloading: vesper.readyStage != .gettingReady))
                     .font(.system(.subheadline, design: .rounded, weight: .semibold))
                     .lineLimit(1)
@@ -140,7 +140,7 @@ struct HomeView: View {
         }
         aiNotice
         unsent
-        if vesper.sessionOn, vesper.preparing == nil {
+        if vesper.sessionOn, vesper.canTalk || vesper.preparing == nil {
             Card {
                 Text(vesper.micReady.homeLine).row()
                 link("Turn off") { vesper.endSession("turned off in the app") }
@@ -193,7 +193,7 @@ struct HomeView: View {
                     } else {
                         Button(Unsent.tryAgain) { vesper.retryUnsent() }
                             .fontWeight(.bold)
-                            .disabled(vesper.preparing != nil || vesper.phase != .idle)
+                            .disabled(!(vesper.canTalk || vesper.preparing == nil) || vesper.phase != .idle)
                     }
                 }
                 .fontWeight(.semibold)

@@ -22,6 +22,18 @@ final class PhoneVesper {
         // The phone mustn't lock mid-way: getting ready can take minutes after an update.
         didSet { keepScreenOn() }
     }
+    /// Whether you can talk now, even if the model is still getting ready: the recording waits for it
+    /// (SPEC.md 9.1, 31 Dec 2026).
+    var canTalk: Bool {
+        AppGettingReady.canTalk(
+            ready: preparing == nil, downloadedAtStart: downloadedAtStart, hasStandIn: !languages.hebrewOnly,
+            retried: waitRetried, problem: modelProblem != nil)
+    }
+    /// Whether the model's files were all here when this wait began, with no other model still loading,
+    /// which this one would wait for.
+    private var downloadedAtStart = false
+    /// Loads not finished yet, one since replaced by another model's among them.
+    @ObservationIgnored private var loadsUnderWay = 0
     /// When getting ready started, for the timer on screen.
     private(set) var preparingSince: Date?
     /// What getting ready is doing: downloading, counted from the files, or getting ready for the chip.
@@ -37,7 +49,7 @@ final class PhoneVesper {
     /// When tuning in began: the download done, or the wait begun with nothing to download.
     @ObservationIgnored private var tuningSince: Date?
     /// Whether this wait needed another try, so its time isn't kept as the time tuning in takes.
-    @ObservationIgnored private var waitRetried = false
+    private var waitRetried = false
     /// Whether the Neural Engine's copy is ready, not only the main processor's (SPEC.md 9.1).
     @ObservationIgnored private var neuralEngineReady = false
     private(set) var modelProblem: String?
@@ -168,7 +180,7 @@ final class PhoneVesper {
         saveSnippets: { [weak self] in self?.defaults.set(Snippets.encode($0), forKey: "snippets"); self?.tellKeyboard() })
 
     private let defaults = UserDefaults.standard
-    private let transcriber = Transcriber()
+    private let transcriber = Transcriber(standInFirst: true)
     private let mic = SessionMic(soundFile: Shared.store.flatMap { SoundFile(in: $0.folder, writing: true) })
     private let store = Shared.store
     @ObservationIgnored private let island = Island()
@@ -288,7 +300,7 @@ final class PhoneVesper {
             self.stopAndWrite()
         }
 
-        trace("app opened")
+        trace("app opened, \(freeSpace) free")
         takeAddedWords()
         tellKeyboard()
         publish()
@@ -310,8 +322,10 @@ final class PhoneVesper {
         // Hebrew's model beside Parakeet's is the first to go (SPEC.md 4.14), and comes back after the next dictation.
         center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.languages.hebrewToo else { return }
-                self.trace("memory warning: letting go of Hebrew's model")
+                guard let self else { return }
+                self.trace("memory warning")
+                guard self.languages.hebrewToo else { return }
+                self.trace("letting go of Hebrew's model")
                 Task { await self.hebrew.unload() }
             }
         }
@@ -436,6 +450,7 @@ final class PhoneVesper {
             downloadSpeed = DownloadSpeed()
             tuningSince = nil
             waitRetried = false
+            downloadedAtStart = !languages.hebrewOnly && loadsUnderWay == 0 && !preparingHebrew && model.isDownloaded
         } else {
             waitRetried = true
         }
@@ -447,14 +462,13 @@ final class PhoneVesper {
         if !languages.hebrewToo { Task { await hebrew.unload() } }
         watchDownload(model, number)
         publish()
-        // On the main processor meanwhile, if the Neural Engine's copy isn't there in a moment.
-        Task {
-            try? await Task.sleep(for: AppGettingReady.standInAfter)
-            await useStandIn(model, number)
-        }
+        // On the main processor first (Transcriber's standInFirst), and Ready as soon as that's loaded.
+        Task { await useStandIn(model, number) }
+        loadsUnderWay += 1
         Task {
             // Only the last try may delete and fetch again files that won't load (SPEC.md 9.1).
             let lastTry = AppGettingReady.isLastTry(attempt)
+            defer { loadsUnderWay -= 1 }
             let downloaded = await Task.detached { model.isDownloaded }.value
             do {
                 do {
@@ -472,10 +486,9 @@ final class PhoneVesper {
                 guard number == loadNumber else { return }
                 if preparing != nil || modelProblem != nil {
                     modelReady()
-                    trace("model ready")
-                } else {
-                    trace("model ready on the Neural Engine")
                 }
+                let took = await transcriber.loadTook.map { " in \(seconds($0))" } ?? ""
+                trace("model ready on the Neural Engine\(took)")
                 onNeuralEngine()
             } catch {
                 guard number == loadNumber else { return }
@@ -489,6 +502,9 @@ final class PhoneVesper {
                 if attempt < AppGettingReady.retryWaits.count {
                     trace(downloaded ? "model didn't get ready, trying again" : "model download stopped, trying again")
                     downloadRetrying = true
+                    // Not "Ready" while there's nothing loading.
+                    waitRetried = true
+                    publish()
                     try? await Task.sleep(for: AppGettingReady.retryWaits[attempt])
                     guard number == loadNumber else { return }
                     loadModel(attempt: attempt + 1)
@@ -576,7 +592,8 @@ final class PhoneVesper {
         } else if tuningSince == nil {
             tuningSince = now
         }
-        guard let since = preparingSince, now.timeIntervalSince(since) >= ReadyWait.cardAfter else { return }
+        // Nothing to wait for if you can talk meanwhile.
+        guard !canTalk, let since = preparingSince, now.timeIntervalSince(since) >= ReadyWait.cardAfter else { return }
         let card = ReadyWait.card(
             downloads: waitDownloads, downloaded: downloaded, total: total, bytesPerSecond: downloadSpeed.bytesPerSecond,
             tuningIn: tuningSince.map { now.timeIntervalSince($0) } ?? 0,
@@ -595,7 +612,8 @@ final class PhoneVesper {
             defaults.set(now.timeIntervalSince(tuningSince), forKey: tuningKey)
         }
         tuningSince = nil
-        guard let card = waitCard, let since = preparingSince, now.timeIntervalSince(since) >= ReadyWait.soundAfter else {
+        // No sound if nobody had to wait: it could play into what they're saying.
+        guard !canTalk, let card = waitCard, let since = preparingSince, now.timeIntervalSince(since) >= ReadyWait.soundAfter else {
             waitCard = nil
             return
         }
@@ -1124,6 +1142,16 @@ final class PhoneVesper {
         return rewritten.text
     }
 
+    /// After a reading failed while the model was getting ready: waits for the app's own tries at loading
+    /// it (SPEC.md 9.1), as the recording is said to wait for the model. False if there's nothing to
+    /// wait for, or it never got ready.
+    private func modelCame(_ model: SpeechModel) async -> Bool {
+        guard preparing != nil else { return false }
+        trace("the dictation waits for the model")
+        while preparing != nil { try? await Task.sleep(for: .milliseconds(250)) }
+        return modelProblem == nil && self.model == model
+    }
+
     /// The recording made louder if Whisper's on (SPEC.md 3.4), judged after the start sound if it
     /// played. It doesn't when Whisper's on from the start (as on Always), so then it's all judged.
     private func louder(_ samples: [Float]) async -> [Float] {
@@ -1192,7 +1220,10 @@ final class PhoneVesper {
                 let silence = [Float](repeating: 0, count: Int(LiveTranscript.endSilence * sampleRate))
                 // Once more if it fails: otherwise the last words would be lost.
                 var final = await readLive(samples + silence, sampleRate: sampleRate)
-                if final == nil { final = await readLive(samples + silence, sampleRate: sampleRate) }
+                if final == nil {
+                    _ = await modelCame(model)
+                    final = await readLive(samples + silence, sampleRate: sampleRate)
+                }
                 // With Hebrew among others, what Hebrew's model hears where Ultra couldn't make it out
                 // (SPEC.md 4.14), or, if it isn't ready, every word as Ultra wrote it.
                 var hebrewToo: String?
@@ -1225,7 +1256,12 @@ final class PhoneVesper {
             do {
                 let began = ContinuousClock.now
                 await ahead.lastReading()
-                raw = try await read(samples, sampleRate: sampleRate, model: model, languages: languages)
+                do {
+                    raw = try await read(samples, sampleRate: sampleRate, model: model, languages: languages)
+                } catch {
+                    guard await modelCame(model) else { throw error }
+                    raw = try await read(samples, sampleRate: sampleRate, model: model, languages: languages)
+                }
                 let mainProcessor = await transcriber.usedStandIn ? " on the main processor" : ""
                 trace("read in \(seconds(ContinuousClock.now - began))\(mainProcessor)")
                 if keepRecordings, !command, let folder = recordingsFolder {
@@ -1539,7 +1575,8 @@ final class PhoneVesper {
         status.session = sessionOn
         status.phase = flow.phase
         status.recording = recording
-        status.preparing = preparing
+        // The keyboard says to wait only when a dictation really would.
+        status.preparing = canTalk ? nil : preparing
         status.heartbeat = .now
         status.result = result
         status.command = command && flow.phase != .idle ? true : nil
@@ -1556,6 +1593,21 @@ final class PhoneVesper {
     /// While getting ready, listening or writing (SPEC.md 9.1). Only works with the app on screen.
     private func keepScreenOn() {
         UIApplication.shared.isIdleTimerDisabled = ScreenAwake.inApp(gettingReady: preparing != nil, phase: flow.phase)
+    }
+
+    /// What the app and keyboard did and when, never the words, to paste to Vesper's maker (SPEC.md 9.6).
+    func copyTimings() {
+        let info = Bundle.main.infoDictionary
+        let version = Feedback.version(info?["CFBundleShortVersionString"] as? String, build: info?["CFBundleVersion"] as? String)
+        let about = "Vesper \(version), iOS \(UIDevice.current.systemVersion), \(freeSpace) free"
+        UIPasteboard.general.string = store?.timings(about: about) ?? about
+    }
+
+    /// iOS may clear the copy it prepared for the chip when space runs low, so the trace says how much there is.
+    private var freeSpace: String {
+        let values = try? URL.homeDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        guard let bytes = values?.volumeAvailableCapacityForImportantUsage else { return "unknown space" }
+        return bytes.formatted(.byteCount(style: .file))
     }
 
     private func trace(_ event: String) {

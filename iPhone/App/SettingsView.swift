@@ -7,6 +7,7 @@ struct SettingsView: View {
     let firstRun: FirstRunModel
     @Environment(\.openURL) private var openURL
     @State private var showsLanguages = false
+    @State private var copiedTimings = false
 
     var body: some View {
         SkyPage(sky: 104) {
@@ -116,6 +117,18 @@ struct SettingsView: View {
                 Card {
                     Text("Ideas or problems? They go to the person who makes Vesper.").row()
                     link("Send feedback") { sendFeedback() }
+                    link(copiedTimings ? "Copied" : "Copy timings") {
+                        vesper.copyTimings()
+                        copiedTimings = true
+                        Task {
+                            try? await Task.sleep(for: .seconds(2))
+                            copiedTimings = false
+                        }
+                    }
+                    Text("What Vesper did and when, and how much space is free, to paste into a message about a problem. Never your words.")
+                        .font(.footnote)
+                        .foregroundStyle(Look.soft)
+                        .row()
                 }
             }
             .padding(.top, 22)

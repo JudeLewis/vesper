@@ -11,6 +11,8 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - The speech model is downloaded once: if it fails to load for a moment, Vesper tries again from the files on your Mac rather than deleting them.
 
 ### iPhone
+- No more waiting for the voice model when the keyboard opens Vesper: it says "You're live" at once, so you can jump back and talk while the model loads.
+- Copy timings, in Settings under Feedback: copies what Vesper did and when, never your words, to paste into a message about a problem.
 - A better wait while the voice model downloads or gets ready: one bar for the whole wait that keeps moving rather than sitting at 99%, the time left ("About 3 minutes left"), the steps ticked off as they're done, and a soft sound when it's ready, so you don't have to watch it. The download itself is quicker to finish, as it no longer stops part way to get each piece ready.
 - Other languages: tick the languages you speak in Settings, Language: 24 besides English, among them French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian and Ukrainian, and Hebrew. Vesper hears which one you're speaking, sentence by sentence, so you can switch between them, even in one dictation, with nothing to choose first. English sentences get all the English extras.
 - Apple Intelligence tidies French, German, Spanish, Italian, Portuguese, Dutch, Swedish and Danish too, and fixes "no wait, I mean" in them ("lundi, non attends, mardi" writes "mardi"). Emails are laid out, and tones work, in every language.

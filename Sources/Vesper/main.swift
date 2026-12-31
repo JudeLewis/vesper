@@ -233,6 +233,41 @@ if let index = CommandLine.arguments.firstIndex(of: "--fetch"), index + 1 < Comm
     dispatchMain()
 }
 
+// Test mode for a dictation finished before the speech model is ready (SPEC.md 9.1): starts both
+// copies loading as the iPhone does, asks for the text straight away, and says which wrote it and when.
+//   Vesper --straight-away recording.wav [--exact | --ultra]
+if let index = CommandLine.arguments.firstIndex(of: "--straight-away"), index + 1 < CommandLine.arguments.count {
+    let file = URL(fileURLWithPath: CommandLine.arguments[index + 1])
+    let model = CommandLine.arguments.contains("--exact") ? SpeechModel.exact : CommandLine.arguments.contains("--ultra") ? .ultra : .tidy
+    Task {
+        do {
+            let samples = try Transcriber.samples(fromFile: file)
+            let transcriber = Transcriber(standInFirst: true)
+            let began = Date.now
+            let ready = Task {
+                try await transcriber.prepare(model)
+                return Date.now.timeIntervalSince(began)
+            }
+            Task {
+                let used = await transcriber.prepareStandIn(model)
+                print(String(format: "The main processor's copy: %@ after %.1f s", used ? "ready" : "not needed", Date.now.timeIntervalSince(began)))
+            }
+            let text = try await transcriber.transcribe(samples, sampleRate: 16_000, model: model)
+            let took = Date.now.timeIntervalSince(began)
+            print("Heard: " + text)
+            print(String(format: "Written after %.1f s, on the %@", took, await transcriber.usedStandIn ? "main processor" : "Neural Engine"))
+            print(String(format: "The Neural Engine's copy was ready after %.1f s", try await ready.value))
+            let again = try await transcriber.transcribe(samples, sampleRate: 16_000, model: model)
+            print("Then on the \(await transcriber.usedStandIn ? "main processor" : "Neural Engine"): \(again == text ? "the same text" : again)")
+            exit(0)
+        } catch {
+            print("Failed: \(error.localizedDescription)")
+            exit(1)
+        }
+    }
+    dispatchMain()
+}
+
 // Test mode for a faster finish (SPEC.md 4.11): plays a recording at the speed it was made, reading and
 // tidying along as the iPhone does, then says how long the end took beside doing it all at the end.
 //   Vesper --ahead recording.wav [--exact | --ultra] [--language fr]

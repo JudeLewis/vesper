@@ -110,6 +110,13 @@ public struct LinkStore: Sendable {
         try? Trace.adding(event, at: date, to: old).write(to: url, atomically: true, encoding: .utf8)
     }
 
+    /// The app's and the keyboard's traces, for Copy timings (SPEC.md 9.6).
+    public func timings(about: String) -> String {
+        Trace.timings(about: about, parts: ["app", "keyboard"].map { who in
+            (who, (try? String(contentsOf: folder.appending(path: "trace-\(who).txt"), encoding: .utf8)) ?? "")
+        })
+    }
+
     private func read<T: Decodable>(_ name: String) -> T? {
         guard let data = try? Data(contentsOf: folder.appending(path: name)) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
@@ -129,5 +136,11 @@ public enum Trace {
         var lines = text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
         lines.append("\(date.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: true))) \(event)")
         return lines.suffix(limit).joined(separator: "\n") + "\n"
+    }
+
+    /// Each trace under its own name, after a line about the app and the phone.
+    public static func timings(about: String, parts: [(name: String, text: String)]) -> String {
+        ([about] + parts.map { "[\($0.name)]\n" + ($0.text.isEmpty ? "nothing yet" : $0.text.trimmingCharacters(in: .newlines)) })
+            .joined(separator: "\n\n")
     }
 }

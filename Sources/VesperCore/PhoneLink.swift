@@ -271,10 +271,14 @@ public enum AppGettingReady {
         downloaded ? "Vesper couldn\u{2019}t get ready. Tap Try again." : stuck
     }
 
-    /// How long to wait for the voice model on the Neural Engine before using it on the main
-    /// processor meanwhile. Once it's been got ready it's there in under half a second, so this
-    /// only happens after an install, when it takes minutes.
-    public static let standInAfter: Duration = .seconds(3)
+    /// Whether you can jump back and talk while the voice model gets ready (31 Dec 2026): the
+    /// recording waits for the model, which is there within seconds, usually before you've finished.
+    /// Not while it downloads, as the words would wait minutes; nor in Hebrew alone, whose model has
+    /// no copy on the main processor to use meanwhile; nor once a try has failed.
+    public static func canTalk(ready: Bool, downloadedAtStart: Bool, hasStandIn: Bool, retried: Bool, problem: Bool) -> Bool {
+        if problem { return false }
+        return ready || (downloadedAtStart && hasStandIn && !retried)
+    }
 }
 
 /// Keeping the iPhone's screen on (SPEC.md 9.1 and 9.4): you don't touch it while you talk,
