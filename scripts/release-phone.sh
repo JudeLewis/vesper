@@ -24,9 +24,9 @@ if ! $CHECK; then
     echo "Commit and push everything first, so the upload matches the code on GitHub."
     exit 1
   fi
-  git fetch -q origin main
-  if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
-    echo "Push to GitHub first (git push), and be on main, so the upload matches the code there."
+  git fetch -q origin iphone-1.2.2
+  if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/iphone-1.2.2)" ]]; then
+    echo "Push to GitHub first (git push), and be on iphone-1.2.2, so the upload matches the code there."
     exit 1
   fi
 fi

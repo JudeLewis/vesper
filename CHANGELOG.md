@@ -8,6 +8,7 @@ What changed in each version of Vesper. [SPEC.md](SPEC.md) describes how everyth
 - The speech model is downloaded once: if it fails to load for a moment, Vesper tries again from the files on your Mac rather than deleting them.
 
 ### iPhone
+- Vesper takes up much less space: each update left over 1 GB of old copies of the voice model behind, and they're now cleared the first time a new version opens.
 - The voice model is downloaded once. Before, every so often the app said "Downloading the voice model" again, even with nothing updated: a load that failed for a moment deleted the model's files. Now Vesper loads it from your phone and tries again, and only checks the files if it still can't get ready.
 
 ## iPhone 1.2 (18 December 2026)
