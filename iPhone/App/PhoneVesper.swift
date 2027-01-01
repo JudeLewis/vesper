@@ -92,6 +92,7 @@ final class PhoneVesper {
             if model(for: oldValue) != model || oldValue.hebrewOnly != languages.hebrewOnly || modelProblem != nil {
                 loadModel()
             } else if languages.hebrewToo != oldValue.hebrewToo {
+                hebrewBeside = HebrewBeside()
                 if languages.hebrewToo { prepareHebrewToo() } else { Task { await hebrew.unload() } }
                 listenForWords()
             } else {
@@ -109,6 +110,8 @@ final class PhoneVesper {
     /// How much of Hebrew's model has downloaded, 0 to 100, while it downloads beside Parakeet's.
     private(set) var hebrewPercent: Int?
     @ObservationIgnored private var preparingHebrew = false
+    /// How often a memory warning has let go of it since Vesper opened (SPEC.md 4.14).
+    @ObservationIgnored private var hebrewBeside = HebrewBeside()
     /// As listening starts and stops (SPEC.md 9.2).
     var sounds: Bool { didSet { defaults.set(sounds, forKey: "sounds"); publish() } }
     /// How long the microphone stays ready after the last dictation (SPEC.md 9.3). A change
@@ -319,14 +322,18 @@ final class PhoneVesper {
         center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.micChanged() }
         }
-        // Hebrew's model beside Parakeet's is the first to go (SPEC.md 4.14), and comes back after the next dictation.
+        // Hebrew's model beside Parakeet's is the first to go (SPEC.md 4.14), and comes back once it's needed.
+        // Its download carries on.
         center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.trace("memory warning")
+                self.trace("memory warning, \(self.freeMemory) left")
                 guard self.languages.hebrewToo else { return }
-                self.trace("letting go of Hebrew's model")
-                Task { await self.hebrew.unload() }
+                Task {
+                    guard await self.hebrew.letGoIfLoaded() else { return }
+                    self.hebrewBeside.letGo()
+                    self.trace("let go of Hebrew's model")
+                }
             }
         }
         // Apple Intelligence may have been turned on or off in Settings meanwhile.
@@ -435,10 +442,11 @@ final class PhoneVesper {
 
     /// The copies of the model prepared for the last version of Vesper, over 1 GB each, which nothing
     /// else would delete (SPEC.md 9.1). Before any model loads, so none is in use.
+    /// Again once the quick copy is left out, for what its tries left behind.
     private func clearOldCopies() {
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         let now = PreparedCopies.madeFor(
-            build: build, system: ProcessInfo.processInfo.operatingSystemVersionString, home: NSHomeDirectory())
+            build: build, system: ProcessInfo.processInfo.operatingSystemVersionString, home: NSHomeDirectory(),
+            quickCopy: quickCopyNote.isWorthTrying)
         let size = PreparedCopies.size(in: .cachesDirectory)
         guard PreparedCopies.areOld(madeFor: defaults.string(forKey: "copiesMadeFor"), now: now, size: size) else { return }
         let began = ContinuousClock.now
@@ -448,6 +456,16 @@ final class PhoneVesper {
         guard size > 0 else { return }
         let space = size.formatted(.byteCount(style: .file))
         trace(cleared ? "cleared \(space) of old prepared copies in \(seconds(.now - began))" : "couldn't clear \(space) of old prepared copies")
+    }
+
+    private var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "" }
+
+    /// How the quick copy on the main processor has done in this version of Vesper and iOS (SPEC.md 9.1).
+    private var quickCopyNote: QuickCopy.Note {
+        get {
+            .read(defaults.data(forKey: "quickCopy"), version: build + "|" + ProcessInfo.processInfo.operatingSystemVersionString)
+        }
+        set { defaults.set(newValue.saved, forKey: "quickCopy") }
     }
 
     func loadModel() { loadModel(attempt: 0) }
@@ -481,9 +499,14 @@ final class PhoneVesper {
         watchDownload(model, number)
         publish()
         // On the main processor first (Transcriber's standInFirst), and Ready as soon as that's loaded.
-        Task { await useStandIn(model, number) }
+        // Left out where it has failed, so it doesn't hold up the Neural Engine's copy.
+        let quickCopy = quickCopyNote.isWorthTrying
+        if !quickCopy, attempt == 0 { trace("no quick copy: it failed \(QuickCopy.mostFailures) times in this version") }
         loadsUnderWay += 1
         Task {
+            await transcriber.useStandIn(quickCopy)
+            if quickCopy { Task { await useStandIn(model, number) } }
+            let started = Date.now
             // Only the last try may delete and fetch again files that won't load (SPEC.md 9.1).
             let lastTry = AppGettingReady.isLastTry(attempt)
             defer { loadsUnderWay -= 1 }
@@ -506,7 +529,8 @@ final class PhoneVesper {
                     modelReady()
                 }
                 let took = await transcriber.loadTook.map { " in \(seconds($0))" } ?? ""
-                trace("model ready on the Neural Engine\(took)")
+                trace("model ready on the Neural Engine\(took), \(freeMemory) of memory left")
+                tracePrepared(since: started)
                 onNeuralEngine()
             } catch {
                 guard number == loadNumber else { return }
@@ -534,6 +558,17 @@ final class PhoneVesper {
                 trace("model failed")
             }
             publish()
+        }
+    }
+
+    /// Whether iOS had to prepare the model for the chip again, or had kept it from last time: over a
+    /// second or two, a load is slow either way (SPEC.md 9.6).
+    private func tracePrepared(since started: Date) {
+        Task {
+            let (all, new) = await Task.detached {
+                (PreparedCopies.size(in: .cachesDirectory), PreparedCopies.made(since: started, in: .cachesDirectory))
+            }.value
+            trace("prepared copies: \(all.formatted(.byteCount(style: .file))), \(new.formatted(.byteCount(style: .file))) of it made just now, \(freeSpace) free")
         }
     }
 
@@ -651,9 +686,14 @@ final class PhoneVesper {
         while number == loadNumber, preparing != nil, !(await Task.detached { model.isDownloaded }.value) {
             try? await Task.sleep(for: .seconds(2))
         }
-        let began = ContinuousClock.now
-        guard number == loadNumber, preparing != nil, await transcriber.prepareStandIn(model) else { return }
         guard number == loadNumber, preparing != nil else { return }
+        let began = ContinuousClock.now
+        trace("getting the quick copy ready, \(freeMemory) of memory left")
+        quickCopyNote.started()
+        let outcome = await transcriber.prepareStandIn(model)
+        quickCopyNote.ended(outcome)
+        if case .failed(let why) = outcome { trace("quick copy failed after \(seconds(.now - began)), \(why)") }
+        guard outcome == .ready, number == loadNumber, preparing != nil else { return }
         trace("ready on the main processor in \(seconds(.now - began)), while the Neural Engine gets ready")
         modelReady()
         publish()
@@ -1153,7 +1193,7 @@ final class PhoneVesper {
         let rewritten = await hebrew.rewrite(words, in: samples, sampleRate: sampleRate)
         guard rewritten.count > 0 else {
             // Let go of after a memory warning, or not downloaded yet.
-            prepareHebrewToo()
+            prepareHebrewToo(wanted: rewritten.missed)
             return nil
         }
         trace("heard \(rewritten.count) part\(rewritten.count == 1 ? "" : "s") again in Hebrew in \(seconds(.now - began))")
@@ -1527,14 +1567,19 @@ final class PhoneVesper {
     /// Hebrew among other languages (SPEC.md 4.14): Hebrew's model beside Parakeet's, downloaded the
     /// first time, for the sentences Parakeet can't make out. Dictation works meanwhile; until it's
     /// ready, those stay as Parakeet wrote them. Both take about 320 MB together (measured on a Mac),
-    /// and Hebrew's is let go if iOS runs short of memory, then got ready again after the next dictation.
-    private func prepareHebrewToo() {
-        guard languages.hebrewToo, !preparingHebrew, neuralEngineReady else { return }
+    /// and Hebrew's is let go if iOS runs short of memory, then got ready again when a dictation needs it,
+    /// but not time after time (`HebrewBeside`). `wanted`: false after a dictation with nothing for it to hear.
+    private func prepareHebrewToo(wanted: Bool = true) {
+        guard languages.hebrewToo, !preparingHebrew, neuralEngineReady,
+              hebrewBeside.shouldPrepare(downloaded: hebrew.isDownloaded, wanted: wanted) else { return }
         preparingHebrew = true
         Task {
             guard await !hebrew.isReady() else {
                 preparingHebrew = false
                 return
+            }
+            if !hebrew.isDownloaded {
+                trace("downloading Hebrew's model, \(hebrew.downloaded.formatted(.byteCount(style: .file))) so far")
             }
             let watch = Task {
                 while !Task.isCancelled, !hebrew.isDownloaded {
@@ -1621,6 +1666,7 @@ final class PhoneVesper {
         let copies = PreparedCopies.size(in: .cachesDirectory).formatted(.byteCount(style: .file))
         let about = "Vesper \(version), iOS \(UIDevice.current.systemVersion), \(freeSpace) free, "
             + "\(used) used by Vesper (\(copies) of it prepared copies of the model)"
+            + PreparedCopies.biggest(in: .homeDirectory).map { "\n\($0.size.formatted(.byteCount(style: .file))) \($0.name)" }.joined()
         UIPasteboard.general.string = store?.timings(about: about) ?? about
     }
 
@@ -1630,6 +1676,9 @@ final class PhoneVesper {
         guard let bytes = values?.volumeAvailableCapacityForImportantUsage else { return "unknown space" }
         return bytes.formatted(.byteCount(style: .file))
     }
+
+    /// How much more memory iOS lets Vesper use before closing it.
+    private var freeMemory: String { Int64(os_proc_available_memory()).formatted(.byteCount(style: .memory)) }
 
     private func trace(_ event: String) {
         log.info("\(event, privacy: .public)")

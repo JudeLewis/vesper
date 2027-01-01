@@ -16,7 +16,7 @@ public actor Transcriber {
     /// ready (the iPhone, SPEC.md 9.1). First, not alongside: Core ML loads one model at a time in an
     /// app, so while the Neural Engine's copy was being prepared the quick one waited for it too,
     /// even when it had started first (31 Dec 2026, docs/architecture.md).
-    private let standInFirst: Bool
+    private var standInFirst: Bool
 
     public init(folder: URL? = nil, standInFirst: Bool = false) {
         self.folder = folder
@@ -36,9 +36,20 @@ public actor Transcriber {
     /// The stand-in once it can be used.
     private var standInReady: (model: SpeechModel, manager: AsrManager)?
 
+    /// Why the stand-in failed in the load under way, for everyone who asked for it: not tried again beside
+    /// the Neural Engine's copy, which it would hold up.
+    private var standInProblem: (model: SpeechModel, why: String)?
+
     /// Whether the last words written came from the stand-in, for the iPhone's trace only: another
     /// reading in between can change it.
     public private(set) var usedStandIn = false
+
+    /// From the next load on: whether the stand-in is used at all. Not where it has failed (`QuickCopy`).
+    public func useStandIn(_ use: Bool) {
+        standInFirst = use
+        // A new load tries it afresh, and mustn't hear of the last one's failure.
+        if loaded == nil { standInProblem = nil }
+    }
 
     /// Lets go of the loaded model, as when Hebrew is chosen, which has its own (SPEC.md 4.14).
     public func unload() {
@@ -71,40 +82,60 @@ public actor Transcriber {
     }
 
     /// Loads `model` on the main processor to use until `prepare` has finished. Only once it's
-    /// downloaded, and not from another folder (the keyboard's own copy). True once it can be used.
-    public func prepareStandIn(_ model: SpeechModel) async -> Bool {
-        guard folder == nil, ready != model, model.isDownloaded else { return false }
+    /// downloaded, and not from another folder (the keyboard's own copy). Says why if it fails.
+    public func prepareStandIn(_ model: SpeechModel) async -> QuickCopy.Outcome {
+        guard folder == nil, ready != model, model.isDownloaded else { return .notNeeded }
+        if let standInProblem, standInProblem.model == model { return .failed(standInProblem.why) }
         if standIn?.model != model {
             dropStandIn()
             let task = Task.detached {
-                let models = try await Self.onItsOwnThread {
-                    let configuration = MLModelConfiguration()
-                    configuration.computeUnits = .cpuOnly
-                    return try AsrModels.loadLocal(
-                        from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version,
-                        configuration: configuration, encoderComputeUnits: .cpuOnly)
+                let models = try await Self.step("loading") {
+                    try await Self.onItsOwnThread {
+                        let configuration = MLModelConfiguration()
+                        configuration.computeUnits = .cpuOnly
+                        return try AsrModels.loadLocal(
+                            from: AsrModels.defaultCacheDirectory(for: model.version), version: model.version,
+                            configuration: configuration, encoderComputeUnits: .cpuOnly)
+                    }
                 }
                 let manager = AsrManager(config: .default)
-                try await manager.loadModels(models)
+                try await Self.step("setting up") { try await manager.loadModels(models) }
                 // It gets ready on its first reading (3 seconds on a Mac mini), so that's done now,
                 // unless the Neural Engine's copy is ready by then.
                 try Task.checkCancellation()
-                var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
-                _ = try await manager.transcribe([Float](repeating: 0, count: 16_000), decoderState: &state)
+                try await Self.step("first reading") {
+                    var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+                    _ = try await manager.transcribe([Float](repeating: 0, count: 16_000), decoderState: &state)
+                }
                 return manager
             }
             standIn = (model, task)
         }
-        guard let task = standIn?.task else { return false }
+        guard let task = standIn?.task else { return .notNeeded }
         do {
             let manager = try await task.value
             // Let go of meanwhile: the Neural Engine's copy came first, or another model was chosen.
-            guard ready != model, standIn?.model == model else { return false }
+            guard ready != model, standIn?.model == model else { return .notNeeded }
             standInReady = (model, manager)
-            return true
+            return .ready
         } catch {
-            if standIn?.model == model { standIn = nil }
-            return false
+            // Another caller may have heard first.
+            if let standInProblem, standInProblem.model == model { return .failed(standInProblem.why) }
+            // Let go of meanwhile, so it was stopped rather than failed.
+            guard standIn?.model == model, standIn?.task == task else { return .notNeeded }
+            standIn = nil
+            let why = (error as? StandInFailed)?.why ?? QuickCopy.why("stopped", error)
+            standInProblem = (model, why)
+            return .failed(why)
+        }
+    }
+
+    /// Which step of getting the stand-in ready failed, and why.
+    private struct StandInFailed: Error { let why: String }
+
+    private static func step<T: Sendable>(_ name: String, _ work: () async throws -> T) async throws -> T {
+        do { return try await work() } catch let error as CancellationError { throw error } catch {
+            throw StandInFailed(why: QuickCopy.why(name, error))
         }
     }
 
@@ -114,7 +145,7 @@ public actor Transcriber {
     private func loadStandInFirst(_ model: SpeechModel) async throws -> Bool {
         guard standInFirst else { return false }
         guard loaded?.model == model else { throw CancellationError() }
-        let works = await prepareStandIn(model)
+        let works = await prepareStandIn(model) == .ready
         guard loaded?.model == model else { throw CancellationError() }
         return works
     }
@@ -295,6 +326,7 @@ public actor Transcriber {
         }
         if loaded?.model != model {
             ready = nil
+            standInProblem = nil
             if standIn?.model != model { dropStandIn() }
             let way = ModelLoad.way(downloaded: model.isDownloaded, lastTry: lastTry)
             let checksFiles = folder == nil && way == .repair

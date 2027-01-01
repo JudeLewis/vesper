@@ -44,6 +44,14 @@ public actor HebrewTranscriber {
         ready = nil
     }
 
+    /// After an iPhone memory warning: lets go of it, loaded or loading. True if it did. A download is
+    /// left to finish, as it holds no more than one 16 MB piece.
+    public func letGoIfLoaded() -> Bool {
+        guard loaded != nil, isDownloaded else { return false }
+        unload()
+        return true
+    }
+
     /// Takes the model off this device, to give back the space.
     public func removeDownload() {
         unload()
@@ -179,15 +187,16 @@ extension HebrewTranscriber {
     /// Hebrew among other languages (SPEC.md 4.14): the text of Ultra's `words`, with each run of
     /// sentences it wasn't sure of (`LanguageMix.unsure`), and each stretch of speech it wrote nothing
     /// for (`LanguageMix.withUnheard`), heard again by this model from that part of the recording.
-    /// A part it can't hear keeps Ultra's words. `count` is how many were heard again.
+    /// A part it can't hear keeps Ultra's words. `count` is how many were heard again; `missed` if there
+    /// were some but the model wasn't ready.
     /// Unless `loading`, only once the model is ready: a dictation never waits for it to download or load.
-    public func rewrite(_ words: [HeardWord], in samples: [Float], sampleRate: Double, loading: Bool = false) async -> (text: String, count: Int) {
+    public func rewrite(_ words: [HeardWord], in samples: [Float], sampleRate: Double, loading: Bool = false) async -> (text: String, count: Int, missed: Bool) {
         let words = LanguageMix.withUnheard(words, in: samples, sampleRate: sampleRate)
         let runs = LanguageMix.unsure(words)
         let asHeard = words.filter { !$0.text.isEmpty }.map(\.text).joined(separator: " ")
-        guard !runs.isEmpty else { return (asHeard, 0) }
+        guard !runs.isEmpty else { return (asHeard, 0, false) }
         if loading { try? await prepare() }
-        guard isReady() else { return (asHeard, 0) }
+        guard isReady() else { return (asHeard, 0, true) }
         let length = Double(samples.count) / sampleRate
         var heard: [String] = []
         for run in runs {
@@ -196,6 +205,6 @@ extension HebrewTranscriber {
             // Let go of part way: the rest keep Ultra's words.
             heard.append(((try? await transcribeIfReady(Array(samples[from..<max(from, to)]), sampleRate: sampleRate)) ?? nil) ?? "")
         }
-        return (LanguageMix.text(of: words, replacing: runs, with: heard), runs.count)
+        return (LanguageMix.text(of: words, replacing: runs, with: heard), runs.count, false)
     }
 }

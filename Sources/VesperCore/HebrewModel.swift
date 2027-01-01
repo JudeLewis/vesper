@@ -114,3 +114,21 @@ public enum HebrewModel {
         ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value ?? -1
     }
 }
+
+/// iPhone: when Hebrew's model is loaded beside Parakeet's (SPEC.md 4.14). iOS's memory warnings let go of
+/// it, and it used to come back after every dictation, to be let go of again: on a real iPhone it was
+/// never once ready (1 Jan 2027). Now it comes back once, for a dictation that needed it; let go of
+/// twice, it stays away until Vesper is next opened. Downloading it takes little memory, so that carries on.
+public struct HebrewBeside: Equatable, Sendable {
+    public static let mostLettingsGo = 2
+    public private(set) var lettingsGo = 0
+
+    public init() {}
+
+    public mutating func letGo() { lettingsGo += 1 }
+
+    /// `wanted`: it has just been chosen or Vesper opened, or a dictation had a part for it to hear.
+    public func shouldPrepare(downloaded: Bool, wanted: Bool) -> Bool {
+        !downloaded || (wanted && lettingsGo < Self.mostLettingsGo)
+    }
+}

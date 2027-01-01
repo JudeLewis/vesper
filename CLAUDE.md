@@ -65,7 +65,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   LanguageMix.swift        The languages you speak (SpokenLanguages); each sentence's language; Hebrew spotted among others
   LanguageWords.swift      Each AI language's own fillers, small words, "no wait" cues, examples, greetings and sign-offs
   MixedDictation.swift     A dictation in more than one language: English parts the English way, the others their own
-  HebrewModel.swift        Hebrew's own speech model: its files, their fingerprints, and how much has downloaded
+  HebrewModel.swift        Hebrew's own speech model: its files, their fingerprints, how much has downloaded, and when the iPhone loads it beside the main one
   WordList.swift           The user's own word list (words.txt), and writing it back
   WordFix.swift            Spotting word list fixes in a corrected dictation
   CorrectionWatch.swift    Mac: when to look at a corrected dictation again, and which words to learn; Fix last dictation's rules
@@ -116,6 +116,7 @@ Sources/VesperCore/        Plain logic, no AppKit or audio; all of it tested
   LinkStore.swift          iPhone: the files the app and keyboard share, and their trace
   ModelFiles.swift         How much of the speech model has downloaded, what a stopped download leaves, and how it's loaded (ModelLoad)
   PreparedCopies.swift     iPhone: the old copies of the speech model iOS leaves behind at each update, and clearing them
+  QuickCopy.swift          iPhone: whether the main processor's quick copy of the speech model is worth trying, and why it failed
   ReadyWait.swift          iPhone: the card while the voice model downloads and tunes in: its bar, steps and time left
   Unsent.swift             iPhone: Try again, a dictation that didn't come through kept for a day
 Sources/VesperSpeech/      Shared by Mac and iPhone: needs FluidAudio, WhisperKit, the microphone or Apple Intelligence

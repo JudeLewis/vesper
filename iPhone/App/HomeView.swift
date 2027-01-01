@@ -123,7 +123,7 @@ struct HomeView: View {
             }
         }
         if let card = vesper.waitCard, vesper.preparing != nil || card.step == .ready {
-            GettingReady(card: card, retrying: vesper.downloadRetrying, megabytes: vesper.downloadMegabytes, fromKeyboard: vesper.openedFromKeyboard)
+            GettingReady(card: card, retrying: vesper.downloadRetrying, megabytes: vesper.downloadMegabytes, hebrew: vesper.languages.hebrewOnly, fromKeyboard: vesper.openedFromKeyboard)
         } else if vesper.openedFromKeyboard, vesper.sessionOn {
             Card {
                 Label("You\u{2019}re live. Tap \u{25C0} at the top left to jump back.", systemImage: "arrow.uturn.backward.circle.fill")
@@ -131,6 +131,9 @@ struct HomeView: View {
                     .foregroundStyle(Look.on)
                     .row()
             }
+        }
+        if let percent = vesper.hebrewPercent {
+            Card { Text(HomePage.hebrewLine(percent: percent)).monospacedDigit().foregroundStyle(Look.soft).row() }
         }
         if let problem = vesper.micProblem ?? vesper.modelProblem {
             Card {
@@ -402,6 +405,7 @@ private struct GettingReady: View {
     let card: ReadyWait.Card
     let retrying: Bool
     let megabytes: Int
+    let hebrew: Bool
     let fromKeyboard: Bool
 
     var body: some View {
@@ -444,7 +448,7 @@ private struct GettingReady: View {
 
     private var title: String {
         switch card.step {
-        case .download: AppGettingReady.title(.downloading(percent: 0, retrying: retrying))
+        case .download: AppGettingReady.title(.downloading(percent: 0, retrying: retrying), hebrew: hebrew)
         case .tuneIn: AppGettingReady.title(.gettingReady)
         case .ready: "Ready"
         }

@@ -200,3 +200,28 @@ private actor Asked {
     var times = 0
     func note() { times += 1 }
 }
+
+@Suite("4.14 Other languages: Hebrew's model beside the main one on the iPhone")
+struct HebrewBesideTests {
+    @Test func memoryWarningsDontStartItOverAndOver() {
+        var beside = HebrewBeside()
+        #expect(beside.shouldPrepare(downloaded: true, wanted: true))
+        beside.letGo()
+        #expect(!beside.shouldPrepare(downloaded: true, wanted: false), "not after a dictation with no Hebrew in it")
+        #expect(beside.shouldPrepare(downloaded: true, wanted: true))
+        beside.letGo()
+        #expect(!beside.shouldPrepare(downloaded: true, wanted: true), "not until Vesper is next opened")
+    }
+
+    @Test func aStoppedDownloadAlwaysCarriesOn() {
+        var beside = HebrewBeside()
+        for _ in 0..<5 { beside.letGo() }
+        #expect(beside.shouldPrepare(downloaded: false, wanted: false))
+    }
+
+    @Test func whatIsDownloadingIsNamed() {
+        #expect(HomePage.hebrewLine(percent: 40) == "Downloading the Hebrew model: 40%. You can talk meanwhile.")
+        #expect(AppGettingReady.title(.downloading(percent: 1, retrying: false), hebrew: true) == "Downloading the Hebrew model")
+        #expect(AppGettingReady.title(.gettingReady, hebrew: true) == "Tuning in")
+    }
+}

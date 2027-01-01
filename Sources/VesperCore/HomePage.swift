@@ -18,6 +18,12 @@ public enum HomePage {
         return gettingReady ? "Tuning in" : "Ready"
     }
 
+    /// While Hebrew's own model downloads beside Parakeet's (SPEC.md 4.14), so it isn't taken for the main one
+    /// downloading again.
+    public static func hebrewLine(percent: Int) -> String {
+        "Downloading the Hebrew model: \(percent)%. You can talk meanwhile."
+    }
+
     /// The last few words in the dictionary, newest first and each once.
     public static func newestWords(_ words: [String], most: Int = 3) -> [String] {
         var found: [String] = []

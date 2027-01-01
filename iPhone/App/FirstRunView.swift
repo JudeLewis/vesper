@@ -140,7 +140,7 @@ struct FirstRunView: View {
     @ViewBuilder private var timer: some View {
         if vesper.preparing != nil, vesper.modelProblem == nil, let card = vesper.waitCard, card.step == .download {
             // The download, with the time left (SPEC.md 9.1).
-            Label("\(AppGettingReady.title(vesper.readyStage)): \(card.timeLeft)", systemImage: "arrow.down.circle")
+            Label("\(AppGettingReady.title(vesper.readyStage, hebrew: vesper.languages.hebrewOnly)): \(card.timeLeft)", systemImage: "arrow.down.circle")
                 .font(.title3.monospacedDigit())
         } else if let since = vesper.preparingSince, vesper.modelProblem == nil {
             TimelineView(.periodic(from: since, by: 1)) { context in

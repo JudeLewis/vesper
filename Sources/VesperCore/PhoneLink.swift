@@ -251,9 +251,10 @@ public enum AppGettingReady {
         return .downloading(percent: percent, retrying: retrying)
     }
 
-    public static func title(_ stage: Stage) -> String {
+    /// `hebrew`: Hebrew alone, whose model is another one (SPEC.md 4.14).
+    public static func title(_ stage: Stage, hebrew: Bool = false) -> String {
         switch stage {
-        case .downloading: "Downloading the voice model"
+        case .downloading: hebrew ? "Downloading the Hebrew model" : "Downloading the voice model"
         case .gettingReady: "Tuning in"
         }
     }

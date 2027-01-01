@@ -11,9 +11,10 @@ public enum PreparedCopies {
     public static let most: Int64 = 5_000_000_000
 
     /// What the copies were made for: they're only any use to the same version of Vesper, in the
-    /// same place, on the same version of iOS.
-    public static func madeFor(build: String, system: String, home: String) -> String {
-        [build, system, home].joined(separator: "|")
+    /// same place, on the same version of iOS. Without the quick copy (`QuickCopy`), what's left of it
+    /// is no use either.
+    public static func madeFor(build: String, system: String, home: String, quickCopy: Bool = true) -> String {
+        ([build, system, home] + (quickCopy ? [] : ["no quick copy"])).joined(separator: "|")
     }
 
     /// Whether to clear them before a model loads. With no note of what they were made for, they're
@@ -41,13 +42,36 @@ public enum PreparedCopies {
         }
     }
 
-    /// The space a folder takes on the device.
-    public static func spaceUsed(by folder: URL) -> Int64 {
-        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .isRegularFileKey]
+    /// The space taken by the copies made since `date`: whether the model had to be prepared again.
+    public static func made(since date: Date, in caches: URL) -> Int64 {
+        folders(in: caches).reduce(0) { $0 + spaceUsed(by: $1, since: date) }
+    }
+
+    /// What in the app's own folder takes the space, biggest first, for Copy timings (SPEC.md 9.6):
+    /// each speech model and each cache by itself, leaving out anything under 10 MB.
+    public static func biggest(in home: URL) -> [(name: String, size: Int64)] {
+        let support = "Library/Application Support"
+        // Looked inside; anything else counts as one.
+        let opened = ["", "Library", support, support + "/FluidAudio", support + "/FluidAudio/Models", "Library/Caches"]
+        func parts(_ path: String) -> [(name: String, size: Int64)] {
+            let folder = path.isEmpty ? home : home.appending(path: path)
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            return names.flatMap { name -> [(name: String, size: Int64)] in
+                let child = path.isEmpty ? name : path + "/" + name
+                return opened.contains(child) ? parts(child) : [(child, spaceUsed(by: home.appending(path: child)))]
+            }
+        }
+        return parts("").filter { $0.size >= 10_000_000 }.sorted { $0.size > $1.size }
+    }
+
+    /// The space a folder takes on the device, or only its files made since a date.
+    public static func spaceUsed(by folder: URL, since date: Date? = nil) -> Int64 {
+        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .isRegularFileKey, .creationDateKey]
         guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys)) else { return 0 }
         var total: Int64 = 0
         for case let file as URL in files {
             guard let values = try? file.resourceValues(forKeys: keys), values.isRegularFile == true else { continue }
+            if let date, (values.creationDate ?? .distantPast) < date { continue }
             total += Int64(values.totalFileAllocatedSize ?? 0)
         }
         return total

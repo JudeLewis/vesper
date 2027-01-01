@@ -249,8 +249,12 @@ if let index = CommandLine.arguments.firstIndex(of: "--straight-away"), index + 
                 return Date.now.timeIntervalSince(began)
             }
             Task {
-                let used = await transcriber.prepareStandIn(model)
-                print(String(format: "The main processor's copy: %@ after %.1f s", used ? "ready" : "not needed", Date.now.timeIntervalSince(began)))
+                let came = switch await transcriber.prepareStandIn(model) {
+                case .ready: "ready"
+                case .notNeeded: "not needed"
+                case .failed(let why): "failed (\(why))"
+                }
+                print(String(format: "The main processor's copy: %@ after %.1f s", came, Date.now.timeIntervalSince(began)))
             }
             let text = try await transcriber.transcribe(samples, sampleRate: 16_000, model: model)
             let took = Date.now.timeIntervalSince(began)
