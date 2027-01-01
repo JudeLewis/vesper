@@ -85,6 +85,11 @@ Ready sooner, and a keyboard that's easier to type on.
 The voice model downloads once.
 - Before, the app sometimes said "Downloading the voice model" again, even with nothing updated. Now Vesper loads the model from your phone, tries again if it isn't ready at first, and only downloads it again if its files really are damaged.
 
+## What's New in 1.2.2
+
+Vesper takes up much less space.
+- Each update left over 1 GB of old copies of the voice model on your iPhone. Vesper now clears them the first time you open this version. Your dictionary, settings and the voice model itself stay as they are.
+
 ## What's New in 1.3
 
 Speak in your own languages, and a calmer wait.
