@@ -6,7 +6,7 @@ Live work only. Finished items move to archive/.
 
 - [ ] Confirm the "Downloaded once" fix (SPEC.md 9.1; on the App Store in iPhone 1.2.1 since 20 Dec 2026): on a real iPhone, read the trace for "checking the model's files" or "model didn't get ready", to see that a failed load was the cause.
 - [ ] Talk while the voice model gets ready (SPEC.md 9.1): built 31 Dec 2026. Left: try it on a real iPhone, then read Copy timings (9.6) for why the model prepared for the chip isn't there at some opens ("model ready on the Neural Engine in", "app opened, … free", "memory warning").
-- [ ] iPhone 1.2.2: 1.2.1 with only the storage fix (SPEC.md 9.1, "Old copies cleared"), from the iphone-1.2.2 branch. Left: send it to Apple, then move its changelog line under 1.2.2 once it's out.
+- [ ] iPhone 1.2.2: 1.2.1 with only the storage fix (SPEC.md 9.1, "Old copies cleared"), from the iphone-1.2.2 branch. Sent for review on 1 Jan 2027 (build 202701010005), live by itself once approved. Left: once it's out, move its changelog line under 1.2.2.
 - [ ] Next version (iPhone 1.3, Mac 0.4), picked on 18 Dec 2026, in this order:
   - [ ] The waiting card on the iPhone (SPEC.md 9.1): built 21 Dec 2026, with the download fetching only files (no getting each part ready on the way). Left: try it on a real iPhone, after an install (Tune in) and, if the model is ever missing, the download.
   - [ ] Try again on the iPhone (SPEC.md 9.1): built 18 Dec 2026. Left: try it on a real iPhone.
